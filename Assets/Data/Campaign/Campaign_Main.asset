@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aed1799ad92804df68ab7fea475edf11, type: 3}
+  m_Name: Campaign_Main
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.CampaignData
+  playerRegionName: "\uC2E0\uC57C"
+  playerColor: {r: 0.25, g: 0.45, b: 0.85, a: 1}
+  playerMapPosition: {x: 520, y: 640}
+  factions:
+  - factionName: "\uC870\uC870\uAD70"
+    rulerName: "\uC870\uC870"
+    regionName: "\uD5C8\uCC3D"
+    color: {r: 0.78, g: 0.25, b: 0.2, a: 1}
+    mapPosition: {x: 840, y: 360}
+    occupationGoal: 3
+    stages:
+    - normalWave: {fileID: 11400000, guid: b98619dd832554e3fa8a51dda5edbe73, type: 2}
+      bossWave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+    - normalWave: {fileID: 11400000, guid: d1498b4c0f9d143e894e86eecf46bd29, type: 2}
+      bossWave: {fileID: 11400000, guid: 12c374e0efb874e6ab1d9205a7663641, type: 2}
+  clearText: "\uC870\uC870\uAD70\uC744 \uBA78\uB9DD\uC2DC\uCF30\uB2E4!\n\uCC9C\uD558\uAC00
+    \uC6B0\uB9AC \uC190\uC5D0 \uB4E4\uC5B4\uC654\uB2E4. (\uAC8C\uC784 \uD074\uB9AC\uC5B4)"
+  builderVersion: 1

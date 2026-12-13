@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f18a338e192c4091b9e14903e8e3106, type: 3}
+  m_Name: Wave_Cao_S2_Boss
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.WaveData
+  waveName: "\uD5C8\uCC3D \uACB0\uC804"
+  introText: "\uD5C8\uCC3D \uC131\uBB38 \uC55E. \uC870\uC870\uAD70 \uCD5C\uD6C4\uC758
+    \uC815\uC608\uAC00 \uAE30\uB2E4\uB9AC\uACE0 \uC788\uB2E4.\n\uC774\uAE30\uBA74
+    \uC870\uC870\uAD70\uC740 \uBB34\uB108\uC9C4\uB2E4."
+  clearText: "\uD5C8\uCC3D\uC744 \uD568\uB77D\uD588\uB2E4!"
+  background: {fileID: 21300000, guid: e1788f1ba82a347cd8fe097854bf53b8, type: 3}
+  battles:
+  - title: "\uBCF4\uC2A4: \uD5C8\uCC3D \uC218\uBE44\uB300\uC7A5"
+    isBoss: 1
+    candidates:
+    - name: "\uC870\uC778 \uC815\uC608 \uBC29\uC9C4"
+      appearText: "\uC870\uC778\uC774 \uCCAD\uC8FC\uBCD1 \uC815\uC608\uC640 \uD568\uAED8
+        \uD5C8\uCC3D \uC131\uBB38\uC744 \uAD73\uAC8C \uC9C0\uD0A8\uB2E4!"
+      slots:
+      - unit: {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 11400000, guid: a119b8f8a4c094459934b81105f6170c, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+        activeIndex: 0
+        passiveIndex: 1
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    - name: "\uC870\uD64D \uC815\uC608 \uAE30\uBCD1\uB300"
+      appearText: "\uC870\uD64D\uC774 \uCD94\uACA9\uAE30\uBCD1 \uC815\uC608\uB97C
+        \uC774\uB04C\uACE0 \uC131\uBB38 \uBC16\uC73C\uB85C \uC3DF\uC544\uC838 \uB098\uC628\uB2E4!"
+      slots:
+      - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+        activeIndex: 0
+        passiveIndex: 1
+      - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+        activeIndex: 0
+        passiveIndex: 1
+      - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+        activeIndex: 0
+        passiveIndex: 1
+      - unit: {fileID: 11400000, guid: efe479c67b63041c9aab66189b4b567e, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    pool:
+    - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 4
+    - unit: {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 4
+    - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 1
+    - unit: {fileID: 11400000, guid: 2ea671f90708040b09b399d2afd9b546, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 2
+    - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 3
+    minUnits: 6
+    maxUnits: 6
+  builderVersion: 1

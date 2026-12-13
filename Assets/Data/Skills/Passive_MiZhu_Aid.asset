@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_MiZhu_Aid
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uAD70\uC218 \uBCF4\uAE09"
+  description: "\uB77C\uC6B4\uB4DC\uAC00 \uB05D\uB0A0 \uB54C HP \uBE44\uC728\uC774
+    \uAC00\uC7A5 \uB0AE\uC740 \uC544\uAD70\uC758 HP\uB97C \uCD5C\uB300 HP\uC758 20%
+    \uD68C\uBCF5\uD55C\uB2E4."
+  usableRow: 0
+  trigger: 6
+  chance: 100
+  effect: 9
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 20
+  weaponType: 0
+  allyClass: 2
+  builderVersion: 2

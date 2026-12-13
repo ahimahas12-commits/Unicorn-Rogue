@@ -1,0 +1,345 @@
+using UnityEditor;
+using UnityEngine;
+using UnicornRogue;
+
+/// <summary>
+/// [Tools > Unicorn Rogue > 2. 웨이브 데이터 만들기]
+///
+/// Assets/Data/Waves/Wave_01_Xinye.asset — "조조의 신야 침공" (208년) 5전투 웨이브를 만든다.
+/// Assets/Data/Waves/Wave_02_BanditHideout.asset — "황건 잔당 소탕" 5전투 웨이브 (황건적 · 은신처 척후병, 보스 산적두목).
+///   (위 두 웨이브는 예전 시나리오. 지금은 메인 화면에서 고를 수 없고 보관만 한다. 웨이브 씬 testWave로는 쓸 수 있다)
+/// Assets/Data/Campaign/Campaign_Main.asset — 천하 지도 구성: 내 지역 신야 + 적 세력 조조군(허창) 1개.
+///   조조군 웨이브 4개 (Wave_Cao_*): 1단계 일반 3전투 · 1단계 보스 · 2단계 일반 3전투 · 2단계 보스.
+///   · 전투마다 나올 수 있는 병과 목록과 인원수를 정하고, 칸마다 병과를 무작위로 뽑는다 (보스만 고정 자리).
+///   · 5번째 = 보스: 조인 부대 / 조홍 부대 중 하나.
+///   · 배경: Assets/Art/Backgrounds/Plains_Loop.png (가로로 이어지는 그림)
+/// 먼저 1번(유닛 데이터)을 실행해야 한다.
+/// 이미 있는 웨이브는 DataVersion보다 낮을 때만 덮어쓴다 (그 뒤 인스펙터에서 고친 구성은 보존).
+/// </summary>
+public static class URWaveDataBuilder
+{
+    public const string WaveDir = "Assets/Data/Waves";
+    public const string Wave01Path = WaveDir + "/Wave_01_Xinye.asset";
+    public const string Wave02Path = WaveDir + "/Wave_02_BanditHideout.asset";
+    /// <summary>예전 시나리오 웨이브 (보관용)</summary>
+    public static readonly string[] AllWavePaths = { Wave01Path, Wave02Path };
+
+    public const string CampaignDir = "Assets/Data/Campaign";
+    public const string CampaignPath = CampaignDir + "/Campaign_Main.asset";
+    public const string CaoS1NormalPath = WaveDir + "/Wave_Cao_S1_Normal.asset";
+    public const string CaoS1BossPath = WaveDir + "/Wave_Cao_S1_Boss.asset";
+    public const string CaoS2NormalPath = WaveDir + "/Wave_Cao_S2_Normal.asset";
+    public const string CaoS2BossPath = WaveDir + "/Wave_Cao_S2_Boss.asset";
+    /// <summary>천하 지도 · 조조군 웨이브 버전 (올리면 이것들만 다시 덮어쓴다)</summary>
+    public const int CampaignDataVersion = 1;
+    public const string BackgroundPath = "Assets/Art/Backgrounds/Plains_Loop.png";
+    public const int DataVersion = 2;
+    /// <summary>황건 잔당 소탕 웨이브만의 버전 (올리면 이 웨이브만 다시 덮어쓴다)</summary>
+    public const int BanditDataVersion = 3;
+    /// <summary>배경 높이 = 화면 높이 (카메라 크기 6 → 12 유닛)</summary>
+    private const float BackgroundWorldHeight = 12f;
+
+    [MenuItem("Tools/Unicorn Rogue/2. 웨이브 데이터 만들기", priority = 3)]
+    public static void Build()
+    {
+        URBuildUtil.EnsureFolder(WaveDir);
+        var bg = PrepareBackground();
+
+        var wave = AssetDatabase.LoadAssetAtPath<WaveData>(Wave01Path);
+        bool create = wave == null;
+        if (create)
+        {
+            wave = ScriptableObject.CreateInstance<WaveData>();
+            AssetDatabase.CreateAsset(wave, Wave01Path);
+        }
+
+        if (create || wave.builderVersion < DataVersion)
+        {
+            var pursuit = U("Unit_PursuitCavalry");
+            var qingzhou = U("Unit_Qingzhou");
+            var infantry = U("Unit_LightInfantry");
+            var spear = U("Unit_ScoutCavalry");
+            var bow = U("Unit_ShortBowman");
+            var caoRen = U("Unit_CaoRen");
+            var caoHong = U("Unit_CaoHong");
+            if (pursuit == null || caoRen == null || caoHong == null)
+            {
+                Debug.LogError("[URWaveDataBuilder] 유닛 데이터가 없습니다. 먼저 Tools > Unicorn Rogue > 1. 유닛 데이터 만들기를 실행하세요.");
+                return;
+            }
+
+            // 진형 칸: 0~2 = 전열 (위→아래), 3~5 = 후열 (위→아래)
+            // 무작위 병과: 자리는 스킬에 맞춰 자동 (추격기병 = 전열, 장궁병 = 후열).
+            // 추격기병 패시브 1 = 보병 사냥, 장궁병 1 = 엄호 사격. 숫자 = 잘 나오는 정도
+            RandomUnitEntry[] xinyePool(bool withQingzhou) => withQingzhou
+                ? new[] { R(pursuit, 1, 3), R(qingzhou, 0, 2), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) }
+                : new[] { R(pursuit, 1, 3), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) };
+            wave.waveName = "조조의 신야 침공";
+            wave.introText = "208년, 조조의 대군이 남쪽으로 내려온다.\n그 선봉이 유비가 머무는 신야로 향하고 있다.";
+            wave.clearText = "조조군의 선봉을 물리쳤다!\n신야는 잠시 숨을 돌린다… (웨이브 클리어)";
+            wave.battles = new[]
+            {
+                Battle("전투 1", false, 3, 4, xinyePool(false),
+                    F("추격기병 선봉대", "조조군의 추격기병대가 흙먼지를 일으키며 나타났다!"),
+                    F("기병 정찰대", "조조군의 기병 정찰대가 길을 막아섰다!")),
+                Battle("전투 2", false, 3, 4, xinyePool(true),
+                    F("청주병 돌격대", "청주병을 앞세운 조조군 돌격대가 나타났다!"),
+                    F("기마 사수대", "말 위에서 창을 겨눈 조조군 기마대가 나타났다!")),
+                Battle("전투 3", false, 4, 5, xinyePool(true),
+                    F("혼성대", "청주병과 추격기병이 함께 밀려온다!"),
+                    F("추격기병 삼대", "추격기병 여러 부대가 한꺼번에 몰아친다!")),
+                Battle("전투 4", false, 5, 5, xinyePool(true),
+                    F("본대 전위", "조조군 본대가 가깝다! 적이 겹겹이 늘어섰다!"),
+                    F("혼성 기병 선봉", "단창기병과 추격기병이 섞인 조조군 선봉이 나타났다!")),
+                // 보스는 정해진 자리, 나머지 칸은 무작위
+                Battle("보스: 조조군 선봉장", true, 6, 6, xinyePool(true),
+                    F("조인 부대", "조조의 사촌 조인이 철벽 같은 방진을 이끌고 나타났다!",
+                        null, E(caoRen, 0)),
+                    F("조홍 부대", "조조의 사촌 조홍이 기병대를 이끌고 돌진해 온다!",
+                        null, null, null, E(caoHong, 0))),
+            };
+            wave.builderVersion = DataVersion;
+        }
+        else Debug.Log("[URWaveDataBuilder] 웨이브가 이미 최신이라 적 구성은 그대로 둡니다.");
+
+        if (wave.background == null) wave.background = bg;
+        EditorUtility.SetDirty(wave);
+        BuildBanditWave(bg);
+        BuildCampaign(bg);
+        AssetDatabase.SaveAssets();
+        Debug.Log("[URWaveDataBuilder] 웨이브 · 천하 지도 데이터 준비 완료 — 다음: 3. 메인 화면 씬, 4. 전투 씬, 5. 천하 지도 씬");
+    }
+
+    /// <summary>"황건 잔당 소탕": 황건적 · 은신처 척후병 위주, 보스 = 산적두목.</summary>
+    private static void BuildBanditWave(Sprite bg)
+    {
+        var wave = AssetDatabase.LoadAssetAtPath<WaveData>(Wave02Path);
+        bool create = wave == null;
+        if (create)
+        {
+            wave = ScriptableObject.CreateInstance<WaveData>();
+            AssetDatabase.CreateAsset(wave, Wave02Path);
+        }
+
+        if (create || wave.builderVersion < BanditDataVersion)
+        {
+            var turban = U("Unit_YellowTurban");
+            var scout = U("Unit_HideoutScout");
+            var chief = U("Unit_BanditChief");
+            var ronin = U("Unit_Ronin");
+            if (turban == null || scout == null || chief == null || ronin == null)
+            {
+                Debug.LogError("[URWaveDataBuilder] 황건적 · 은신처 척후병 · 산적두목 · 낭인 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
+                return;
+            }
+
+            // 진형 칸: 0~2 = 전열 (위→아래), 3~5 = 후열 (위→아래). 척후병의 사격은 후열 전용이라 자동으로 후열.
+            // 숫자 = 잘 나오는 정도 (낭인은 드물게)
+            var pool12 = new[] { R(turban, -1, 3), R(scout, -1, 2) };
+            var pool34 = new[] { R(turban, -1, 3), R(scout, -1, 2), R(ronin, 0, 1) };
+            wave.waveName = "황건 잔당 소탕";
+            wave.introText = "황건의 난은 끝났지만, 흩어진 잔당이 산속 은신처에 모여 마을을 털고 있다.\n은신처로 가는 산길에 들어선다.";
+            wave.clearText = "산적두목을 쓰러뜨리고 은신처를 소탕했다!\n마을에 평화가 돌아온다… (웨이브 클리어)";
+            wave.battles = new[]
+            {
+                Battle("전투 1", false, 2, 3, pool12,
+                    F("산길 순찰조", "누런 두건을 두른 황건적들이 길을 막아선다!"),
+                    F("길목 감시조", "수풀 속에서 척후병이 활을 겨누고 있다!")),
+                Battle("전투 2", false, 3, 4, pool12,
+                    F("약탈대", "마을을 털고 돌아가던 황건적 무리와 마주쳤다!"),
+                    F("매복조", "바위 뒤에 숨어 있던 척후병들이 화살을 날린다!")),
+                Battle("전투 3", false, 4, 5, pool34,
+                    F("은신처 외곽 경비", "은신처 외곽을 지키는 산적 무리가 나타났다!"),
+                    F("궁수 매복", "절벽 위에서 척후병들이 일제히 활을 당긴다!")),
+                Battle("전투 4", false, 5, 6, pool34,
+                    F("은신처 정문", "은신처 정문 앞에 산적들이 빽빽하게 늘어섰다!"),
+                    F("두목 친위대", "두목을 지키는 친위대가 앞을 가로막는다!")),
+                // 보스는 전열 가운데, 나머지 칸은 무작위
+                Battle("보스: 산적두목", true, 6, 6, pool34,
+                    F("산적두목 본대", "곰 같은 덩치의 산적두목이 도끼를 들고 나타났다!",
+                        null, E(chief, 0)),
+                    F("산적두목 궁수대", "산적두목이 부하들을 거느리고 은신처 앞을 막아선다!",
+                        null, E(chief, 0))),
+            };
+            wave.builderVersion = BanditDataVersion;
+        }
+        else Debug.Log("[URWaveDataBuilder] 황건 잔당 소탕 웨이브가 이미 최신이라 적 구성은 그대로 둡니다.");
+
+        if (wave.background == null) wave.background = bg;
+        EditorUtility.SetDirty(wave);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 천하 지도: 조조군 (1단계 · 2단계, 단계마다 일반 3전투 + 보스)
+    // ─────────────────────────────────────────────────────────────
+
+    private static void BuildCampaign(Sprite bg)
+    {
+        var pursuit = U("Unit_PursuitCavalry");
+        var qingzhou = U("Unit_Qingzhou");
+        var infantry = U("Unit_LightInfantry");
+        var spear = U("Unit_ScoutCavalry");
+        var bow = U("Unit_ShortBowman");
+        var caoRen = U("Unit_CaoRen");
+        var caoHong = U("Unit_CaoHong");
+        if (pursuit == null || qingzhou == null || caoRen == null || caoHong == null)
+        {
+            Debug.LogError("[URWaveDataBuilder] 조조군 유닛 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
+            return;
+        }
+
+        // 1단계: 신야 침공과 같은 병과. 2단계: 청주병 · 추격기병이 더 자주, 인원 많음
+        var pool1a = new[] { R(pursuit, 1, 3), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) };
+        var pool1b = new[] { R(pursuit, 1, 3), R(qingzhou, 0, 2), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) };
+        var pool2 = new[] { R(pursuit, 1, 4), R(qingzhou, 0, 4), R(infantry, 0, 1), R(spear, 0, 2), R(bow, 1, 3) };
+
+        // 진형 칸: 0~2 = 전열 (위→아래), 3~5 = 후열 (위→아래)
+        var s1Normal = CampaignWave(CaoS1NormalPath, bg, "조조군 토벌 · 1단계",
+            "조조군의 영토로 진군한다.\n국경을 지키는 조조군이 앞을 막아선다.",
+            "국경의 조조군을 몰아냈다!",
+            Battle("전투 1", false, 3, 3, pool1a,
+                F("국경 순찰대", "국경을 지키던 조조군 순찰대가 나타났다!"),
+                F("기병 정찰대", "조조군의 기병 정찰대가 길을 막아섰다!")),
+            Battle("전투 2", false, 3, 4, pool1b,
+                F("청주병 돌격대", "청주병을 앞세운 조조군 돌격대가 나타났다!"),
+                F("추격기병 선봉대", "조조군의 추격기병대가 흙먼지를 일으키며 나타났다!")),
+            Battle("전투 3", false, 4, 4, pool1b,
+                F("성채 수비대", "국경 성채를 지키는 조조군이 늘어섰다!"),
+                F("혼성대", "청주병과 추격기병이 함께 밀려온다!")));
+
+        var s1Boss = CampaignWave(CaoS1BossPath, bg, "조조군 선봉장",
+            "조조군 선봉장이 직접 군을 이끌고 나왔다는 소식이다.\n이 싸움을 이기면 조조군 깊숙이 들어갈 수 있다.",
+            "조조군의 선봉장을 물리쳤다!",
+            Battle("보스: 조조군 선봉장", true, 6, 6, pool1b,
+                F("조인 부대", "조조의 사촌 조인이 철벽 같은 방진을 이끌고 나타났다!",
+                    null, E(caoRen, 0)),
+                F("조홍 부대", "조조의 사촌 조홍이 기병대를 이끌고 돌진해 온다!",
+                    null, null, null, E(caoHong, 0))));
+
+        var s2Normal = CampaignWave(CaoS2NormalPath, bg, "조조군 토벌 · 2단계",
+            "조조군의 본거지 허창이 가까워졌다.\n정예병이 길목마다 버티고 있다.",
+            "허창으로 가는 길목을 뚫었다!",
+            Battle("전투 1", false, 4, 4, pool2,
+                F("허창 외곽 수비대", "허창 외곽을 지키는 조조군 정예가 나타났다!"),
+                F("기마 사수대", "말 위에서 창을 겨눈 조조군 기마대가 나타났다!")),
+            Battle("전투 2", false, 4, 5, pool2,
+                F("청주병 본대", "청주병 본대가 큰 칼을 들고 밀려온다!"),
+                F("추격기병 삼대", "추격기병 여러 부대가 한꺼번에 몰아친다!")),
+            Battle("전투 3", false, 5, 5, pool2,
+                F("본대 전위", "조조군 본대가 가깝다! 적이 겹겹이 늘어섰다!"),
+                F("혼성 기병 선봉", "단창기병과 추격기병이 섞인 조조군 선봉이 나타났다!")));
+
+        // 2단계 보스: 하후돈 · 하후연 같은 새 장수가 생기기 전까지 조인 · 조홍 + 더 센 호위 (임시)
+        var s2Boss = CampaignWave(CaoS2BossPath, bg, "허창 결전",
+            "허창 성문 앞. 조조군 최후의 정예가 기다리고 있다.\n이기면 조조군은 무너진다.",
+            "허창을 함락했다!",
+            Battle("보스: 허창 수비대장", true, 6, 6, pool2,
+                F("조인 정예 방진", "조인이 청주병 정예와 함께 허창 성문을 굳게 지킨다!",
+                    E(qingzhou, 0), E(caoRen, 0), E(qingzhou, 0), null, E(bow, 1)),
+                F("조홍 정예 기병대", "조홍이 추격기병 정예를 이끌고 성문 밖으로 쏟아져 나온다!",
+                    E(pursuit, 1), E(pursuit, 1), E(pursuit, 1), E(caoHong, 0))));
+
+        var campaign = AssetDatabase.LoadAssetAtPath<CampaignData>(CampaignPath);
+        bool create = campaign == null;
+        if (create)
+        {
+            URBuildUtil.EnsureFolder(CampaignDir);
+            campaign = ScriptableObject.CreateInstance<CampaignData>();
+            AssetDatabase.CreateAsset(campaign, CampaignPath);
+        }
+        if (create || campaign.builderVersion < CampaignDataVersion)
+        {
+            campaign.playerRegionName = "신야";
+            campaign.playerColor = new Color(0.25f, 0.45f, 0.85f);
+            campaign.playerMapPosition = new Vector2(520f, 640f);
+            campaign.clearText = "조조군을 멸망시켰다!\n천하가 우리 손에 들어왔다. (게임 클리어)";
+            campaign.factions = new[]
+            {
+                new CampaignFaction
+                {
+                    factionName = "조조군", rulerName = "조조", regionName = "허창",
+                    color = new Color(0.78f, 0.25f, 0.2f),
+                    mapPosition = new Vector2(840f, 360f),
+                    occupationGoal = 3,
+                    stages = new[]
+                    {
+                        new CampaignStage { normalWave = s1Normal, bossWave = s1Boss },
+                        new CampaignStage { normalWave = s2Normal, bossWave = s2Boss },
+                    },
+                },
+            };
+            campaign.builderVersion = CampaignDataVersion;
+        }
+        else Debug.Log("[URWaveDataBuilder] 천하 지도 데이터가 이미 최신이라 그대로 둡니다.");
+        EditorUtility.SetDirty(campaign);
+    }
+
+    /// <summary>천하 지도용 웨이브 하나. 이미 있고 버전이 최신이면 구성은 그대로 둔다.</summary>
+    private static WaveData CampaignWave(string path, Sprite bg, string name, string intro, string clear, params WaveBattle[] battles)
+    {
+        var wave = AssetDatabase.LoadAssetAtPath<WaveData>(path);
+        bool create = wave == null;
+        if (create)
+        {
+            wave = ScriptableObject.CreateInstance<WaveData>();
+            AssetDatabase.CreateAsset(wave, path);
+        }
+        if (create || wave.builderVersion < CampaignDataVersion)
+        {
+            wave.waveName = name;
+            wave.introText = intro;
+            wave.clearText = clear;
+            wave.battles = battles;
+            wave.builderVersion = CampaignDataVersion;
+        }
+        if (wave.background == null) wave.background = bg;
+        EditorUtility.SetDirty(wave);
+        return wave;
+    }
+
+    private static UnitData U(string file) =>
+        AssetDatabase.LoadAssetAtPath<UnitData>($"{URUnitDataBuilder.UnitDir}/{file}.asset");
+
+    private static EnemyUnitEntry E(UnitData unit, int passiveIndex) =>
+        new EnemyUnitEntry { unit = unit, activeIndex = 0, passiveIndex = passiveIndex };
+
+    private static EnemyFormation F(string name, string appear, params EnemyUnitEntry[] slots)
+    {
+        var f = new EnemyFormation { name = name, appearText = appear, slots = new EnemyUnitEntry[6] };
+        for (int i = 0; i < 6 && i < slots.Length; i++) f.slots[i] = slots[i] ?? new EnemyUnitEntry();
+        return f;
+    }
+
+    private static WaveBattle Battle(string title, bool boss, int minUnits, int maxUnits, RandomUnitEntry[] pool, params EnemyFormation[] candidates) =>
+        new WaveBattle { title = title, isBoss = boss, candidates = candidates, pool = pool, minUnits = minUnits, maxUnits = maxUnits };
+
+    private static RandomUnitEntry R(UnitData unit, int passiveIndex, int weight) =>
+        new RandomUnitEntry { unit = unit, activeIndex = 0, passiveIndex = passiveIndex, weight = weight };
+
+    /// <summary>배경 그림을 스프라이트로 설정 (높이가 화면 높이에 맞도록).</summary>
+    public static Sprite PrepareBackground()
+    {
+        var imp = AssetImporter.GetAtPath(BackgroundPath) as TextureImporter;
+        if (imp == null)
+        {
+            Debug.LogWarning("[URWaveDataBuilder] 배경 그림이 없습니다: " + BackgroundPath);
+            return null;
+        }
+        imp.GetSourceTextureWidthAndHeight(out int srcW, out int srcH);
+        float ppu = srcH > 0 ? srcH / BackgroundWorldHeight : 100f;
+        if (imp.textureType != TextureImporterType.Sprite || imp.spriteImportMode != SpriteImportMode.Single
+            || !Mathf.Approximately(imp.spritePixelsPerUnit, ppu) || imp.maxTextureSize < 4096)
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = ppu;
+            imp.filterMode = FilterMode.Bilinear;
+            imp.mipmapEnabled = false;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            imp.maxTextureSize = 4096;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
+    }
+}

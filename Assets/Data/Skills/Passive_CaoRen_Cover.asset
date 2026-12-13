@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_CaoRen_Cover
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uCCA0\uBCBD \uC218\uD638"
+  description: "\uAC19\uC740 \uC5F4\uC758 \uC544\uAD70\uC774 \uACF5\uACA9\uBC1B\uC744
+    \uB54C 50% \uD655\uB960\uB85C \uB300\uC2E0 \uB9DE\uB294\uB2E4. (\uBC1B\uB294
+    \uD53C\uD574 50% \uAC10\uC18C)"
+  usableRow: 0
+  trigger: 4
+  chance: 50
+  effect: 4
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 0
+  weaponType: 0
+  allyClass: 2
+  builderVersion: 2

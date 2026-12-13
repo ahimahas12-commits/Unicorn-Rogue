@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76adc5f81497049119ca12c6d91866f6, type: 3}
+  m_Name: Unit_CaoHong
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.UnitData
+  unitName: "\uC870\uD64D"
+  faction: 1
+  cost: 5
+  classTypes: 2
+  weaponType: 1
+  description: "\uC870\uC870\uC758 \uC0AC\uCD0C \uB3D9\uC0DD. \uBD80\uB300\uC5D0
+    \uAE30\uBCD1\uC774 \uB9CE\uC744\uC218\uB85D \uAC15\uD574\uC9C0\uB294 \uAE30\uBCD1
+    \uC7A5\uC218. \uCD94\uACA9\uAE30\uBCD1\uACFC \uD568\uAED8 \uC804\uD22C \uCD08\uBC18\uC5D0
+    \uBCF4\uBCD1\uC744 \uBAB0\uC544\uCCD0 \uBE60\uB974\uAC8C \uBB34\uB108\uB728\uB9B0\uB2E4."
+  playable: 0
+  isLeader: 1
+  leaderEffect: {fileID: 11400000, guid: dbea3ff42f33c4e319256c9ea5bb9849, type: 2}
+  idleFrames:
+  - {fileID: 3465079563596065642, guid: d43c90657f51d40fb9de0f849808b13a, type: 3}
+  - {fileID: -528580022642928756, guid: d43c90657f51d40fb9de0f849808b13a, type: 3}
+  - {fileID: 5665906590587508757, guid: d43c90657f51d40fb9de0f849808b13a, type: 3}
+  - {fileID: 8502715288272964498, guid: d43c90657f51d40fb9de0f849808b13a, type: 3}
+  - {fileID: 6256610846622465417, guid: d43c90657f51d40fb9de0f849808b13a, type: 3}
+  - {fileID: -1146278007973776045, guid: d43c90657f51d40fb9de0f849808b13a, type: 3}
+  attackFrames:
+  - {fileID: 5522681744848178494, guid: fbd3b635f9adc40a9aaa08cbe539da48, type: 3}
+  - {fileID: -6708531577894914344, guid: fbd3b635f9adc40a9aaa08cbe539da48, type: 3}
+  - {fileID: -1994283690924745027, guid: fbd3b635f9adc40a9aaa08cbe539da48, type: 3}
+  - {fileID: -4604392572929161787, guid: fbd3b635f9adc40a9aaa08cbe539da48, type: 3}
+  - {fileID: -3386442953594845542, guid: fbd3b635f9adc40a9aaa08cbe539da48, type: 3}
+  - {fileID: 4314818661027191417, guid: fbd3b635f9adc40a9aaa08cbe539da48, type: 3}
+  walkFrames:
+  - {fileID: -4547218432173621031, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  - {fileID: -8941407436831763750, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  - {fileID: 4128033273904204160, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  - {fileID: 1628261230148029264, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  - {fileID: -3750112731712479416, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  - {fileID: 3421267511749066158, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  - {fileID: 8521129635984200287, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  - {fileID: -3529040300823656171, guid: f2748273f6a5f4449ac9484c9c90e510, type: 3}
+  frameRate: 10
+  attackHitFrame: -1
+  stats:
+    hp: 120
+    attack: 48
+    defense: 14
+    accuracy: 92
+    evasion: 10
+    critRate: 8
+    speed: 18
+  activeSkill: {fileID: 11400000, guid: 0ee2661b55b0146b8a2b113550561458, type: 2}
+  passiveSkill: {fileID: 11400000, guid: cb1c6c93f4084454f8b1dcef9b391ffc, type: 2}
+  learnableActives:
+  - {fileID: 11400000, guid: 0ee2661b55b0146b8a2b113550561458, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  learnablePassives:
+  - {fileID: 11400000, guid: cb1c6c93f4084454f8b1dcef9b391ffc, type: 2}
+  - {fileID: 0}
+  - {fileID: 0}
+  builderVersion: 2

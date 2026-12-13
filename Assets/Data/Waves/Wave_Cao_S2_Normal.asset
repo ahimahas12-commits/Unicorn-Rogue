@@ -1,0 +1,231 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f18a338e192c4091b9e14903e8e3106, type: 3}
+  m_Name: Wave_Cao_S2_Normal
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.WaveData
+  waveName: "\uC870\uC870\uAD70 \uD1A0\uBC8C \xB7 2\uB2E8\uACC4"
+  introText: "\uC870\uC870\uAD70\uC758 \uBCF8\uAC70\uC9C0 \uD5C8\uCC3D\uC774 \uAC00\uAE4C\uC6CC\uC84C\uB2E4.\n\uC815\uC608\uBCD1\uC774
+    \uAE38\uBAA9\uB9C8\uB2E4 \uBC84\uD2F0\uACE0 \uC788\uB2E4."
+  clearText: "\uD5C8\uCC3D\uC73C\uB85C \uAC00\uB294 \uAE38\uBAA9\uC744 \uB6AB\uC5C8\uB2E4!"
+  background: {fileID: 21300000, guid: e1788f1ba82a347cd8fe097854bf53b8, type: 3}
+  battles:
+  - title: "\uC804\uD22C 1"
+    isBoss: 0
+    candidates:
+    - name: "\uD5C8\uCC3D \uC678\uACFD \uC218\uBE44\uB300"
+      appearText: "\uD5C8\uCC3D \uC678\uACFD\uC744 \uC9C0\uD0A4\uB294 \uC870\uC870\uAD70
+        \uC815\uC608\uAC00 \uB098\uD0C0\uB0AC\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    - name: "\uAE30\uB9C8 \uC0AC\uC218\uB300"
+      appearText: "\uB9D0 \uC704\uC5D0\uC11C \uCC3D\uC744 \uACA8\uB208 \uC870\uC870\uAD70
+        \uAE30\uB9C8\uB300\uAC00 \uB098\uD0C0\uB0AC\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    pool:
+    - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 4
+    - unit: {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 4
+    - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 1
+    - unit: {fileID: 11400000, guid: 2ea671f90708040b09b399d2afd9b546, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 2
+    - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 3
+    minUnits: 4
+    maxUnits: 4
+  - title: "\uC804\uD22C 2"
+    isBoss: 0
+    candidates:
+    - name: "\uCCAD\uC8FC\uBCD1 \uBCF8\uB300"
+      appearText: "\uCCAD\uC8FC\uBCD1 \uBCF8\uB300\uAC00 \uD070 \uCE7C\uC744 \uB4E4\uACE0
+        \uBC00\uB824\uC628\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    - name: "\uCD94\uACA9\uAE30\uBCD1 \uC0BC\uB300"
+      appearText: "\uCD94\uACA9\uAE30\uBCD1 \uC5EC\uB7EC \uBD80\uB300\uAC00 \uD55C\uAEBC\uBC88\uC5D0
+        \uBAB0\uC544\uCE5C\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    pool:
+    - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 4
+    - unit: {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 4
+    - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 1
+    - unit: {fileID: 11400000, guid: 2ea671f90708040b09b399d2afd9b546, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 2
+    - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 3
+    minUnits: 4
+    maxUnits: 5
+  - title: "\uC804\uD22C 3"
+    isBoss: 0
+    candidates:
+    - name: "\uBCF8\uB300 \uC804\uC704"
+      appearText: "\uC870\uC870\uAD70 \uBCF8\uB300\uAC00 \uAC00\uAE5D\uB2E4! \uC801\uC774
+        \uACB9\uACB9\uC774 \uB298\uC5B4\uC130\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    - name: "\uD63C\uC131 \uAE30\uBCD1 \uC120\uBD09"
+      appearText: "\uB2E8\uCC3D\uAE30\uBCD1\uACFC \uCD94\uACA9\uAE30\uBCD1\uC774
+        \uC11E\uC778 \uC870\uC870\uAD70 \uC120\uBD09\uC774 \uB098\uD0C0\uB0AC\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    pool:
+    - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 4
+    - unit: {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 4
+    - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 1
+    - unit: {fileID: 11400000, guid: 2ea671f90708040b09b399d2afd9b546, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 2
+    - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 3
+    minUnits: 5
+    maxUnits: 5
+  builderVersion: 1

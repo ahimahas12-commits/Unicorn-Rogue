@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8515d357a5f9418095b91fc6fc5dac4, type: 3}
+  m_Name: Active_LightInfantry_Strike
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
+  skillName: "\uBCA0\uAE30"
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. (\uC804\uC5F4
+    \uC6B0\uC120, \uC804\uC5F4\uC774 \uBE44\uBA74 \uD6C4\uC5F4)"
+  usableRow: 0
+  targetRule: 0
+  physicalPower: 100
+  accuracyMultiplier: 100
+  hitCount: 1
+  firstStrikePowerBonus: 0
+  firstStrikeAccuracyBonus: 0
+  vsClass: 0
+  vsClassDamageMultiplier: 1
+  vsClassExtraHitChance: 0
+  healOnKillPercent: 0
+  builderVersion: 2

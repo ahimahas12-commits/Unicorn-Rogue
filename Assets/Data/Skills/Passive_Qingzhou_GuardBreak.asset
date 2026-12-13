@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_Qingzhou_GuardBreak
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uBC29\uD328 \uBD80\uC218\uAE30"
+  description: "\uC801\uC774 \uAC00\uB4DC\uD574\uB3C4 \uD53C\uD574\uAC00 \uC904\uC9C0
+    \uC54A\uB294\uB2E4. (\uD56D\uC0C1 \uC801\uC6A9)"
+  usableRow: 0
+  trigger: 3
+  chance: 100
+  effect: 3
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 0
+  weaponType: 0
+  allyClass: 2
+  builderVersion: 2

@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f18a338e192c4091b9e14903e8e3106, type: 3}
+  m_Name: Wave_Cao_S1_Boss
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.WaveData
+  waveName: "\uC870\uC870\uAD70 \uC120\uBD09\uC7A5"
+  introText: "\uC870\uC870\uAD70 \uC120\uBD09\uC7A5\uC774 \uC9C1\uC811 \uAD70\uC744
+    \uC774\uB04C\uACE0 \uB098\uC654\uB2E4\uB294 \uC18C\uC2DD\uC774\uB2E4.\n\uC774
+    \uC2F8\uC6C0\uC744 \uC774\uAE30\uBA74 \uC870\uC870\uAD70 \uAE4A\uC219\uC774 \uB4E4\uC5B4\uAC08
+    \uC218 \uC788\uB2E4."
+  clearText: "\uC870\uC870\uAD70\uC758 \uC120\uBD09\uC7A5\uC744 \uBB3C\uB9AC\uCCE4\uB2E4!"
+  background: {fileID: 21300000, guid: e1788f1ba82a347cd8fe097854bf53b8, type: 3}
+  battles:
+  - title: "\uBCF4\uC2A4: \uC870\uC870\uAD70 \uC120\uBD09\uC7A5"
+    isBoss: 1
+    candidates:
+    - name: "\uC870\uC778 \uBD80\uB300"
+      appearText: "\uC870\uC870\uC758 \uC0AC\uCD0C \uC870\uC778\uC774 \uCCA0\uBCBD
+        \uAC19\uC740 \uBC29\uC9C4\uC744 \uC774\uB04C\uACE0 \uB098\uD0C0\uB0AC\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 11400000, guid: a119b8f8a4c094459934b81105f6170c, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    - name: "\uC870\uD64D \uBD80\uB300"
+      appearText: "\uC870\uC870\uC758 \uC0AC\uCD0C \uC870\uD64D\uC774 \uAE30\uBCD1\uB300\uB97C
+        \uC774\uB04C\uACE0 \uB3CC\uC9C4\uD574 \uC628\uB2E4!"
+      slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 11400000, guid: efe479c67b63041c9aab66189b4b567e, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+    pool:
+    - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 3
+    - unit: {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 2
+    - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 2
+    - unit: {fileID: 11400000, guid: 2ea671f90708040b09b399d2afd9b546, type: 2}
+      activeIndex: 0
+      passiveIndex: 0
+      weight: 2
+    - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+      activeIndex: 0
+      passiveIndex: 1
+      weight: 2
+    minUnits: 6
+    maxUnits: 6
+  builderVersion: 1

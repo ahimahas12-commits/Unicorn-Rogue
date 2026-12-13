@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_ZhaoYun_Valor
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uB2F4\uB825"
+  description: "\uACF5\uACA9\uD560 \uB54C \uC801\uC758 \uB0A8\uC740 HP\uAC00 \uB9CE\uC744\uC218\uB85D
+    \uC704\uB825\uC774 \uC624\uB978\uB2E4.\n(HP \uAC00\uB4DD = \uC704\uB825 +60%,
+    \uC808\uBC18 = +30%)"
+  usableRow: 0
+  trigger: 2
+  chance: 100
+  effect: 8
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 60
+  weaponType: 0
+  allyClass: 2
+  builderVersion: 2
