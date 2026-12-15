@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_Spear_Shake
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uD754\uB4E4\uAE30"
+  description: "\uB0B4\uAC00 \uACF5\uACA9\uD574 \uB9DE\uD78C \uC801\uC740 \uADF8
+    \uC801\uC758 \uB2E4\uC74C \uD589\uB3D9\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0
+    \uBC29\uC5B4 -20%. (\uD56D\uC0C1 \uC801\uC6A9)\n\uB2E8\uC810: \uC790\uC2E0 \uBA85\uC911
+    -10%"
+  usableRow: 0
+  trigger: 3
+  chance: 100
+  effect: 14
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 20
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: -10
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 11

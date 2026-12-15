@@ -18,9 +18,10 @@ MonoBehaviour:
   classTypes: 4
   weaponType: 2
   description: "\uC0B0\uC18D \uC740\uC2E0\uCC98\uB97C \uC9C0\uD0A4\uBA70 \uAE38\uBAA9\uC744
-    \uC0B4\uD53C\uB294 \uB3C4\uC801 \uBB34\uB9AC\uC758 \uAD81\uC218. \uD6C4\uC5F4\uC5D0\uC11C
-    \uD65C\uC744 \uC3D8\uB294 \uCD08\uBC18 \uC7A1\uBCD1\uC73C\uB85C, \uBAA8\uB4E0
-    \uB2A5\uB825\uCE58\uAC00 \uC7A5\uAD81\uBCD1\uBCF4\uB2E4 \uC870\uAE08 \uB0AE\uB2E4."
+    \uC0B4\uD53C\uB294 \uB3C4\uC801 \uBB34\uB9AC\uC758 \uAD81\uC218. \uC801\uC5D0\uAC8C
+    \uD45C\uC2DD\uC744 \uCC0D\uC5B4 \uB3D9\uB8CC\uB4E4\uC774 \uBAB0\uB824\uB4E4\uAC8C
+    \uD558\uACE0, \uBC1C\uBAA9\uC744 \uC3D8\uC544 \uBE60\uB978 \uC801\uC744 \uB2A6\uCD98\uB2E4.
+    \uBD80\uD558\uB4E4 \uB4A4\uC5D0 \uC228\uC5B4 \uC3D8\uB294 \uCD08\uBC18 \uC7A1\uBCD1."
   playable: 1
   isLeader: 0
   leaderEffect: {fileID: 0}
@@ -56,18 +57,18 @@ MonoBehaviour:
     hp: 58
     attack: 34
     defense: 5
-    accuracy: 92
-    evasion: 4
+    accuracy: 117
+    evasion: 24
     critRate: 4
     speed: 13
   activeSkill: {fileID: 11400000, guid: 7dca19f7e5df24637be57d6245868c1a, type: 2}
-  passiveSkill: {fileID: 0}
+  passiveSkill: {fileID: 11400000, guid: c2a8afcc0c5254c60b93c5893b4a65aa, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: 7dca19f7e5df24637be57d6245868c1a, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 74af6a656ec844c579bdc4908f3b03c1, type: 2}
+  - {fileID: 11400000, guid: f693dc3386ee94919856c72e9c954f1b, type: 2}
   learnablePassives:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  builderVersion: 2
+  - {fileID: 11400000, guid: c2a8afcc0c5254c60b93c5893b4a65aa, type: 2}
+  - {fileID: 11400000, guid: b2c93f23ed8b44efcaf1ce99aa5d0495, type: 2}
+  - {fileID: 11400000, guid: 189afe95f938042d2967dcd791f44bf9, type: 2}
+  builderVersion: 11

@@ -22,4 +22,6 @@ MonoBehaviour:
   fromRound: 1
   toRound: 3
   maxUnits: 3
-  builderVersion: 2
+  minUnits: 5
+  maxPercent: 50
+  builderVersion: 11

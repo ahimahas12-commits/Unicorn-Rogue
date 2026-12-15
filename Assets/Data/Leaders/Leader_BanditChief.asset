@@ -12,15 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 597d5d40acd52420a8957a34846ad59c, type: 3}
   m_Name: Leader_BanditChief
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.LeaderEffectData
-  effectName: "\uBA38\uB9BF\uC218"
-  description: "\uCD9C\uC9C4 \uC720\uB2DB\uC774 5\uBA85 \uC774\uC0C1\uC774\uBA74
-    \uBD80\uB300 \uC804\uC6D0\uC758 \uACF5\uACA9 \xB7 \uBA85\uC911 +15%."
-  type: 5
-  percent: 15
+  effectName: "\uBAB0\uB9E4"
+  description: "\uD45C\uC2DD \uAC78\uB9B0 \uC801\uC740 \uC544\uAD70\uC5D0\uAC8C \uB9DE\uC744
+    \uB54C\uB9C8\uB2E4 \uBC1B\uB294 \uD53C\uD574\uAC00 +10%\uC529 \uC313\uC778\uB2E4.
+    (\uCD5C\uB300 +50%, \uD45C\uC2DD \uC790\uCCB4\uC758 +10%\uC640 \uB530\uB85C)
+    \uD45C\uC2DD\uC774 \uD480\uB9AC\uBA74 \uCC98\uC74C\uBD80\uD130 \uB2E4\uC2DC \uC313\uC778\uB2E4."
+  type: 7
+  percent: 10
   allyClass: 0
   targetClass: 0
   fromRound: 1
   toRound: 3
   maxUnits: 3
   minUnits: 5
-  builderVersion: 2
+  maxPercent: 50
+  builderVersion: 11

@@ -52,7 +52,9 @@ namespace UnicornRogue
         HighestMaxHp, // 열과 상관없이 최대 HP가 가장 높은 적
         LowestHpFrontFirst, // 전열 우선 (전열이 비면 후열), 그중 남은 HP가 가장 낮은 적
         HighestEvasionFrontFirst, // 전열 우선 (전열이 비면 후열), 그중 회피가 가장 높은 적
+        StatusFirst,  // 기절 · 도발에 걸린 적 우선 (열 상관없이), 없으면 전열 우선
     }
+    // 참고: 전열 우선 · 후열 우선 · 기절 우선(없을 때)은 고른 열 안에서 표식 걸린 적을 먼저 노린다 (기본 규칙).
 
     /// <summary>패시브가 발동하는 때.</summary>
     public enum PassiveTrigger
@@ -81,6 +83,20 @@ namespace UnicornRogue
         PowerByTargetHp,  // 위력 + value% × (적 남은 HP ÷ 적 최대 HP)
         HealLowestAlly,   // HP 비율이 가장 낮은 아군 회복 (최대 HP의 value%)
         AttackUpWhenHit,  // 공격받을 때마다 공격 +value% (최대 maxValue%), 자신이 다음에 공격하고 나면 원래대로
+        GuardChanceAura,  // 같은 열 (다른) 아군의 가드 확률 +value (%p)
+        DefensePerRowClass, // 같은 열의 (allyClass) 유닛(자신 포함) 1명마다 자신 방어 +value% (최대 maxValue%)
+        HealOnGuard,      // 가드에 성공하면 자신 HP를 최대 HP의 value% 회복
+        DefenseDownOnHit, // 내가 공격해 맞힌 적은 그 적의 다음 행동이 끝날 때까지 방어 -value%
+        EvasionUpAfterAttack, // 공격한 뒤 내 다음 행동이 끝날 때까지 회피 +value
+        StatOnly,         // 특별한 효과 없이 자신 능력치 ±% 만 (selfXxxPercent)
+        AccuracyDownOnHit,  // 내가 공격해 맞힌 적은 그 적의 다음 행동이 끝날 때까지 명중 -value (모래 바람)
+        AttackPerRowAlly,   // 같은 열 아군(자신 포함) 1명마다 공격 +value%, 방어 +rowDefensePercent% (인해전술)
+        EvasionWhenLowHp,   // 내 HP가 maxValue% 아래면 회피 +value (줄행랑)
+        EvasionIfFrontAlly, // 전열에 (다른) 아군이 살아 있으면 회피 +value (숨어 쏘기)
+        ConsumeMark,        // 표식 걸린 적을 공격하면 위력 +value%, 그 표식은 풀림 (표식 터뜨리기)
+        DamagePerBackClass, // 후열의 (allyClass) 아군(자신 포함) 1명마다 피해 +value% (최대 maxValue%) (궁수 무리)
+        HealOnKill,         // 적을 쓰러뜨리면 자신 HP를 최대 HP의 value% 회복 (약탈)
+        ReverseCover,       // 내가 공격받을 때 같은 열 (리더 아닌) 아군이 chance% 확률로 대신 맞음 (부하 방패)
     }
 
     /// <summary>리더 효과 종류.</summary>
@@ -92,6 +108,8 @@ namespace UnicornRogue
         SmallSquadBoost,      // 출진 유닛이 maxUnits 이하면 부대 전원 HP·공격·방어·속도 +percent%
         ReserveHealAfterBattle, // 전투가 끝날 때마다 대기 유닛 HP를 최대 HP의 percent% 회복
         LargeSquadBoost,      // 출진 유닛이 minUnits 이상이면 부대 전원 공격·명중 +percent%
+        GuardPoolCounter,     // 라운드 동안 아군이 가드로 막은 피해를 모아, 라운드 끝에 적 하나(전열 우선)에게 percent% 돌려줌 (방어 무시)
+        MarkFocus,            // 표식 걸린 적은 아군에게 맞을 때마다 받는 피해 +percent% (최대 maxPercent%), 표식이 풀리면 처음부터 (몰매)
     }
 
     /// <summary>스킬 배율 표기: ±20 = 소, ±40 = 중, ±60 = 대.</summary>

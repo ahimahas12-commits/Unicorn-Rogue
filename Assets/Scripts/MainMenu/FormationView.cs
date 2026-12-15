@@ -27,7 +27,12 @@ namespace UnicornRogue.MainMenu
         public Text classText;
         public Text weaponText;
         public Text leaderText;
-        public Text[] statValues = new Text[7];
+        public Text[] statValues = new Text[8];
+
+        [Header("특성 (왼쪽 위, 고른 유닛)")]
+        public TraitChipView[] traitChips = new TraitChipView[TraitTable.MaxTraits];
+        [Tooltip("특성 칸에 마우스를 올리면 설명, 아니면 안내")]
+        public Text traitDescText;
 
         [Header("오른쪽 스킬")]
         public GameObject skillContent;
@@ -37,6 +42,10 @@ namespace UnicornRogue.MainMenu
         [Header("버튼")]
         public Button startButton;
         public Button backButton;
+        [Tooltip("Start가 없을 때 (천하 지도 편성) Start 자리에 보이는 Back")]
+        public Button backButtonRight;
+        [Tooltip("전투 전 정비 (Start 없음 + [아군][적군])에서 Start 자리에 보이는 Confirm (누르면 닫고 전투 전 화면으로)")]
+        public Button confirmButton;
         [Tooltip("전투 전 정비에서만 보이는 [아군] [적군]")]
         public Button allyButton;
         public Button enemyButton;
@@ -56,12 +65,14 @@ namespace UnicornRogue.MainMenu
         private SquadState enemySquad;
         private bool viewingEnemy;
         private Vector2[] slotHome;
+        private Navigation[] navHome; // 빌드 스크립트가 정한 방향키 이동 (아군 보기 기준)
         private Vector2 frontLabelHome, backLabelHome;
         private Action onClose;
         private Action onStart;
         private bool requireLeader;
         private int selected = -1;
         private int dragFrom = -1;
+        private int keyboardHeld = -1; // 키보드로 집은 칸 (-1 = 없음)
 
         /// <param name="closed">Back을 눌렀을 때</param>
         /// <param name="started">Start를 눌렀을 때 (null이면 Start 버튼 꺼짐)</param>
@@ -73,7 +84,12 @@ namespace UnicornRogue.MainMenu
             squad = state;
             enemySquad = enemy;
             viewingEnemy = false;
-            if (backButton != null) backButton.gameObject.SetActive(enemy == null);
+            // Start가 없으면 (천하 지도) Back 하나만 오른쪽 끝 자리에
+            bool backOnly = started == null && enemy == null && backButtonRight != null;
+            if (backButton != null) backButton.gameObject.SetActive(enemy == null && !backOnly);
+            if (backButtonRight != null) backButtonRight.gameObject.SetActive(backOnly);
+            if (startButton != null) startButton.gameObject.SetActive(started != null);
+            if (confirmButton != null) confirmButton.gameObject.SetActive(started == null && enemy != null);
             if (allyButton != null) allyButton.gameObject.SetActive(enemy != null);
             if (enemyButton != null) enemyButton.gameObject.SetActive(enemy != null);
             onClose = closed;
@@ -96,6 +112,7 @@ namespace UnicornRogue.MainMenu
         {
             if (enemy && enemySquad == null) return;
             EndDrag();
+            DropKeyboardHold();
             viewingEnemy = enemy;
             ApplyView();
         }
@@ -107,8 +124,14 @@ namespace UnicornRogue.MainMenu
         {
             if (slotHome != null) return;
             slotHome = new Vector2[slots.Length];
+            navHome = new Navigation[slots.Length];
             for (int i = 0; i < slots.Length; i++)
-                if (slots[i] != null) slotHome[i] = ((RectTransform)slots[i].transform).anchoredPosition;
+            {
+                if (slots[i] == null) continue;
+                slotHome[i] = ((RectTransform)slots[i].transform).anchoredPosition;
+                var sel = slots[i].GetComponent<Selectable>();
+                if (sel != null) navHome[i] = sel.navigation;
+            }
             if (frontRowLabel != null) frontLabelHome = frontRowLabel.anchoredPosition;
             if (backRowLabel != null) backLabelHome = backRowLabel.anchoredPosition;
         }
@@ -125,6 +148,14 @@ namespace UnicornRogue.MainMenu
                 if (reserve) continue;
                 rt.anchoredPosition = viewingEnemy ? Mirror(slotHome[i], rt.sizeDelta.x) : slotHome[i];
                 slots[i].SetFacingLeft(viewingEnemy);
+                // 적군 보기는 좌우가 뒤집혀 있으니 ←→ 이동도 바꾼다
+                var sel = slots[i].GetComponent<Selectable>();
+                if (sel != null && navHome != null)
+                {
+                    var nav = navHome[i];
+                    if (viewingEnemy) { var l = nav.selectOnLeft; nav.selectOnLeft = nav.selectOnRight; nav.selectOnRight = l; }
+                    sel.navigation = nav;
+                }
             }
             if (frontRowLabel != null) frontRowLabel.anchoredPosition = viewingEnemy ? Mirror(frontLabelHome, frontRowLabel.sizeDelta.x) : frontLabelHome;
             if (backRowLabel != null) backRowLabel.anchoredPosition = viewingEnemy ? Mirror(backLabelHome, backRowLabel.sizeDelta.x) : backLabelHome;
@@ -136,6 +167,9 @@ namespace UnicornRogue.MainMenu
             var cur = Current;
             for (int i = 0; i < SquadState.TotalSlots; i++)
                 if (!cur.IsEmpty(i)) { selected = i; break; }
+            // 키보드 커서가 처음 놓일 칸 = 처음 보여주는 유닛
+            var scope = GetComponent<KeyboardScope>();
+            if (scope != null && selected >= 0 && slots[selected] != null) scope.firstSelected = slots[selected].GetComponent<Selectable>();
             Refresh();
         }
 
@@ -145,6 +179,7 @@ namespace UnicornRogue.MainMenu
         public void OnClickBack()
         {
             EndDrag();
+            DropKeyboardHold();
             gameObject.SetActive(false);
             onClose?.Invoke();
         }
@@ -162,6 +197,7 @@ namespace UnicornRogue.MainMenu
         public void Close()
         {
             EndDrag();
+            DropKeyboardHold();
             gameObject.SetActive(false);
         }
 
@@ -186,6 +222,7 @@ namespace UnicornRogue.MainMenu
         {
             if (viewingEnemy) { dragFrom = -1; return; } // 적군은 읽기 전용
             if (squad == null || squad.IsEmpty(slot)) { dragFrom = -1; return; }
+            if (squad.slots[slot].IsRecovering) { dragFrom = -1; return; } // 회복소 유닛은 잠김
             dragFrom = slot;
             var frames = squad.slots[slot].data.idleFrames;
             dragGhost.sprite = frames != null && frames.Length > 0 ? frames[0] : null;
@@ -205,6 +242,7 @@ namespace UnicornRogue.MainMenu
         public void DropOn(int slot)
         {
             if (viewingEnemy || dragFrom < 0 || slot == dragFrom) return;
+            if (!squad.IsEmpty(slot) && squad.slots[slot].IsRecovering) return; // 회복소 유닛 자리에는 못 놓음
             squad.Swap(dragFrom, slot);
             selected = slot;
             Refresh();
@@ -214,6 +252,55 @@ namespace UnicornRogue.MainMenu
         {
             dragFrom = -1;
             if (dragGhost != null) dragGhost.gameObject.SetActive(false);
+        }
+
+        // ── 키보드: 집기 · 놓기 ──
+
+        /// <summary>칸에서 스페이스/엔터: 아무것도 안 들었으면 집고, 들고 있으면 그 칸과 자리를 바꾼다 (같은 칸 = 내려놓기).</summary>
+        public void KeyboardSubmit(int slot)
+        {
+            if (viewingEnemy || squad == null) return;
+            if (keyboardHeld < 0)
+            {
+                if (squad.IsEmpty(slot) || squad.slots[slot].IsRecovering) return; // 빈 칸 · 회복소 유닛은 못 집음
+                keyboardHeld = slot;
+                var frames = squad.slots[slot].data.idleFrames;
+                dragGhost.sprite = frames != null && frames.Length > 0 ? frames[0] : null;
+                dragGhost.gameObject.SetActive(dragGhost.sprite != null);
+                dragGhost.transform.SetAsLastSibling();
+                selected = slot;
+                Refresh();
+                return;
+            }
+            if (slot != keyboardHeld && !(!squad.IsEmpty(slot) && squad.slots[slot].IsRecovering))
+            {
+                squad.Swap(keyboardHeld, slot);
+                selected = slot;
+            }
+            DropKeyboardHold();
+            Refresh();
+        }
+
+        private void DropKeyboardHold()
+        {
+            if (keyboardHeld < 0) return;
+            keyboardHeld = -1;
+            if (dragGhost != null && dragFrom < 0) dragGhost.gameObject.SetActive(false);
+        }
+
+        /// <summary>Esc · Backspace: 들고 있으면 내려놓기만, 아니면 창 닫기 (Back).</summary>
+        public void OnKeyboardCancel()
+        {
+            if (keyboardHeld >= 0) { DropKeyboardHold(); return; }
+            OnClickBack();
+        }
+
+        private void LateUpdate()
+        {
+            // 키보드로 집은 그림은 커서가 있는 칸 위에 떠 있다
+            if (keyboardHeld < 0 || dragGhost == null || selected < 0 || selected >= slots.Length || slots[selected] == null) return;
+            var target = (RectTransform)slots[selected].transform;
+            dragGhost.rectTransform.position = target.TransformPoint(target.rect.center) + target.TransformVector(new Vector3(0f, 60f, 0f));
         }
 
         // ── 스킬 장착 ──
@@ -230,15 +317,31 @@ namespace UnicornRogue.MainMenu
         {
             var m = SelectedMember;
             if (viewingEnemy || m == null || !m.IsPassiveLearned(index) || m.GetPassive(index) == null) return;
-            m.equippedPassive = index;
+            m.TogglePassive(index); // 패시브는 각각 켜고 끈다
             RefreshInfo();
+        }
+
+        // ── 특성 설명 ──
+
+        private string traitHint = "";
+
+        public void ShowTraitTip(string text)
+        {
+            if (traitDescText != null) traitDescText.text = text;
+        }
+
+        public void HideTraitTip()
+        {
+            if (traitDescText != null) traitDescText.text = traitHint;
         }
 
         // ── 화면 갱신 ──
 
-        /// <summary>리더 효과로 오른 능력치 색</summary>
+        /// <summary>리더 효과 · 패시브로 오른 능력치 색 / 내린 능력치 색</summary>
         public const string BonusColorHex = "#6EE36E";
-        private static string Bonus(string text) => $"<color={BonusColorHex}>{text}</color>";
+        public const string PenaltyColorHex = "#FF6B6B";
+        private static string Colored(string text, float factor) =>
+            $"<color={(factor > 1f ? BonusColorHex : PenaltyColorHex)}>{text}</color>";
 
         private SquadMember SelectedMember => Current != null && !Current.IsEmpty(selected) ? Current.slots[selected] : null;
 
@@ -269,25 +372,46 @@ namespace UnicornRogue.MainMenu
             classText.text = UnitTextUtil.ToKorean(d.classTypes);
             weaponText.text = UnitTextUtil.ToKorean(d.weaponType);
             if (leaderText != null) leaderText.text = UnitDetailView.LeaderEffectText(d);
-            // 리더 효과가 켜진 능력치는 더한 값 하나를 초록색으로
+            // 특성: 이름 칸 + 마우스를 올리면 설명
+            for (int i = 0; i < traitChips.Length; i++)
+                if (traitChips[i] != null) traitChips[i].Set(i < m.traits.Count ? TraitTable.Get(m.traits[i]) : null);
+            traitHint = m.traits.Count == 0 ? "특성 없음" : "특성에 마우스를 올리면 설명이 보입니다";
+            HideTraitTip();
+
+            // 리더 효과 · 켜진 패시브의 자신 능력치 ±% · 특성을 합친 값 하나로 (오르면 초록, 내리면 빨강)
             var factors = Current.LeaderStatFactors(selected);
-            int[] baseValues = { d.stats.hp, d.stats.attack, d.stats.defense, d.stats.accuracy, d.stats.evasion, d.stats.critRate, d.stats.speed };
+            var onPassives = m.OnPassives;
+            for (int i = 0; i < factors.Length; i++) factors[i] *= PassiveSkillData.SelfFactor(onPassives, i);
+            factors[2] *= Current.RowClassDefenseFactor(selected); // 대열 유지
             for (int i = 0; i < statValues.Length; i++)
             {
                 if (statValues[i] == null) continue;
-                bool up = i < factors.Length && !Mathf.Approximately(factors[i], 1f);
-                if (!up) { statValues[i].text = UnitDetailView.FormatStat(d.stats, i); continue; }
-                int v = Mathf.RoundToInt(baseValues[i] * factors[i]);
-                statValues[i].text = Bonus(i == 5 ? $"{v}%" : v.ToString());
+                if (i == UnitDetailView.GuardStatIndex)
+                {
+                    // 가드 확률: 켜진 가드 패시브 + 자신 ± + 같은 열 아군 + (전투 규칙과 같게)
+                    int g = Current.GuardChance(selected, out int gBase);
+                    statValues[i].text = g == gBase ? UnitDetailView.FormatValue(g, i)
+                        : Colored(UnitDetailView.FormatValue(g, i), g > gBase ? 2f : 0f);
+                    continue;
+                }
+                int fi = i < UnitDetailView.StatFactorIndex.Length ? UnitDetailView.StatFactorIndex[i] : -1;
+                if (fi < 0 || fi >= factors.Length) { statValues[i].text = UnitDetailView.FormatStat(d, i); continue; }
+                Current.TraitStat(selected, fi, out int tPct, out int tFlat);
+                int baseV = UnitDetailView.BaseStat(d, i);
+                int v = Mathf.RoundToInt(baseV * factors[fi] * Mathf.Max(0f, 1f + tPct / 100f)) + tFlat;
+                statValues[i].text = v == baseV ? UnitDetailView.FormatStat(d, i)
+                    : Colored(UnitDetailView.FormatValue(v, i), v > baseV ? 2f : 0f);
             }
             // 웨이브 중 다친 유닛은 HP를 "남은 / 최대"로
-            if (statValues.Length > 0 && statValues[0] != null && m.hpRatio < 1f)
+            if (statValues.Length > 0 && statValues[0] != null && (m.hpRatio < 1f || m.wounds > 0))
             {
-                bool hpUp = !Mathf.Approximately(factors[0], 1f);
-                int max = hpUp ? Mathf.Max(1, Mathf.RoundToInt(m.MaxHp * factors[0])) : m.MaxHp;
+                // MaxHp에는 상처 · 특성 HP가 이미 들어 있다 → 리더 효과 · 패시브 배율만 곱한다
+                float total = factors[0] * m.TraitHpFactor;
+                bool hpUp = !Mathf.Approximately(total, 1f);
+                int max = Mathf.Max(1, Mathf.RoundToInt(m.MaxHp * factors[0]));
                 int cur = m.IsDead ? 0 : Mathf.Clamp(Mathf.RoundToInt(max * m.hpRatio), 1, max);
                 string hp = m.IsDead ? "쓰러짐" : $"{cur}/{max}";
-                statValues[0].text = hpUp && !m.IsDead ? Bonus(hp) : hp;
+                statValues[0].text = hpUp && !m.IsDead ? Colored(hp, total) : hp;
             }
 
             for (int i = 0; i < activeCards.Length; i++)
@@ -302,7 +426,7 @@ namespace UnicornRogue.MainMenu
                 var sk = m.GetPassive(i);
                 passiveCards[i].Set(sk != null ? sk.skillName : null,
                     sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + sk.description : null,
-                    m.IsPassiveLearned(i), UnitData.PassiveLearnLevels[i], m.equippedPassive == i);
+                    m.IsPassiveLearned(i), UnitData.PassiveLearnLevels[i], m.IsPassiveOn(i));
             }
         }
     }

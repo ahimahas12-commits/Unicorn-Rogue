@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace UnicornRogue
@@ -42,8 +43,45 @@ namespace UnicornRogue
         public ClassType allyClass = ClassType.Cavalry;
         [Tooltip("AttackUpWhenHit: 쌓이는 공격 상승의 최대치 (%)")]
         public int maxValue;
+        [Tooltip("AttackPerRowAlly: 같은 열 아군 1명마다 자신 방어 ±% (단점이면 음수)")]
+        public int rowDefensePercent;
+
+        [Header("켜져 있는 동안 이 유닛 자신의 능력치 ±% (단점이면 음수, 0 = 그대로)")]
+        public int selfHpPercent;
+        public int selfAttackPercent;
+        public int selfDefensePercent;
+        public int selfAccuracyPercent;
+        public int selfEvasionPercent;
+        public int selfCritPercent;
+        public int selfSpeedPercent;
+        [Tooltip("켜져 있는 동안 자신의 가드 확률 ± (%p, 예: -20)")]
+        public int selfGuardChance;
 
         [HideInInspector] public int builderVersion;
+
+        /// <summary>능력치 순서 (HP · 공격 · 방어 · 명중 · 회피 · 치명 · 속도)의 자신 능력치 ±%.</summary>
+        public int SelfStatPercent(int stat)
+        {
+            switch (stat)
+            {
+                case 0: return selfHpPercent;
+                case 1: return selfAttackPercent;
+                case 2: return selfDefensePercent;
+                case 3: return selfAccuracyPercent;
+                case 4: return selfEvasionPercent;
+                case 5: return selfCritPercent;
+                case 6: return selfSpeedPercent;
+                default: return 0;
+            }
+        }
+
+        /// <summary>켜진 패시브들의 자신 능력치 배율 (±%를 더한 뒤 1 + 합/100, 0 아래로는 안 내려감).</summary>
+        public static float SelfFactor(IEnumerable<PassiveSkillData> passives, int stat)
+        {
+            int sum = 0;
+            if (passives != null) foreach (var p in passives) if (p != null) sum += p.SelfStatPercent(stat);
+            return Mathf.Max(0f, 1f + sum / 100f);
+        }
 
         /// <summary>확률 · 라운드당 횟수 제한 없이 항상 적용되는 패시브인가.</summary>
         public bool IsAlways => trigger == PassiveTrigger.Always;

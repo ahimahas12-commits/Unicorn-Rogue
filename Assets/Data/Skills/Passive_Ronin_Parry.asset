@@ -29,4 +29,13 @@ MonoBehaviour:
   weaponType: 0
   allyClass: 2
   maxValue: 0
-  builderVersion: 2
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 11

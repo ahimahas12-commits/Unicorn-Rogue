@@ -9,7 +9,10 @@ namespace UnicornRogue.Campaign
     /// 천하 지도 화면. 한 판의 웨이브와 웨이브 사이에 머무는 곳.
     ///   · 가운데 지도: 내 지역(파랑) + 적 세력 지역 버튼 (세력 색). 지역을 누르면 오른쪽에 정보.
     ///   · 오른쪽 정보: 세력 이름 · 단계 · 점령도 칸 · 다음 웨이브 (일반 / 보스) · 보상(나중에)
-    ///   · [출진] = 고른 세력의 다음 웨이브로 웨이브 씬, [편성] = 편성 창 (자리 · 스킬만), [메인으로]
+    ///   · 다음 웨이브 아래: 그 웨이브에 나올 수 있는 유닛 (보스 먼저, ★)
+    ///   · [출진] = 고른 세력의 다음 웨이브로 웨이브 씬, [편성] = 편성 창 (자리 · 스킬만, Back만). 메인으로는 클리어 창에만
+    ///   · 시설: [회복소] (부활 · 치료 · 상처 치료), [모병소] [상점] (준비 중)
+    ///   · 위: 턴 · 군자금 · 리더 상처
     ///   · 모든 세력이 멸망하면 클리어 창
     /// 오브젝트는 빌드 스크립트(Tools > Unicorn Rogue > 5. 천하 지도 씬 만들기)가 만들고, 여기서는 보이기/숨기기와 글 · 색만 바꾼다.
     /// 이 씬을 바로 Play 하면 테스트 부대로 새 판을 시작한다.
@@ -18,9 +21,13 @@ namespace UnicornRogue.Campaign
     {
         [Header("빌드 스크립트가 연결 — 위")]
         public Text turnText;
+        public Text goldText;
+        public Text woundText;
 
         [Header("빌드 스크립트가 연결 — 지도 (세력 순서 = CampaignData.factions 순서)")]
         public Image[] regionImages;
+        [Tooltip("내 지역 선택 테두리")]
+        public Image playerSelectFrame;
         public Image[] regionSelectFrames;
         public Text[] regionStatusTexts;
 
@@ -32,12 +39,19 @@ namespace UnicornRogue.Campaign
         public Image[] occupationPips;
         public Text occupationText;
         public Text nextWaveText;
+        [Tooltip("등장 유닛 칸 (그림 + 이름)")]
+        public GameObject[] enemyCells;
+        public UIFrameAnimator[] enemyAnims;
+        public Text[] enemyNames;
         public Text rewardText;
         public Button attackButton;
         public Text attackLabel;
         public Button formationButton;
-        public Button mainMenuButton;
         public FormationView formationView;
+
+        [Header("빌드 스크립트가 연결 — 시설")]
+        public Button recoveryButton;
+        public RecoveryPanel recoveryPanel;
 
         [Header("빌드 스크립트가 연결 — 클리어 창")]
         public GameObject clearPanel;
@@ -55,10 +69,12 @@ namespace UnicornRogue.Campaign
         [Header("이 씬을 바로 Play 할 때만 쓰는 테스트 부대 (메인 화면에서 오면 무시)")]
         [Tooltip("0~2 전열(위→아래), 3~5 후열, 6~9 대기")]
         public UnitData[] testSquad = new UnitData[SquadState.TotalSlots];
-        [Range(1, 25)] public int testLevel = 15;
+        [Range(1, 25)] public int testLevel = 1;
 
         private CampaignProgress progress;
         private int selected = -1;
+        /// <summary>내 지역(산적 토벌)을 고른 상태</summary>
+        private bool homeSelected;
 
         private void Start()
         {
@@ -67,12 +83,15 @@ namespace UnicornRogue.Campaign
             progress = RunState.Campaign;
 
             if (formationView != null) formationView.gameObject.SetActive(false);
+            if (recoveryPanel != null) recoveryPanel.gameObject.SetActive(false);
             if (clearPanel != null) clearPanel.SetActive(false);
 
             // 처음 고를 지역 = 아직 멸망하지 않은 첫 세력
             selected = -1;
             for (int i = 0; i < progress.factions.Length; i++)
                 if (!progress.IsDestroyed(i)) { selected = i; break; }
+            // 한 판을 막 시작했을 때 (1턴)는 내 지역 (산적 토벌)을 고른 상태로
+            homeSelected = progress.turn <= 1 && progress.HomeWave != null;
             Refresh();
 
             if (progress.IsCleared && clearPanel != null)
@@ -88,6 +107,7 @@ namespace UnicornRogue.Campaign
             var s = new SquadState();
             for (int i = 0; i < SquadState.TotalSlots && testSquad != null && i < testSquad.Length; i++)
                 if (testSquad[i] != null) s.slots[i] = new SquadMember(testSquad[i], testLevel, 0);
+            s.RollTraitsForRun(); // 바로 Play 할 때도 특성을 뽑는다
             return s;
         }
 
@@ -97,11 +117,27 @@ namespace UnicornRogue.Campaign
         {
             if (index < 0 || index >= progress.factions.Length) return;
             selected = index;
+            homeSelected = false;
+            Refresh();
+        }
+
+        /// <summary>내 지역 클릭 = 영토 내 산적 토벌.</summary>
+        public void OnClickHome()
+        {
+            homeSelected = true;
             Refresh();
         }
 
         public void OnClickAttack()
         {
+            if (homeSelected)
+            {
+                if (!CanAttackHome()) return;
+                progress.BeginHomeAttack();
+                RunState.SetWave(progress.HomeWave);
+                SceneManager.LoadScene(RunState.WaveSceneName);
+                return;
+            }
             if (!CanAttack(selected)) return;
             var wave = progress.NextWave(selected);
             progress.BeginAttack(selected);
@@ -115,11 +151,20 @@ namespace UnicornRogue.Campaign
             formationView.Open(RunState.Squad, Refresh); // Start 없음 (자리 · 스킬만 바꾼다)
         }
 
+        public void OnClickRecovery()
+        {
+            if (recoveryPanel == null) return;
+            recoveryPanel.Open(progress, RunState.Squad, Refresh);
+        }
+
         public void OnClickMainMenu()
         {
             RunState.Clear();
             SceneManager.LoadScene(RunState.MainMenuSceneName);
         }
+
+        private bool CanAttackHome() =>
+            progress.HomeWave != null && RunState.Squad != null && RunState.Squad.AliveBattleCount > 0;
 
         private bool CanAttack(int f) =>
             f >= 0 && f < progress.factions.Length && !progress.IsDestroyed(f) && progress.NextWave(f) != null
@@ -131,7 +176,17 @@ namespace UnicornRogue.Campaign
         {
             var data = progress.data;
             if (turnText != null) turnText.text = $"{progress.turn} 턴";
+            if (goldText != null) goldText.text = $"군자금 {progress.gold}";
+            if (woundText != null)
+            {
+                var sq = RunState.Squad;
+                var leader = sq != null && sq.LeaderSlot >= 0 ? sq.slots[sq.LeaderSlot] : null;
+                string dots = "";
+                for (int i = 0; i < SquadMember.MaxWounds; i++) dots += leader != null && i < leader.wounds ? "●" : "○";
+                woundText.text = leader != null ? $"{leader.data.unitName} 상처 {dots}" : "";
+            }
 
+            if (playerSelectFrame != null) playerSelectFrame.enabled = homeSelected;
             for (int i = 0; i < regionImages.Length; i++)
             {
                 var fa = progress.Faction(i);
@@ -139,7 +194,7 @@ namespace UnicornRogue.Campaign
                 bool destroyed = progress.IsDestroyed(i);
                 regionImages[i].color = destroyed && data != null ? data.playerColor : fa.color;
                 if (regionSelectFrames != null && i < regionSelectFrames.Length && regionSelectFrames[i] != null)
-                    regionSelectFrames[i].enabled = i == selected;
+                    regionSelectFrames[i].enabled = !homeSelected && i == selected;
                 if (regionStatusTexts != null && i < regionStatusTexts.Length && regionStatusTexts[i] != null)
                     regionStatusTexts[i].text = destroyed ? "점령 완료"
                         : progress.IsBossNext(i) ? "보스 출현!"
@@ -151,10 +206,12 @@ namespace UnicornRogue.Campaign
 
         private void RefreshInfo()
         {
+            if (homeSelected) { RefreshHomeInfo(); return; }
             var fa = progress.Faction(selected);
             if (infoContent != null) infoContent.SetActive(fa != null);
             if (fa == null)
             {
+                BindEnemyUnits(null);
                 attackButton.interactable = false;
                 return;
             }
@@ -188,6 +245,7 @@ namespace UnicornRogue.Campaign
                     : $"일반 웨이브: {wave.waveName}\n전투 {wave.battles.Length}번, 이기면 점령도 +1";
                 nextWaveText.color = boss ? bossTextColor : normalTextColor;
             }
+            BindEnemyUnits(destroyed ? null : progress.NextWave(selected));
             rewardText.text = "보상: (나중에 추가)";
 
             bool can = CanAttack(selected);
@@ -196,6 +254,68 @@ namespace UnicornRogue.Campaign
                 attackLabel.text = destroyed ? "점령 완료"
                     : RunState.Squad != null && RunState.Squad.AliveBattleCount == 0 ? "출진할 유닛 없음"
                     : progress.IsBossNext(selected) ? "보스에 도전" : "출진";
+        }
+
+        /// <summary>내 지역을 골랐을 때: 영토 내 산적 토벌 (반복 가능).</summary>
+        private void RefreshHomeInfo()
+        {
+            var data = progress.data;
+            var wave = progress.HomeWave;
+            if (infoContent != null) infoContent.SetActive(true);
+            factionNameText.text = $"{(data != null ? data.playerRegionName : "")}  (내 영토)";
+            stageText.text = ""; // 제목 줄은 이름만 (겹침 방지)
+            for (int i = 0; i < occupationPips.Length; i++) occupationPips[i].gameObject.SetActive(false);
+            occupationText.text = progress.HomeLevelCount > 0
+                ? $"토벌 {progress.homeLevel + 1}단계 / {progress.HomeLevelCount} · 반복 가능" : "반복 가능";
+            nextWaveText.text = wave == null ? "(웨이브 데이터 없음 — 2번 메뉴 실행)"
+                : $"{wave.waveName}\n전투 {wave.battles.Length}번 · 이기면 턴 +1";
+            nextWaveText.color = normalTextColor;
+            BindEnemyUnits(wave);
+            rewardText.text = $"보상: 군자금 {CampaignProgress.HomeWinGold}";
+
+            bool can = CanAttackHome();
+            attackButton.interactable = can;
+            if (attackLabel != null)
+                attackLabel.text = RunState.Squad != null && RunState.Squad.AliveBattleCount == 0 ? "출진할 유닛 없음" : "토벌 출진";
+        }
+
+        /// <summary>등장 유닛 칸 채우기: 웨이브의 모든 전투에서 나올 수 있는 유닛을 한 번씩 (장수 먼저).</summary>
+        private void BindEnemyUnits(WaveData wave)
+        {
+            var list = EnemyUnits(wave);
+            for (int i = 0; enemyCells != null && i < enemyCells.Length; i++)
+            {
+                var u = i < list.Count ? list[i] : null;
+                enemyCells[i].SetActive(u != null);
+                if (u == null) continue;
+                enemyAnims[i].SetFrames(u.idleFrames, u.frameRate);
+                enemyAnims[i].SetPlaying(false);
+                enemyNames[i].text = (u.isLeader ? "★" : "") + u.unitName;
+            }
+        }
+
+        private static System.Collections.Generic.List<UnitData> EnemyUnits(WaveData wave)
+        {
+            var leaders = new System.Collections.Generic.List<UnitData>();
+            var others = new System.Collections.Generic.List<UnitData>();
+            void Add(UnitData u)
+            {
+                if (u == null || leaders.Contains(u) || others.Contains(u)) return;
+                (u.isLeader ? leaders : others).Add(u);
+            }
+            if (wave != null && wave.battles != null)
+                foreach (var b in wave.battles)
+                {
+                    if (b == null) continue;
+                    if (b.candidates != null)
+                        foreach (var f in b.candidates)
+                            if (f != null && f.slots != null)
+                                foreach (var e in f.slots) if (e != null) Add(e.unit);
+                    if (b.pool != null)
+                        foreach (var p in b.pool) if (p != null) Add(p.unit);
+                }
+            leaders.AddRange(others);
+            return leaders;
         }
 
         /// <summary>보스 웨이브에 나올 수 있는 부대 이름 (예: 조인 부대 또는 조홍 부대).</summary>

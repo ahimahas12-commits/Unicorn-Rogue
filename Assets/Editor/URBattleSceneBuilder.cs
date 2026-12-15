@@ -36,10 +36,13 @@ public static class URBattleSceneBuilder
     private const string WhiteLeftPath = "Assets/Art/UI/UR_WhiteLeft.png";
     private const string MatPath   = "Assets/Art/Materials/UR_SpriteUnlit.mat";
     private const string ArrowPath = "Assets/Art/UI/UR_Arrow.png";
+    private const string BracketPath = "Assets/Art/UI/UR_Bracket.png";
     private const string FlashShaderName = "UR/SpriteSilhouette";
     private const string FlashMatPath = "Assets/Art/Materials/UR_SpriteSilhouette.mat";
     /// <summary>유닛 그림을 칸 가운데보다 얼마나 내릴지 (HP 바에 발이 가깝게)</summary>
     private const float BodyDrop = 0.45f;
+    /// <summary>수동 모드 발밑 꺽쇠의 높이 (칸 중심 기준)</summary>
+    private const float MarkerY = -0.85f;
 
     // 진형 배치 (월드 좌표)
     private const float FrontX = 2.6f;
@@ -47,7 +50,7 @@ public static class URBattleSceneBuilder
     private static readonly float[] SlotY = { 3.6f, 1.3f, -1.0f };
 
     internal static Font font;
-    private static Sprite white, whiteLeft, arrowSprite;
+    private static Sprite white, whiteLeft, arrowSprite, bracketSprite;
     private static Material spriteMat, flashMat;
     private static Camera mainCam;
 
@@ -112,6 +115,7 @@ public static class URBattleSceneBuilder
         whiteLeft = URBuildUtil.WhiteSprite(WhiteLeftPath, new Vector2(0f, 0.5f));
         spriteMat = GetSpriteMaterial();
         arrowSprite = ArrowSprite();
+        bracketSprite = BracketSprite();
         flashMat = GetFlashMaterial();
     }
 
@@ -173,6 +177,50 @@ public static class URBattleSceneBuilder
             imp.SaveAndReimport();
         }
         return AssetDatabase.LoadAssetAtPath<Sprite>(ArrowPath);
+    }
+
+    /// <summary>
+    /// 발밑 네모 꺽쇠 (네 모서리만 있는 흰 테두리, 40×14 픽셀, PPU 24 → 약 1.7 × 0.6).
+    /// 수동 모드의 차례 표시(노랑) · 대상 표시(빨강)에 색을 입혀 쓴다.
+    /// </summary>
+    private static Sprite BracketSprite()
+    {
+        if (!File.Exists(BracketPath))
+        {
+            const int W = 40, H = 14, T = 2, ArmX = 9, ArmY = 5;
+            var on = new Color32(255, 255, 255, 255);
+            var clear = new Color32(0, 0, 0, 0);
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                bool nearX = x < ArmX || x >= W - ArmX;
+                bool nearY = y < ArmY || y >= H - ArmY;
+                bool edgeX = x < T || x >= W - T;
+                bool edgeY = y < T || y >= H - T;
+                px[y * W + x] = (edgeY && nearX) || (edgeX && nearY) ? on : clear;
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            URBuildUtil.EnsureFolder(Path.GetDirectoryName(BracketPath).Replace('\\', '/'));
+            File.WriteAllBytes(BracketPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(BracketPath);
+        }
+        var imp = (TextureImporter)AssetImporter.GetAtPath(BracketPath);
+        if (imp.textureType != TextureImporterType.Sprite || !Mathf.Approximately(imp.spritePixelsPerUnit, 24f))
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = 24f;
+            imp.filterMode = FilterMode.Point;
+            imp.alphaIsTransparency = true;
+            imp.mipmapEnabled = false;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(BracketPath);
     }
 
     private static UnitData[] DefaultSetup(string a, string b, string c)
@@ -280,6 +328,16 @@ public static class URBattleSceneBuilder
         arrow.gameObject.SetActive(false);
         view.arrow = arrow;
 
+        // 수동 모드: 발밑 꺽쇠 (차례 = 노랑, 고를 수 있는 대상 = 빨강). 몸 그림 뒤에 그린다
+        var turnMarker = NewSprite(root.transform, "TurnMarker", bracketSprite, view.turnMarkerColor, order);
+        turnMarker.transform.localPosition = new Vector3(0f, MarkerY, 0f);
+        turnMarker.gameObject.SetActive(false);
+        view.turnMarker = turnMarker;
+        var targetMarker = NewSprite(root.transform, "TargetMarker", bracketSprite, view.targetMarkerColor, order);
+        targetMarker.transform.localPosition = new Vector3(0f, MarkerY, 0f);
+        targetMarker.gameObject.SetActive(false);
+        view.targetMarker = targetMarker;
+
         var hpRoot = new GameObject("HpBar").transform;
         hpRoot.SetParent(root.transform, false);
         hpRoot.localPosition = new Vector3(0f, -1.0f, 0f);
@@ -370,7 +428,9 @@ public static class URBattleSceneBuilder
         c.roundText = NewText(root, "RoundText", "준비", 40, TextAnchor.MiddleCenter, Color.white,
             new Vector2(0.5f, 1f), new Vector2(0f, -45f), new Vector2(600f, 60f));
         c.resultText = NewText(root, "ResultText", "", 48, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.3f),
-            new Vector2(0.5f, 1f), new Vector2(0f, -110f), new Vector2(1200f, 70f));
+            new Vector2(0.5f, 1f), new Vector2(0f, -200f), new Vector2(1200f, 70f));
+        // 공격 순서 바 (라벨 아래, 가운데 정렬)
+        c.turnOrderBar = BuildTurnOrderBar(root, 78f);
         NewText(root, "AllyLabel", "아군  (후열 · 전열)", 28, TextAnchor.MiddleCenter, new Color(0.6f, 1f, 0.6f),
             new Vector2(0.25f, 1f), new Vector2(0f, -45f), new Vector2(500f, 50f));
         NewText(root, "EnemyLabel", "(전열 · 후열)  적군", 28, TextAnchor.MiddleCenter, new Color(1f, 0.6f, 0.6f),
@@ -416,12 +476,17 @@ public static class URBattleSceneBuilder
         scroll.scrollSensitivity = 30f;
         c.logText = log;
         c.logScroll = scroll;
+        // 수동 모드 명령 칸 (전투 기록 자리에 번갈아 보임)
+        c.commandPanel = BuildCommandPanel(panel, 12f);
 
         // 오른쪽 아래: 버튼
         float bx = -170f;
+        var modeBtn = NewButton(root, "ModeButton", BattleMode.Label, new Vector2(bx, 320f), out c.modeButtonLabel);
+        modeBtn.GetComponent<Image>().color = new Color(0.45f, 0.3f, 0.6f, 0.95f);
+        UnityEventTools.AddPersistentListener(modeBtn.onClick, new UnityAction(c.OnClickMode));
         c.nextRoundButton = NewButton(root, "NextRoundButton", "다음 라운드", new Vector2(bx, 250f), out _);
         UnityEventTools.AddPersistentListener(c.nextRoundButton.onClick, new UnityAction(c.OnClickNextRound));
-        var autoBtn = NewButton(root, "AutoButton", "자동: 꺼짐", new Vector2(bx, 180f), out c.autoButtonLabel);
+        var autoBtn = NewButton(root, "AutoButton", "연속 진행: 꺼짐", new Vector2(bx, 180f), out c.autoButtonLabel);
         UnityEventTools.AddPersistentListener(autoBtn.onClick, new UnityAction(c.OnClickAuto));
         var speedBtn = NewButton(root, "SpeedButton", "배속 1x", new Vector2(bx, 110f), out c.speedButtonLabel);
         UnityEventTools.AddPersistentListener(speedBtn.onClick, new UnityAction(c.OnClickSpeed));
@@ -548,10 +613,11 @@ public static class URBattleSceneBuilder
         BuildDialog(root, c);
         BuildButtons(root, c);
         c.formationView = URMainMenuSceneBuilder.BuildFormationPanel(root); // 맨 위에 덮이도록 마지막에
+        URBuildUtil.BuildKeyboardCursor(root); // 편성 창 키보드 커서 (전투 · 대화는 WaveController가 직접)
         EnsureEventSystem();
 
         c.testWave = oldWave != null ? oldWave : AssetDatabase.LoadAssetAtPath<WaveData>(URWaveDataBuilder.Wave01Path);
-        c.testLevel = oldLevel;
+        c.testLevel = 1; // 12-15: 레벨 1에서 시작
         c.testSquad = oldSquad != null && oldSquad.Length == SquadState.TotalSlots && oldSquad.Any(u => u != null)
             ? oldSquad : DefaultTestSquad();
         if (c.testWave == null) Debug.LogWarning("[URBattleSceneBuilder] 웨이브 데이터가 없습니다. 2번 메뉴(웨이브 데이터)를 먼저 실행하세요.");
@@ -631,6 +697,8 @@ public static class URBattleSceneBuilder
             new Vector2(0f, 1f), new Vector2(530f, -35f), new Vector2(1000f, 60f));
         c.roundText = NewText(root, "RoundText", "", 32, TextAnchor.MiddleRight, Color.white,
             new Vector2(1f, 1f), new Vector2(-530f, -35f), new Vector2(1000f, 60f));
+        // 공격 순서 바 (윗줄 바로 아래, 가운데 정렬)
+        c.turnOrderBar = BuildTurnOrderBar(root, 80f);
     }
 
     private static void BuildDialog(RectTransform root, WaveController c)
@@ -706,6 +774,8 @@ public static class URBattleSceneBuilder
         c.logScroll = scroll;
         c.logRoot = scrollGo;
         scrollGo.SetActive(false);
+        // 수동 모드 명령 칸 (전투 기록 자리에 번갈아 보임)
+        c.commandPanel = BuildCommandPanel(panel, 16f);
     }
 
     private static void BuildButtons(RectTransform root, WaveController c)
@@ -720,8 +790,10 @@ public static class URBattleSceneBuilder
 
         c.battleButton = BigButton(choice, "BattleButton", "전투", new Vector2(-180f, 145f), new Color(0.85f, 0.35f, 0.2f));
         UnityEventTools.AddPersistentListener(c.battleButton.onClick, new UnityAction(c.OnClickBattle));
+        c.battleCursor = AddCursor(c.battleButton.GetComponent<Image>());
         c.formationButton = BigButton(choice, "FormationButton", "편성", new Vector2(-180f, 30f), new Color(0.3f, 0.45f, 0.75f));
         UnityEventTools.AddPersistentListener(c.formationButton.onClick, new UnityAction(c.OnClickFormation));
+        c.formationCursor = AddCursor(c.formationButton.GetComponent<Image>());
         choice.gameObject.SetActive(false);
 
         c.mainMenuButton = BigButton(root, "MainMenuButton", "메인으로", new Vector2(-180f, 30f), new Color(0.45f, 0.45f, 0.5f));
@@ -741,7 +813,10 @@ public static class URBattleSceneBuilder
         battle.offsetMin = battle.offsetMax = Vector2.zero;
         c.battleButtons = battle.gameObject;
 
-        c.autoButton = SmallButton(battle, "AutoButton", "자동: 꺼짐", 196f, out c.autoLabel);
+        c.modeButton = SmallButton(battle, "ModeButton", BattleMode.Label, 274f, out c.modeLabel);
+        c.modeButton.GetComponent<Image>().color = new Color(0.45f, 0.3f, 0.6f, 0.95f);
+        UnityEventTools.AddPersistentListener(c.modeButton.onClick, new UnityAction(c.OnClickMode));
+        c.autoButton = SmallButton(battle, "AutoButton", "연속 진행: 꺼짐", 196f, out c.autoLabel);
         UnityEventTools.AddPersistentListener(c.autoButton.onClick, new UnityAction(c.OnClickAuto));
         c.continueButton = SmallButton(battle, "ContinueButton", "계속", 118f, out _);
         c.continueButton.GetComponent<Image>().color = new Color(0.85f, 0.45f, 0.2f);
@@ -768,6 +843,163 @@ public static class URBattleSceneBuilder
         text.rectTransform.sizeDelta = new Vector2(320f, 100f);
         text.fontSize = 40;
         return btn;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 수동 모드 UI (두 씬 공통)
+    // ─────────────────────────────────────────────────────────────
+
+    private const int TurnCells = 12;          // 최대 12명 (아군 6 + 적 6)
+    private const float TurnCellSize = 64f;
+    private const float TurnCellSpacing = 74f;
+
+    /// <summary>키보드 커서: 버튼 그림에 붙이는 얇은 흰 테두리 (꺼둔 상태).</summary>
+    private static Outline AddCursor(Image img)
+    {
+        var o = img.gameObject.AddComponent<Outline>();
+        o.effectColor = new Color(1f, 1f, 1f, 0.95f);
+        o.effectDistance = new Vector2(3f, -3f);
+        o.useGraphicAlpha = false;
+        o.enabled = false;
+        return o;
+    }
+
+    /// <summary>공격 순서 바: 화면 위 가운데 (top = 위에서 떨어진 거리)에 칸 12개를 미리 만들어 둔다. 카드는 가운데 정렬.</summary>
+    private static TurnOrderBar BuildTurnOrderBar(RectTransform root, float top)
+    {
+        var holder = new GameObject("TurnOrderBar", typeof(RectTransform)).GetComponent<RectTransform>();
+        holder.SetParent(root, false);
+        holder.anchorMin = holder.anchorMax = new Vector2(0.5f, 1f);
+        holder.pivot = new Vector2(0.5f, 1f);
+        holder.anchoredPosition = new Vector2(0f, -top);
+        holder.sizeDelta = new Vector2(TurnCells * TurnCellSpacing, TurnCellSize);
+        var bar = holder.gameObject.AddComponent<TurnOrderBar>();
+        bar.cellSpacing = TurnCellSpacing;
+        bar.cells = new RectTransform[TurnCells];
+        bar.frames = new Image[TurnCells];
+        bar.portraits = new Image[TurnCells];
+        bar.groups = new CanvasGroup[TurnCells];
+
+        const float border = 3f;
+        float inner = TurnCellSize - border * 2f;
+        float img = inner * 2.4f; // 유닛 그림은 100×100 프레임에 작게(약 40%) 그려져 있어 확대 (메인 화면과 같은 배율)
+        for (int i = 0; i < TurnCells; i++)
+        {
+            var cell = new GameObject("Cell" + i, typeof(RectTransform), typeof(CanvasGroup)).GetComponent<RectTransform>();
+            cell.SetParent(holder, false);
+            cell.anchorMin = cell.anchorMax = new Vector2(0.5f, 1f); // 바 가운데 기준 (TurnOrderBar가 가운데 정렬)
+            cell.pivot = new Vector2(0.5f, 1f);
+            cell.anchoredPosition = Vector2.zero;
+            cell.sizeDelta = new Vector2(TurnCellSize, TurnCellSize);
+            var group = cell.GetComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+
+            var frame = NewImage(cell, "Frame", Color.white);
+            Stretch(frame, 0f);
+            frame.GetComponent<Image>().raycastTarget = false;
+
+            var bg = NewImage(cell, "Inner", new Color(0.1f, 0.11f, 0.15f, 0.95f));
+            Stretch(bg, border);
+            bg.GetComponent<Image>().raycastTarget = false;
+            bg.gameObject.AddComponent<RectMask2D>();
+
+            var portrait = NewImage(bg, "Portrait", Color.white);
+            portrait.anchorMin = portrait.anchorMax = new Vector2(0.5f, 0.5f);
+            portrait.pivot = new Vector2(0.5f, 0.5f);
+            portrait.sizeDelta = new Vector2(img, img);
+            portrait.anchoredPosition = new Vector2(0f, -img * 0.12f); // 캐릭터 중심이 프레임 가운데보다 위라서 내린다
+            var pImg = portrait.GetComponent<Image>();
+            pImg.preserveAspect = true;
+            pImg.raycastTarget = false;
+            pImg.enabled = false;
+
+            bar.cells[i] = cell;
+            bar.frames[i] = frame.GetComponent<Image>();
+            bar.portraits[i] = pImg;
+            bar.groups[i] = group;
+            cell.gameObject.SetActive(false);
+        }
+        return bar;
+    }
+
+    /// <summary>
+    /// 수동 모드 명령 칸 (parent = 전투 기록이 있는 칸, 그 안을 pad만큼 띄우고 채움).
+    /// 왼쪽: 스킬 버튼 [1] [2] [3] · 오른쪽: 안내 한 줄 + 스킬 설명 · 오른쪽 아래 [뒤로].
+    /// </summary>
+    private static BattleCommandPanel BuildCommandPanel(RectTransform parent, float pad)
+    {
+        var rt = new GameObject("CommandPanel", typeof(RectTransform)).GetComponent<RectTransform>();
+        rt.SetParent(parent, false);
+        Stretch(rt, pad);
+        var p = rt.gameObject.AddComponent<BattleCommandPanel>();
+
+        const float btnW = 420f, btnH = 60f, gap = 8f;
+        p.skillButtons = new Button[3];
+        p.skillLabels = new Text[3];
+        p.skillCursors = new Outline[3];
+        for (int i = 0; i < 3; i++)
+        {
+            var b = NewImage(rt, "Skill" + (i + 1), p.normalColor);
+            b.anchorMin = b.anchorMax = new Vector2(0f, 1f);
+            b.pivot = new Vector2(0f, 1f);
+            b.anchoredPosition = new Vector2(0f, -i * (btnH + gap));
+            b.sizeDelta = new Vector2(btnW, btnH);
+            var img = b.GetComponent<Image>();
+            Rounded(img);
+            var btn = b.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            UnityEventTools.AddIntPersistentListener(btn.onClick, new UnityAction<int>(p.OnClickSkill), i);
+            p.skillCursors[i] = AddCursor(img);
+            var hover = b.gameObject.AddComponent<CommandSkillButton>();
+            hover.panel = p;
+            hover.index = i;
+            var label = NewText(b, "Label", $"[{i + 1}] 스킬", 26, TextAnchor.MiddleLeft, Color.white,
+                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            Stretch(label.rectTransform, 0f);
+            label.rectTransform.offsetMin = new Vector2(18f, 0f);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            p.skillButtons[i] = btn;
+            p.skillLabels[i] = label;
+        }
+
+        float right = btnW + 24f;
+        p.titleText = NewText(rt, "Title", "", 28, TextAnchor.UpperLeft, new Color(1f, 0.88f, 0.55f),
+            new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+        var trt = p.titleText.rectTransform;
+        trt.anchorMin = new Vector2(0f, 1f);
+        trt.anchorMax = new Vector2(1f, 1f);
+        trt.pivot = new Vector2(0.5f, 1f);
+        trt.offsetMin = new Vector2(right, -40f);
+        trt.offsetMax = new Vector2(0f, 0f);
+
+        p.descText = NewText(rt, "Desc", "", 23, TextAnchor.UpperLeft, new Color(0.92f, 0.92f, 0.92f),
+            new Vector2(0f, 1f), Vector2.zero, Vector2.zero);
+        var drt = p.descText.rectTransform;
+        drt.anchorMin = Vector2.zero;
+        drt.anchorMax = Vector2.one;
+        drt.offsetMin = new Vector2(right, 0f);
+        drt.offsetMax = new Vector2(-190f, -48f);
+        p.descText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        p.descText.supportRichText = true;
+        p.descText.lineSpacing = 1.15f;
+
+        var back = NewImage(rt, "BackButton", new Color(0.4f, 0.4f, 0.45f, 0.95f));
+        back.anchorMin = back.anchorMax = new Vector2(1f, 0f);
+        back.pivot = new Vector2(1f, 0f);
+        back.anchoredPosition = Vector2.zero;
+        back.sizeDelta = new Vector2(170f, 52f);
+        Rounded(back.GetComponent<Image>());
+        var backBtn = back.gameObject.AddComponent<Button>();
+        backBtn.targetGraphic = back.GetComponent<Image>();
+        UnityEventTools.AddPersistentListener(backBtn.onClick, new UnityAction(p.OnClickBack));
+        NewText(back, "Label", "뒤로", 26, TextAnchor.MiddleCenter, Color.white,
+            new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(170f, 52f));
+        p.backButton = backBtn;
+        back.gameObject.SetActive(false);
+
+        rt.gameObject.SetActive(false);
+        return p;
     }
 
     private static void Rounded(Image img)

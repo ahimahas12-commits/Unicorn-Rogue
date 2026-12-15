@@ -26,4 +26,25 @@ MonoBehaviour:
   vsClassDamageMultiplier: 1
   vsClassExtraHitChance: 0
   healOnKillPercent: 0
-  builderVersion: 2
+  taunt: 0
+  tauntChance: 100
+  hitsWholeRow: 0
+  wholeRowBackFirst: 0
+  hitsLine: 0
+  powerPerTeamGuard: 0
+  powerPerTeamGuardMax: 0
+  stunChance: 0
+  powerVsActedBonus: 0
+  powerVsNotActedBonus: 0
+  defenseIgnorePercent: 0
+  unguardable: 0
+  critBonus: 0
+  powerVsStatusBonus: 0
+  accuracyDownOnHit: 0
+  markChance: 0
+  powerVsAttackedBonus: 0
+  extendDebuffChance: 0
+  speedDownOnHit: 0
+  extraActionOnKill: 0
+  attackUpPerTargetHit: 0
+  builderVersion: 11

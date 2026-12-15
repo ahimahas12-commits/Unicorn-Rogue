@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 597d5d40acd52420a8957a34846ad59c, type: 3}
+  m_Name: Leader_GuoJun
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.LeaderEffectData
+  effectName: "\uB18D\uC131 \uBC18\uACA9"
+  description: "\uB77C\uC6B4\uB4DC \uB3D9\uC548 \uC544\uAD70\uC774 \uAC00\uB4DC\uB85C
+    \uB9C9\uC544\uB0B8 \uD53C\uD574\uB97C \uBAA8\uC544, \uB77C\uC6B4\uB4DC\uAC00
+    \uB05D\uB0A0 \uB54C \uC801 \uD558\uB098(\uC804\uC5F4 \uC6B0\uC120)\uC5D0\uAC8C
+    \uADF8\uB300\uB85C \uB3CC\uB824\uC900\uB2E4. (\uBC29\uC5B4 \uBB34\uC2DC)"
+  type: 6
+  percent: 100
+  allyClass: 0
+  targetClass: 0
+  fromRound: 1
+  toRound: 3
+  maxUnits: 3
+  minUnits: 5
+  maxPercent: 50
+  builderVersion: 11

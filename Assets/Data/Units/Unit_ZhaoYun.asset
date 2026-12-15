@@ -52,12 +52,12 @@ MonoBehaviour:
   attackHitFrame: -1
   stats:
     hp: 130
-    attack: 52
+    attack: 55
     defense: 16
-    accuracy: 100
-    evasion: 18
+    accuracy: 140
+    evasion: 40
     critRate: 12
-    speed: 20
+    speed: 22
   activeSkill: {fileID: 11400000, guid: 03e6a731a5b424feebdc9864656e4312, type: 2}
   passiveSkill: {fileID: 11400000, guid: 8a1ecd30cc72d4103a16baf40b7a879d, type: 2}
   learnableActives:
@@ -68,4 +68,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8a1ecd30cc72d4103a16baf40b7a879d, type: 2}
   - {fileID: 0}
   - {fileID: 0}
-  builderVersion: 2
+  builderVersion: 11

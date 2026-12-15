@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnicornRogue;
@@ -9,6 +10,7 @@ using UnicornRogue;
 /// Assets/Data/Waves/Wave_02_BanditHideout.asset — "황건 잔당 소탕" 5전투 웨이브 (황건적 · 은신처 척후병, 보스 산적두목).
 ///   (위 두 웨이브는 예전 시나리오. 지금은 메인 화면에서 고를 수 없고 보관만 한다. 웨이브 씬 testWave로는 쓸 수 있다)
 /// Assets/Data/Campaign/Campaign_Main.asset — 천하 지도 구성: 내 지역 신야 + 적 세력 조조군(허창) 1개.
+///   내 지역을 누르면 '영토 내 산적 토벌' (Wave_Home_Bandit_1~3, 2전투, 황건적 · 은신처 척후병 · 산적두목만, 반복 가능, 이길 때마다 단계 +1, 3단계 유지).
 ///   조조군 웨이브 4개 (Wave_Cao_*): 1단계 일반 3전투 · 1단계 보스 · 2단계 일반 3전투 · 2단계 보스.
 ///   · 전투마다 나올 수 있는 병과 목록과 인원수를 정하고, 칸마다 병과를 무작위로 뽑는다 (보스만 고정 자리).
 ///   · 5번째 = 보스: 조인 부대 / 조홍 부대 중 하나.
@@ -30,10 +32,17 @@ public static class URWaveDataBuilder
     public const string CaoS1BossPath = WaveDir + "/Wave_Cao_S1_Boss.asset";
     public const string CaoS2NormalPath = WaveDir + "/Wave_Cao_S2_Normal.asset";
     public const string CaoS2BossPath = WaveDir + "/Wave_Cao_S2_Boss.asset";
+    /// <summary>내 영토 산적 토벌 (지도에서 내 지역을 누르면 나오는 짧은 웨이브, 반복 가능)</summary>
+    public static readonly string[] HomeBanditPaths =
+    {
+        WaveDir + "/Wave_Home_Bandit_1.asset", WaveDir + "/Wave_Home_Bandit_2.asset", WaveDir + "/Wave_Home_Bandit_3.asset",
+    };
+    /// <summary>산적 토벌 웨이브 버전 (올리면 이 웨이브들만 다시 덮어쓴다)</summary>
+    public const int HomeDataVersion = 2;
     /// <summary>천하 지도 · 조조군 웨이브 버전 (올리면 이것들만 다시 덮어쓴다)</summary>
-    public const int CampaignDataVersion = 1;
+    public const int CampaignDataVersion = 2;
     public const string BackgroundPath = "Assets/Art/Backgrounds/Plains_Loop.png";
-    public const int DataVersion = 2;
+    public const int DataVersion = 3;
     /// <summary>황건 잔당 소탕 웨이브만의 버전 (올리면 이 웨이브만 다시 덮어쓴다)</summary>
     public const int BanditDataVersion = 3;
     /// <summary>배경 높이 = 화면 높이 (카메라 크기 6 → 12 유닛)</summary>
@@ -70,10 +79,10 @@ public static class URWaveDataBuilder
 
             // 진형 칸: 0~2 = 전열 (위→아래), 3~5 = 후열 (위→아래)
             // 무작위 병과: 자리는 스킬에 맞춰 자동 (추격기병 = 전열, 장궁병 = 후열).
-            // 추격기병 패시브 1 = 보병 사냥, 장궁병 1 = 엄호 사격. 숫자 = 잘 나오는 정도
+            // 추격기병 패시브 1 = 보병 사냥, 장궁병 2 = 엄호 사격 (0 = 군수 보급, 1 = 방패 뒤 사격). 숫자 = 잘 나오는 정도
             RandomUnitEntry[] xinyePool(bool withQingzhou) => withQingzhou
-                ? new[] { R(pursuit, 1, 3), R(qingzhou, 0, 2), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) }
-                : new[] { R(pursuit, 1, 3), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) };
+                ? new[] { R(pursuit, 1, 3), R(qingzhou, 0, 2), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 2, 2) }
+                : new[] { R(pursuit, 1, 3), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 2, 2) };
             wave.waveName = "조조의 신야 침공";
             wave.introText = "208년, 조조의 대군이 남쪽으로 내려온다.\n그 선봉이 유비가 머무는 신야로 향하고 있다.";
             wave.clearText = "조조군의 선봉을 물리쳤다!\n신야는 잠시 숨을 돌린다… (웨이브 클리어)";
@@ -173,8 +182,73 @@ public static class URWaveDataBuilder
     // 천하 지도: 조조군 (1단계 · 2단계, 단계마다 일반 3전투 + 보스)
     // ─────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// 내 영토 산적 토벌 1~3단계: 2전투 (잡병 → 산적두목). 황건적 · 은신처 척후병 · 산적두목만 나온다.
+    /// 단계가 오를수록 적이 많아진다 (보스전 두목 포함 3명 → 4명 → 6명).
+    /// </summary>
+    private static WaveData[] BuildHomeWaves(Sprite bg)
+    {
+        var turban = U("Unit_YellowTurban");
+        var scout = U("Unit_HideoutScout");
+        var chief = U("Unit_BanditChief");
+        if (turban == null || scout == null || chief == null)
+        {
+            Debug.LogError("[URWaveDataBuilder] 황건적 · 은신처 척후병 · 산적두목 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
+            return null;
+        }
+        // 액티브 번호: 황건적 0 몰려 베기 · 1 모래 뿌리기 / 척후병 0 표식 사격 · 1 발목 사격 · 2 연막 뿌리기
+        // 패시브 번호: 황건적 1 인해전술 · 0 모래 바람 / 척후병 0 숨어 쏘기 / 두목 0 광폭
+        // 척후병 스킬은 후열 전용이라 자동으로 후열. 숫자 = 잘 나오는 정도
+        var basic = new[] { RA(turban, 0, 1, 3), RA(scout, 0, 0, 2) };
+        var mixed = new[] { RA(turban, 0, 1, 3), RA(turban, 1, 0, 1), RA(scout, 0, 0, 2), RA(scout, 1, 0, 1) };
+        var full = new[] { RA(turban, 0, 1, 3), RA(turban, 1, 0, 2), RA(scout, 0, 0, 2), RA(scout, 1, 0, 1), RA(scout, 2, 0, 1) };
+        return new[]
+        {
+            HomeWave(HomeBanditPaths[0], bg, 1, turban, scout, chief, basic, basic, 2, 2, 3),
+            HomeWave(HomeBanditPaths[1], bg, 2, turban, scout, chief, basic, mixed, 2, 3, 4),
+            HomeWave(HomeBanditPaths[2], bg, 3, turban, scout, chief, mixed, full, 3, 4, 6),
+        };
+    }
+
+    /// <summary>산적 토벌 한 단계. bossCount = 보스전 인원 (두목 포함).</summary>
+    private static WaveData HomeWave(string path, Sprite bg, int level, UnitData turban, UnitData scout, UnitData chief,
+        RandomUnitEntry[] pool1, RandomUnitEntry[] poolBoss, int min1, int max1, int bossCount)
+    {
+        var wave = AssetDatabase.LoadAssetAtPath<WaveData>(path);
+        bool create = wave == null;
+        if (create)
+        {
+            wave = ScriptableObject.CreateInstance<WaveData>();
+            AssetDatabase.CreateAsset(wave, path);
+        }
+        if (create || wave.builderVersion < HomeDataVersion)
+        {
+            wave.waveName = $"영토 내 산적 토벌 {level}단계";
+            wave.introText = level == 1
+                ? "우리 영토 안 산골 마을에 황건 잔당이 숨어들어 백성을 괴롭히고 있다는 소식이다.\n산적을 몰아내러 간다."
+                : "쫓겨났던 산적들이 더 큰 무리를 지어 다시 영토 안으로 숨어들었다.\n산적을 몰아내러 간다.";
+            wave.clearText = "산적두목을 쓰러뜨리고 영토 안의 산적을 몰아냈다!";
+            wave.battles = new[]
+            {
+                Battle("전투 1", false, min1, max1, pool1,
+                    F("산적 무리", "누런 두건을 두른 산적들이 마을 길목을 막아선다!"),
+                    F("숲속 매복", "수풀 속에서 척후병이 활을 겨누고 있다!")),
+                Battle("보스: 산적두목", true, bossCount, bossCount, poolBoss,
+                    F("산적두목 본대", "곰 같은 덩치의 산적두목이 도끼를 들고 나타났다!",
+                        null, E(chief, 0)),
+                    F("산채 앞 진지", "산적두목이 부하들을 거느리고 산채 앞을 막아선다!",
+                        E(chief, 0))),
+            };
+            wave.builderVersion = HomeDataVersion;
+        }
+        if (wave.background == null) wave.background = bg;
+        EditorUtility.SetDirty(wave);
+        return wave;
+    }
+
     private static void BuildCampaign(Sprite bg)
     {
+        var homes = BuildHomeWaves(bg);
         var pursuit = U("Unit_PursuitCavalry");
         var qingzhou = U("Unit_Qingzhou");
         var infantry = U("Unit_LightInfantry");
@@ -189,9 +263,9 @@ public static class URWaveDataBuilder
         }
 
         // 1단계: 신야 침공과 같은 병과. 2단계: 청주병 · 추격기병이 더 자주, 인원 많음
-        var pool1a = new[] { R(pursuit, 1, 3), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) };
-        var pool1b = new[] { R(pursuit, 1, 3), R(qingzhou, 0, 2), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 1, 2) };
-        var pool2 = new[] { R(pursuit, 1, 4), R(qingzhou, 0, 4), R(infantry, 0, 1), R(spear, 0, 2), R(bow, 1, 3) };
+        var pool1a = new[] { R(pursuit, 1, 3), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 2, 2) };
+        var pool1b = new[] { R(pursuit, 1, 3), R(qingzhou, 0, 2), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 2, 2) };
+        var pool2 = new[] { R(pursuit, 1, 4), R(qingzhou, 0, 4), R(infantry, 0, 1), R(spear, 0, 2), R(bow, 2, 3) };
 
         // 진형 칸: 0~2 = 전열 (위→아래), 3~5 = 후열 (위→아래)
         var s1Normal = CampaignWave(CaoS1NormalPath, bg, "조조군 토벌 · 1단계",
@@ -235,7 +309,7 @@ public static class URWaveDataBuilder
             "허창을 함락했다!",
             Battle("보스: 허창 수비대장", true, 6, 6, pool2,
                 F("조인 정예 방진", "조인이 청주병 정예와 함께 허창 성문을 굳게 지킨다!",
-                    E(qingzhou, 0), E(caoRen, 0), E(qingzhou, 0), null, E(bow, 1)),
+                    E(qingzhou, 0), E(caoRen, 0), E(qingzhou, 0), null, E(bow, 2)),
                 F("조홍 정예 기병대", "조홍이 추격기병 정예를 이끌고 성문 밖으로 쏟아져 나온다!",
                     E(pursuit, 1), E(pursuit, 1), E(pursuit, 1), E(caoHong, 0))));
 
@@ -271,6 +345,9 @@ public static class URWaveDataBuilder
             campaign.builderVersion = CampaignDataVersion;
         }
         else Debug.Log("[URWaveDataBuilder] 천하 지도 데이터가 이미 최신이라 그대로 둡니다.");
+        // 내 영토 산적 토벌 1~3단계
+        if (homes != null && (campaign.homeWaves == null || campaign.homeWaves.Length != homes.Length || campaign.homeWaves.Any(w => w == null)))
+            campaign.homeWaves = homes;
         EditorUtility.SetDirty(campaign);
     }
 
@@ -315,6 +392,10 @@ public static class URWaveDataBuilder
 
     private static RandomUnitEntry R(UnitData unit, int passiveIndex, int weight) =>
         new RandomUnitEntry { unit = unit, activeIndex = 0, passiveIndex = passiveIndex, weight = weight };
+
+    /// <summary>액티브 번호까지 정하는 무작위 병과.</summary>
+    private static RandomUnitEntry RA(UnitData unit, int activeIndex, int passiveIndex, int weight) =>
+        new RandomUnitEntry { unit = unit, activeIndex = activeIndex, passiveIndex = passiveIndex, weight = weight };
 
     /// <summary>배경 그림을 스프라이트로 설정 (높이가 화면 높이에 맞도록).</summary>
     public static Sprite PrepareBackground()

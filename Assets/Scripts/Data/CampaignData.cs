@@ -42,6 +42,8 @@ namespace UnicornRogue
         [Tooltip("지도 위 내 지역 버튼 가운데 (지도 영역 왼쪽 위 기준 픽셀). 바꾸면 5번 메뉴 다시 실행")]
         public Vector2 playerMapPosition = new Vector2(520f, 640f);
         public CampaignFaction[] factions = new CampaignFaction[0];
+        [Tooltip("내 지역을 누르면 나오는 '영토 내 산적 토벌' 웨이브, 단계 순서대로 (반복 가능, 이길 때마다 다음 단계, 마지막 단계는 계속 유지)")]
+        public WaveData[] homeWaves = new WaveData[0];
         [Tooltip("모든 세력을 멸망시켰을 때 글")]
         [TextArea(2, 4)] public string clearText = "모든 적 세력을 멸망시켰다!";
 

@@ -80,7 +80,7 @@ MonoBehaviour:
       weight: 2
     - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
       activeIndex: 0
-      passiveIndex: 1
+      passiveIndex: 2
       weight: 2
     minUnits: 3
     maxUnits: 3
@@ -150,7 +150,7 @@ MonoBehaviour:
       weight: 2
     - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
       activeIndex: 0
-      passiveIndex: 1
+      passiveIndex: 2
       weight: 2
     minUnits: 3
     maxUnits: 4
@@ -220,8 +220,8 @@ MonoBehaviour:
       weight: 2
     - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
       activeIndex: 0
-      passiveIndex: 1
+      passiveIndex: 2
       weight: 2
     minUnits: 4
     maxUnits: 4
-  builderVersion: 1
+  builderVersion: 2

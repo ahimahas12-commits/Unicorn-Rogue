@@ -58,8 +58,8 @@ MonoBehaviour:
     hp: 95
     attack: 54
     defense: 14
-    accuracy: 80
-    evasion: 3
+    accuracy: 105
+    evasion: 23
     critRate: 10
     speed: 8
   activeSkill: {fileID: 11400000, guid: 2b7d1a2a28f2548bcb5cce13337959fa, type: 2}
@@ -72,4 +72,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 92c864fae82774530babefdf7be3a33f, type: 2}
   - {fileID: 0}
   - {fileID: 0}
-  builderVersion: 2
+  builderVersion: 11

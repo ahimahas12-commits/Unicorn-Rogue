@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_HideoutScout_Pop
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uD45C\uC2DD \uD130\uB728\uB9AC\uAE30"
+  description: "\uD45C\uC2DD \uAC78\uB9B0 \uC801\uC744 \uACF5\uACA9\uD558\uBA74 \uC704\uB825
+    +40%. \uB300\uC2E0 \uADF8 \uD45C\uC2DD\uC740 \uD480\uB9B0\uB2E4. (\uD56D\uC0C1
+    \uC801\uC6A9)\n\uB2E8\uC810: \uC790\uC2E0 \uBC29\uC5B4 -15%"
+  usableRow: 0
+  trigger: 3
+  chance: 100
+  effect: 21
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 40
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: -15
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 11

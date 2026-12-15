@@ -24,6 +24,12 @@ namespace UnicornRogue.MainMenu
         public FormationView formationView;
         [Tooltip("일반 유닛 제목 옆 안내 (리더를 먼저 고르세요)")]
         public Text unitHintText;
+        [Tooltip("테스트 스위치: 모든 스킬 열기")]
+        public Button skillTestButton;
+        public Text skillTestText;
+        [Tooltip("테스트 스위치: 한 판을 시작할 때 특성 3개 모두")]
+        public Button traitTestButton;
+        public Text traitTestText;
 
         [Header("테스트용 (인스펙터에서 바꿔도 씬을 다시 만들 때 유지)")]
         [Tooltip("목록에 보일 유닛. 순서 = 목록 칸 순서 (바꾸면 3번 메뉴 다시 실행)")]
@@ -31,9 +37,9 @@ namespace UnicornRogue.MainMenu
         [Tooltip("천하 지도 구성 (2번 → 3번 메뉴가 채움)")]
         public CampaignData campaign;
         [Tooltip("새로 넣는 유닛의 레벨 (저장 기능이 생기기 전 임시)")]
-        [Range(1, 25)] public int previewLevel = 15;
+        [Range(1, 25)] public int previewLevel = 1;
         [Tooltip("새로 넣는 유닛의 경험치 비율 (임시)")]
-        [Range(0f, 1f)] public float previewExp = 0.6f;
+        [Range(0f, 1f)] public float previewExp = 0f;
 
         public SquadState Squad { get; } = new SquadState();
 
@@ -99,6 +105,29 @@ namespace UnicornRogue.MainMenu
             RefreshAll();
         }
 
+        // ── 테스트 스위치 ──
+
+        /// <summary>모든 유닛의 액티브 · 패시브를 레벨과 상관없이 고를 수 있게 켜고 끈다.</summary>
+        public void OnClickSkillTest()
+        {
+            SquadMember.TestUnlockAllSkills = !SquadMember.TestUnlockAllSkills;
+            for (int s = 0; s < SquadState.TotalSlots; s++)
+                if (!Squad.IsEmpty(s)) Squad.slots[s].ClampToLearned();
+
+            // 지금 보고 있는 유닛 상세를 다시 그린다
+            int slot = rowSelected >= 0 ? rowSlot[rowSelected] : -1;
+            if (slot >= 0 && !Squad.IsEmpty(slot)) detailView.Show(Squad.slots[slot].data, Squad.slots[slot].level, Squad.slots[slot].ExpRatio);
+            else if (units != null && listSelected >= 0 && listSelected < units.Length) detailView.Show(units[listSelected], previewLevel, previewExp);
+            RefreshAll();
+        }
+
+        /// <summary>켜두면 천하 지도로 들어갈 때 모든 유닛이 특성 3개를 받는다 (끄면 레벨만큼: 1 + Lv15 + Lv30).</summary>
+        public void OnClickTraitTest()
+        {
+            SquadMember.TestUnlockAllTraits = !SquadMember.TestUnlockAllTraits;
+            RefreshAll();
+        }
+
         // ── 편성 · 시작 ──
 
         public void OnClickFormation()
@@ -121,6 +150,7 @@ namespace UnicornRogue.MainMenu
                 Debug.LogError("[MainMenu] 천하 지도 데이터가 없습니다. 2번 → 3번 메뉴를 다시 실행하세요.");
                 return;
             }
+            Squad.RollTraitsForRun(); // 한 판 시작: 특성을 뽑는다
             RunState.BeginCampaign(Squad, campaign);
             SceneManager.LoadScene(RunState.MapSceneName);
         }
@@ -149,6 +179,15 @@ namespace UnicornRogue.MainMenu
             battleCountText.text = $"출진  {Squad.BattleCount} / {SquadState.BattleSlots}";
             reserveCountText.text = $"대기  {Squad.ReserveCount} / {SquadState.ReserveSlots}";
             formationButton.interactable = Squad.HasLeader;
+
+            if (skillTestText != null)
+                skillTestText.text = SquadMember.TestUnlockAllSkills ? "테스트: 스킬 전부 열림  ON" : "테스트: 스킬 전부 열림  OFF";
+            if (skillTestButton != null && skillTestButton.targetGraphic != null)
+                skillTestButton.targetGraphic.color = SquadMember.TestUnlockAllSkills ? new Color(0.25f, 0.55f, 0.3f) : new Color(0.32f, 0.33f, 0.4f);
+            if (traitTestText != null)
+                traitTestText.text = SquadMember.TestUnlockAllTraits ? "테스트: 특성 전부 열림  ON" : "테스트: 특성 전부 열림  OFF";
+            if (traitTestButton != null && traitTestButton.targetGraphic != null)
+                traitTestButton.targetGraphic.color = SquadMember.TestUnlockAllTraits ? new Color(0.25f, 0.55f, 0.3f) : new Color(0.32f, 0.33f, 0.4f);
         }
 
         private void OnValidate()

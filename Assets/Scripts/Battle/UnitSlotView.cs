@@ -26,6 +26,14 @@ namespace UnicornRogue.Battle
         public SpriteRenderer flash;
         [Tooltip("데미지 숫자 (크게 튀어나왔다 떠오름)")]
         public Text damageText;
+        [Tooltip("수동 모드: 차례인 아군 발밑 네모 꺽쇠 (꺼둔 상태로 둔다)")]
+        public SpriteRenderer turnMarker;
+        [Tooltip("수동 모드: 고를 수 있는 대상 발밑 빨간 꺽쇠 (꺼둔 상태로 둔다)")]
+        public SpriteRenderer targetMarker;
+        public Color turnMarkerColor = new Color(1f, 0.85f, 0.25f, 1f);
+        public Color targetMarkerColor = new Color(1f, 0.3f, 0.25f, 1f);
+        [Tooltip("마우스로 고를 때 이 칸으로 보는 범위 (칸 중심 기준, 월드 단위: 가로 반폭 · 아래 · 위)")]
+        public Vector3 pickArea = new Vector3(0.9f, 1.4f, 1.5f);
 
         [Header("공격 연출")]
         [Tooltip("근접 공격 때 대상 앞 얼마나 떨어진 곳에 서나 (월드 단위)")]
@@ -77,6 +85,8 @@ namespace UnicornRogue.Battle
         public void Bind(BattleUnit unit)
         {
             Unit = unit;
+            SetTurnMarker(false);
+            SetTargetMarker(0);
             StopAllCoroutines();
             playingAttack = false;
             walking = false;
@@ -130,8 +140,53 @@ namespace UnicornRogue.Battle
             hpFill.localScale = s;
         }
 
+        // ── 수동 모드 표시 ──────────────────────────────────
+
+        private int targetState; // 0 꺼짐 · 1 고를 수 있음(깜빡임) · 2 마우스를 올림(진하게)
+
+        /// <summary>차례 표시 (발밑 꺽쇠) 켜기 · 끄기.</summary>
+        public void SetTurnMarker(bool on)
+        {
+            if (turnMarker != null) turnMarker.gameObject.SetActive(on);
+        }
+
+        /// <summary>대상 표시: 0 꺼짐 · 1 고를 수 있음 (깜빡임) · 2 마우스를 올림 (진하게).</summary>
+        public void SetTargetMarker(int state)
+        {
+            targetState = state;
+            if (targetMarker != null) targetMarker.gameObject.SetActive(state > 0);
+        }
+
+        /// <summary>월드 좌표가 이 칸의 유닛 위인가 (마우스로 대상 고르기).</summary>
+        public bool ContainsPoint(Vector3 world)
+        {
+            if (Unit == null || dead) return false;
+            var d = world - transform.position;
+            return Mathf.Abs(d.x) <= pickArea.x && d.y >= -pickArea.y && d.y <= pickArea.z;
+        }
+
+        private void UpdateMarkers()
+        {
+            float wave = 0.5f + 0.5f * Mathf.Sin(Time.time * 7f);
+            if (turnMarker != null && turnMarker.gameObject.activeSelf)
+            {
+                var c = turnMarkerColor;
+                c.a = 0.7f + 0.3f * wave;
+                turnMarker.color = c;
+            }
+            if (targetMarker != null && targetMarker.gameObject.activeSelf)
+            {
+                var c = targetMarkerColor;
+                c.a = targetState >= 2 ? 1f : 0.25f + 0.5f * wave;
+                targetMarker.color = c;
+                float sc = targetState >= 2 ? 1.12f : 1f;
+                targetMarker.transform.localScale = new Vector3(sc, sc, 1f);
+            }
+        }
+
         private void Update()
         {
+            UpdateMarkers();
             var frames = walking ? walk : idle;
             if (Unit == null || playingAttack || frames == null || frames.Length == 0) return;
             if (dead) return;

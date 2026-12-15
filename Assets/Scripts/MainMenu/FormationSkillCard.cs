@@ -3,7 +3,12 @@ using UnityEngine.UI;
 
 namespace UnicornRogue.MainMenu
 {
-    /// <summary>편성 화면의 스킬 카드 (이름 + 설명). 클릭 = 장착, 장착된 카드는 노란 테두리.</summary>
+    /// <summary>
+    /// 편성 화면의 스킬 카드 (이름 + 설명).
+    ///   액티브 = 라디오 버튼 (셋 중 하나): 왼쪽 동그라미 ● / ○, 고른 카드만 노란 테두리, 나머지는 어둡게.
+    ///   패시브 = 스위치 (각각 켜고 끄기): 오른쪽 ON / OFF 표시, 켜진 카드는 노란 테두리, 꺼진 카드는 어둡게.
+    /// 표시 오브젝트는 빌드 스크립트가 만들고, 여기서는 보이기/숨기기와 색만 바꾼다.
+    /// </summary>
     public class FormationSkillCard : MonoBehaviour
     {
         [Header("빌드 스크립트가 연결")]
@@ -18,15 +23,37 @@ namespace UnicornRogue.MainMenu
         public Color lockedNameColor = new Color(0.32f, 0.32f, 0.35f);
         public Color lockedDescColor = new Color(0.24f, 0.24f, 0.27f);
 
+        [Header("액티브 = 라디오 버튼 / 패시브 = ON · OFF")]
+        public bool isPassive;
+        public GameObject radio;
+        public Image radioDot;
+        public Image toggleBadge;
+        public Text toggleText;
+        public Color onColor = new Color(0.3f, 0.75f, 0.35f);
+        public Color offColor = new Color(0.4f, 0.4f, 0.45f);
+        [Tooltip("고르지 않은 액티브 · 꺼진 패시브의 어둡기 (1 = 그대로)")]
+        [Range(0f, 1f)] public float dimFactor = 0.5f;
+
         /// <param name="skillName">없으면 null</param>
+        /// <param name="equipped">액티브 = 장착 중, 패시브 = 켜짐</param>
         public void Set(string skillName, string description, bool learned, int learnLevel, bool equipped)
         {
             bool has = !string.IsNullOrEmpty(skillName);
             bool usable = learned && has;
+            bool dim = usable && !equipped;
             button.interactable = usable;
             highlight.enabled = usable && equipped;
-            nameBg.color = usable ? nameColor : lockedNameColor;
-            descBg.color = usable ? descColor : lockedDescColor;
+            nameBg.color = !usable ? lockedNameColor : dim ? Dim(nameColor) : nameColor;
+            descBg.color = !usable ? lockedDescColor : dim ? Dim(descColor) : descColor;
+
+            if (radio != null) radio.SetActive(usable && !isPassive);
+            if (radioDot != null) radioDot.enabled = equipped;
+            if (toggleBadge != null)
+            {
+                toggleBadge.gameObject.SetActive(usable && isPassive);
+                toggleBadge.color = equipped ? onColor : offColor;
+            }
+            if (toggleText != null) toggleText.text = equipped ? "ON" : "OFF";
 
             if (!has)
             {
@@ -43,9 +70,11 @@ namespace UnicornRogue.MainMenu
                 nameText.text = skillName;
                 descText.text = description;
             }
-            var textColor = usable ? Color.white : new Color(0.65f, 0.65f, 0.68f);
+            var textColor = !usable ? new Color(0.65f, 0.65f, 0.68f) : dim ? new Color(0.6f, 0.6f, 0.64f) : Color.white;
             nameText.color = textColor;
             descText.color = textColor;
         }
+
+        private Color Dim(Color c) => new Color(c.r * dimFactor, c.g * dimFactor, c.b * dimFactor, c.a);
     }
 }

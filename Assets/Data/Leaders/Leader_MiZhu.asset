@@ -14,12 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.LeaderEffectData
   effectName: "\uD6C4\uBC29 \uBCF4\uAE09"
   description: "\uC804\uD22C\uAC00 \uB05D\uB0A0 \uB54C\uB9C8\uB2E4 \uB300\uAE30 \uC720\uB2DB\uC758
-    HP\uB97C \uCD5C\uB300 HP\uC758 10% \uD68C\uBCF5\uD55C\uB2E4."
+    HP\uB97C \uCD5C\uB300 HP\uC758 20% \uD68C\uBCF5\uD55C\uB2E4."
   type: 4
-  percent: 10
+  percent: 20
   allyClass: 0
   targetClass: 0
   fromRound: 1
   toRound: 3
   maxUnits: 3
-  builderVersion: 2
+  minUnits: 5
+  maxPercent: 50
+  builderVersion: 11

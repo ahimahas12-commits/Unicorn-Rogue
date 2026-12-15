@@ -15,7 +15,7 @@ MonoBehaviour:
   skillName: "\uBC29\uD328 \uB4A4 \uC0AC\uACA9"
   description: "\uC804\uC5F4 \uC544\uAD70\uC774 \uAC00\uB4DC\uC5D0 \uC131\uACF5\uD558\uBA74
     \uACF5\uACA9\uD55C \uC801\uC5D0\uAC8C \uBC18\uACA9\uD55C\uB2E4.\n\uACF5\uACA9
-    \uBC30\uC728 -(\uC18C)"
+    \uBC30\uC728 -(\uC18C)\n\uB2E8\uC810: \uC790\uC2E0 \uC18D\uB3C4 -20%"
   usableRow: 0
   trigger: 5
   chance: 100
@@ -28,4 +28,14 @@ MonoBehaviour:
   value: 0
   weaponType: 0
   allyClass: 2
-  builderVersion: 2
+  maxValue: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: -20
+  selfGuardChance: 0
+  builderVersion: 11

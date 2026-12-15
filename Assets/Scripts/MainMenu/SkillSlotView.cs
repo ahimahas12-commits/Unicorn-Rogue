@@ -8,7 +8,7 @@ namespace UnicornRogue.MainMenu
     /// 유닛 상세의 스킬 칸 하나. 오브젝트는 빌드 스크립트가 만들고, 여기서는 글자·색만 바꾼다.
     /// 마우스를 올리면 UnitDetailView의 설명창에 스킬 설명을 띄운다.
     /// </summary>
-    public class SkillSlotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    public class SkillSlotView : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
     {
         [Header("빌드 스크립트가 연결")]
         public UnitDetailView owner;
@@ -49,6 +49,10 @@ namespace UnicornRogue.MainMenu
         {
             if (owner != null) owner.HideTooltip();
         }
+
+        // 키보드 커서가 올라와도 마우스를 올린 것과 같이 설명을 보여준다
+        public void OnSelect(BaseEventData eventData) => OnPointerEnter(null);
+        public void OnDeselect(BaseEventData eventData) => OnPointerExit(null);
 
         private void OnDisable()
         {

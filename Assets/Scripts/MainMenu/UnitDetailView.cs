@@ -11,9 +11,13 @@ namespace UnicornRogue.MainMenu
     public class UnitDetailView : MonoBehaviour
     {
         /// <summary>능력치 칸 순서. statValues도 이 순서.</summary>
-        public static readonly string[] StatOrder = { "HP", "물리 공격", "물리 방어", "명중", "회피", "치명타율", "행동 속도" };
+        public static readonly string[] StatOrder = { "HP", "물리 공격", "물리 방어", "명중", "회피", "치명타율", "가드 확률", "행동 속도" };
         /// <summary>능력치 칸 아이콘 옆에 붙는 짧은 이름 (StatOrder와 같은 순서).</summary>
-        public static readonly string[] StatShortNames = { "HP", "공격", "방어", "명중", "회피", "치명", "속도" };
+        public static readonly string[] StatShortNames = { "HP", "공격", "방어", "명중", "회피", "치명", "가드", "속도" };
+        /// <summary>StatOrder에서 가드 확률 칸 번호.</summary>
+        public const int GuardStatIndex = 6;
+        /// <summary>StatOrder 칸 → 능력치 배율 번호 (리더 효과 · 패시브 자신 능력치 순서: HP 공격 방어 명중 회피 치명 속도). -1 = 배율 없음.</summary>
+        public static readonly int[] StatFactorIndex = { 0, 1, 2, 3, 4, 5, -1, 6 };
 
         [Header("위쪽")]
         public Text costText;
@@ -23,7 +27,7 @@ namespace UnicornRogue.MainMenu
 
         [Header("그림 · 능력치")]
         public Image portrait;
-        public Text[] statValues = new Text[7];
+        public Text[] statValues = new Text[8];
 
         [Header("탭")]
         public Image skillTabImage;
@@ -81,7 +85,7 @@ namespace UnicornRogue.MainMenu
 
             // 능력치
             for (int i = 0; i < statValues.Length && i < StatOrder.Length; i++)
-                if (statValues[i] != null) statValues[i].text = FormatStat(data.stats, i);
+                if (statValues[i] != null) statValues[i].text = FormatStat(data, i);
 
             // 스킬
             for (int i = 0; i < activeSlots.Length; i++)
@@ -89,14 +93,14 @@ namespace UnicornRogue.MainMenu
                 var sk = data.learnableActives != null && i < data.learnableActives.Length ? data.learnableActives[i] : null;
                 int lv = UnitData.ActiveLearnLevels[i];
                 activeSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, level >= lv, lv);
+                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, SquadMember.TestUnlockAllSkills || level >= lv, lv);
             }
             for (int i = 0; i < passiveSlots.Length; i++)
             {
                 var sk = data.learnablePassives != null && i < data.learnablePassives.Length ? data.learnablePassives[i] : null;
                 int lv = UnitData.PassiveLearnLevels[i];
                 passiveSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, level >= lv, lv);
+                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, SquadMember.TestUnlockAllSkills || level >= lv, lv);
             }
 
             // 상세
@@ -130,13 +134,31 @@ namespace UnicornRogue.MainMenu
             if (tooltip != null) tooltip.SetActive(false);
         }
 
-        /// <summary>StatOrder 순서의 i번째 능력치를 글자로 (치명타율은 %).</summary>
-        public static string FormatStat(UnitStats s, int i)
+        /// <summary>StatOrder 순서의 i번째 능력치 기본값 (가드 = 가드 패시브 확률, 없으면 0).</summary>
+        public static int BaseStat(UnitData d, int i)
         {
-            int[] values = { s.hp, s.attack, s.defense, s.accuracy, s.evasion, s.critRate, s.speed };
-            if (i < 0 || i >= values.Length) return "-";
-            return i == 5 ? $"{values[i]}%" : values[i].ToString();
+            if (d == null) return 0;
+            var s = d.stats;
+            int[] values = { s.hp, s.attack, s.defense, s.accuracy, s.evasion, s.critRate, BaseGuardChance(d), s.speed };
+            return i >= 0 && i < values.Length ? values[i] : 0;
         }
+
+        /// <summary>가드 패시브가 켜졌을 때의 확률 (가드 패시브가 없으면 0).</summary>
+        public static int BaseGuardChance(UnitData d)
+        {
+            if (d == null || d.learnablePassives == null) return 0;
+            foreach (var p in d.learnablePassives)
+                if (p != null && p.effect == PassiveEffect.Guard && p.trigger == PassiveTrigger.SelfAttacked) return p.chance;
+            return 0;
+        }
+
+        /// <summary>% 로 보여주는 칸인가 (치명타율 · 가드 확률).</summary>
+        public static bool IsPercentStat(int i) => i == 5 || i == GuardStatIndex;
+
+        /// <summary>StatOrder 순서의 i번째 능력치를 글자로 (치명타율 · 가드 확률은 %).</summary>
+        public static string FormatStat(UnitData d, int i) => FormatValue(BaseStat(d, i), i);
+
+        public static string FormatValue(int v, int i) => IsPercentStat(i) ? $"{v}%" : v.ToString();
 
         /// <summary>리더 효과 한 줄 (리더가 아니면 "-").</summary>
         public static string LeaderEffectText(UnitData data)

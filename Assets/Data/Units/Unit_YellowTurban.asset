@@ -14,13 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.UnitData
   unitName: "\uD669\uAC74\uC801"
   faction: 1
-  cost: 3
+  cost: 2
   classTypes: 1
   weaponType: 0
   description: "\uB204\uB7F0 \uB450\uAC74\uC744 \uB450\uB974\uACE0 \uB4E4\uACE0\uC77C\uC5B4\uB09C
-    \uB18D\uBBFC \uBC18\uB780\uAD70. \uAC80 \uD55C \uC790\uB8E8\uB85C \uC2F8\uC6B0\uB294
-    \uD14C\uC2A4\uD2B8\uC6A9 \uBCF4\uBCD1\uC73C\uB85C, \uBAA8\uB4E0 \uB2A5\uB825\uCE58\uAC00
-    \uACBD\uBCF4\uBCD1\uBCF4\uB2E4 \uC870\uAE08 \uB0AE\uB2E4."
+    \uB18D\uBBFC \uBC18\uB780\uAD70\uC758 \uC794\uB2F9. \uD63C\uC790\uC11C\uB294
+    \uACBD\uBCF4\uBCD1\uBCF4\uB2E4 \uC57D\uD558\uC9C0\uB9CC, \uB5BC\uB85C \uBAB0\uB824
+    \uC774\uBBF8 \uC5BB\uC5B4\uB9DE\uC740 \uC801\uC774\uB098 \uD45C\uC2DD\uC774 \uCC0D\uD78C
+    \uC801\uC5D0\uAC8C \uB2EC\uB824\uB4E0\uB2E4. \uBAA8\uB798\uB97C \uBFCC\uB824
+    \uB208\uC744 \uAC00\uB9AC\uB294 \uBE44\uAC81\uD55C \uC218\uB3C4 \uC4F4\uB2E4."
   playable: 1
   isLeader: 0
   leaderEffect: {fileID: 0}
@@ -53,18 +55,18 @@ MonoBehaviour:
     hp: 100
     attack: 38
     defense: 16
-    accuracy: 90
-    evasion: 4
+    accuracy: 115
+    evasion: 24
     critRate: 4
     speed: 9
-  activeSkill: {fileID: 11400000, guid: 8a53c9d3f9b8a440388ce2ca1887b047, type: 2}
-  passiveSkill: {fileID: 0}
+  activeSkill: {fileID: 11400000, guid: 066f7748bfcfd4b8f86c669ab744ae4c, type: 2}
+  passiveSkill: {fileID: 11400000, guid: 7769b19af388d469c8e30788e0e9b00a, type: 2}
   learnableActives:
-  - {fileID: 11400000, guid: 8a53c9d3f9b8a440388ce2ca1887b047, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 066f7748bfcfd4b8f86c669ab744ae4c, type: 2}
+  - {fileID: 11400000, guid: ed773e30d4fe945a6ba510b3a165b42e, type: 2}
+  - {fileID: 11400000, guid: 119c69b071dde4539abdf747cd703633, type: 2}
   learnablePassives:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  builderVersion: 2
+  - {fileID: 11400000, guid: 7769b19af388d469c8e30788e0e9b00a, type: 2}
+  - {fileID: 11400000, guid: b0d75250fecfb4acc9a9a5e6eb6cf39f, type: 2}
+  - {fileID: 11400000, guid: 004d16e27d4d7467a91e24bfbf9ab594, type: 2}
+  builderVersion: 11

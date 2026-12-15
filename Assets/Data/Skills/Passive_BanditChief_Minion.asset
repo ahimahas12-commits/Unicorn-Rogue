@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_BanditChief_Minion
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uBD80\uD558 \uBC29\uD328"
+  description: "\uB0B4\uAC00 \uACF5\uACA9\uBC1B\uC744 \uB54C 30% \uD655\uB960\uB85C
+    \uAC19\uC740 \uC5F4\uC758 \uBD80\uD558(\uB9AC\uB354 \uC544\uB2CC \uC544\uAD70)\uAC00
+    \uB300\uC2E0 \uB9DE\uB294\uB2E4.\n\uB2E8\uC810: \uC790\uC2E0 \uC18D\uB3C4 -10%"
+  usableRow: 0
+  trigger: 0
+  chance: 30
+  effect: 24
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 0
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: -10
+  selfGuardChance: 0
+  builderVersion: 11

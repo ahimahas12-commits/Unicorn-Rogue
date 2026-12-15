@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_GuoJun_Fortress
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uCCA0\uC639\uC131"
+  description: "\uAC19\uC740 \uC5F4 \uC544\uAD70\uC774 \uACF5\uACA9\uBC1B\uC744 \uB54C
+    50% \uD655\uB960\uB85C \uB300\uC2E0 \uB9DE\uB294\uB2E4. (\uB300\uC2E0 \uB9DE\uC740
+    \uACF5\uACA9\uB3C4 \uAC00\uB4DC\uD560 \uC218 \uC788\uB2E4)\n\uB2E8\uC810: \uC790\uC2E0
+    \uBC29\uC5B4 -20%"
+  usableRow: 0
+  trigger: 4
+  chance: 50
+  effect: 4
+  guardReduction: 0
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 0
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: -20
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 11

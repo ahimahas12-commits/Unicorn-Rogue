@@ -40,7 +40,7 @@ MonoBehaviour:
         passiveIndex: 0
       - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
         activeIndex: 0
-        passiveIndex: 1
+        passiveIndex: 2
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
@@ -85,8 +85,8 @@ MonoBehaviour:
       weight: 2
     - unit: {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
       activeIndex: 0
-      passiveIndex: 1
+      passiveIndex: 2
       weight: 3
     minUnits: 6
     maxUnits: 6
-  builderVersion: 1
+  builderVersion: 2

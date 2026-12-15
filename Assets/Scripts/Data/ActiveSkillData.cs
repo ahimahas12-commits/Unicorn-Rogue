@@ -39,6 +39,58 @@ namespace UnicornRogue
         [Tooltip("이 공격으로 적을 쓰러뜨리면 자신의 최대 HP의 몇 % 회복")]
         public int healOnKillPercent;
 
+        [Header("도발 · 범위")]
+        [Tooltip("맞은 적은 다음 행동 1번 동안 이 유닛만 공격한다")]
+        public bool taunt;
+        [Tooltip("도발이 걸릴 확률 (%)")]
+        [Range(0, 100)] public int tauntChance = 100;
+        [Tooltip("대상 열(전열 우선)의 적 전원을 공격한다")]
+        public bool hitsWholeRow;
+        [Tooltip("열 전체 공격을 후열부터 (후열이 비면 전열)")]
+        public bool wholeRowBackFirst;
+        [Tooltip("한 가로줄의 전열 + 후열 적을 함께 공격 (내 줄 먼저, 없으면 가까운 줄)")]
+        public bool hitsLine;
+
+        [Header("가드 횟수 보너스")]
+        [Tooltip("이번 전투에서 아군이 가드한 횟수 1번마다 위력 +% (0 = 없음)")]
+        public int powerPerTeamGuard;
+        [Tooltip("가드 횟수 보너스의 최대치 (%)")]
+        public int powerPerTeamGuardMax;
+
+        [Header("스턴 · 지연 · 관통")]
+        [Tooltip("맞은 적이 기절할 확률 (%). 기절 = 다음 행동 1번을 건너뜀. 풀린 뒤 1라운드 동안은 다시 안 걸림")]
+        [Range(0, 100)] public int stunChance;
+        [Tooltip("맞는 적이 이번 라운드에 이미 행동했으면 위력 +% (지연 베기)")]
+        public int powerVsActedBonus;
+        [Tooltip("맞는 적이 이번 라운드에 아직 행동하지 않았으면 위력 +% (선수 찌르기)")]
+        public int powerVsNotActedBonus;
+        [Tooltip("적 방어를 몇 % 무시")]
+        [Range(0, 100)] public int defenseIgnorePercent;
+        [Tooltip("이 공격은 가드당하지 않는다")]
+        public bool unguardable;
+
+        [Header("치명 · 상태이상 · 약화")]
+        [Tooltip("치명타 확률 + (%p)")]
+        public int critBonus;
+        [Tooltip("기절 · 도발에 걸린 적이면 위력 +%")]
+        public int powerVsStatusBonus;
+        [Tooltip("맞은 적의 명중 - (다음 행동 1번이 끝날 때까지)")]
+        public int accuracyDownOnHit;
+
+        [Header("표식 · 몰매 · 디버프")]
+        [Tooltip("맞은 적에게 표식이 걸릴 확률 (%). 표식 = 다음 행동이 끝날 때까지 그 적을 치는 아군 명중률 +20%p, 받는 피해 +10%")]
+        [Range(0, 100)] public int markChance;
+        [Tooltip("이번 라운드에 이미 공격받은 적이면 위력 +% (몰려 베기)")]
+        public int powerVsAttackedBonus;
+        [Tooltip("맞힌 적에게 걸린 디버프마다 이 확률(%)로 지속이 행동 1번 늘어남 (물고 늘어지기)")]
+        [Range(0, 100)] public int extendDebuffChance;
+        [Tooltip("맞은 적의 속도 -% (다음 행동 1번이 끝날 때까지)")]
+        public int speedDownOnHit;
+        [Tooltip("이 행동으로 적을 쓰러뜨리면 바로 한 번 더 행동 (내려찍기)")]
+        public bool extraActionOnKill;
+        [Tooltip("맞힌 적 1명마다 자신 공격 +% 쌓임 (광폭과 같이 쌓이고, 다음 공격 뒤 풀림) (도끼 회전)")]
+        public int attackUpPerTargetHit;
+
         [HideInInspector] public int builderVersion;
     }
 }

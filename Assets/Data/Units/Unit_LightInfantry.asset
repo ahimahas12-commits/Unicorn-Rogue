@@ -53,18 +53,18 @@ MonoBehaviour:
     hp: 110
     attack: 42
     defense: 18
-    accuracy: 95
-    evasion: 5
+    accuracy: 120
+    evasion: 25
     critRate: 5
     speed: 10
   activeSkill: {fileID: 11400000, guid: 8a53c9d3f9b8a440388ce2ca1887b047, type: 2}
   passiveSkill: {fileID: 11400000, guid: 3f012b927f79740bc82f40fa8cc28c61, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: 8a53c9d3f9b8a440388ce2ca1887b047, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: f854649c3880244ada2a081ac35832e3, type: 2}
+  - {fileID: 11400000, guid: 4361ea4e087884926996c8e07a990551, type: 2}
   learnablePassives:
   - {fileID: 11400000, guid: 3f012b927f79740bc82f40fa8cc28c61, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
-  builderVersion: 2
+  - {fileID: 11400000, guid: 85ba78b7848af4aedae85b9937c4dc89, type: 2}
+  - {fileID: 11400000, guid: 4e973928643c541108b888219adb10b4, type: 2}
+  builderVersion: 11

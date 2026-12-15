@@ -4,9 +4,12 @@ using UnityEngine.UI;
 
 namespace UnicornRogue.MainMenu
 {
-    /// <summary>편성 화면의 칸 하나 (출진 6 · 대기 4). 클릭 = 정보 보기, 드래그해서 다른 칸에 놓기 = 자리 바꾸기.</summary>
+    /// <summary>
+    /// 편성 화면의 칸 하나 (출진 6 · 대기 4). 클릭 = 정보 보기, 드래그해서 다른 칸에 놓기 = 자리 바꾸기.
+    /// 키보드: 커서가 오면 정보 보기, 스페이스/엔터 = 집기 → 다른 칸에서 스페이스/엔터 = 자리 바꾸기.
+    /// </summary>
     public class FormationSlotView : MonoBehaviour,
-        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler
+        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, ISelectHandler, ISubmitHandler
     {
         [Header("빌드 스크립트가 연결")]
         public FormationView owner;
@@ -17,6 +20,10 @@ namespace UnicornRogue.MainMenu
         public Color normalColor = Color.white;
         public Color selectedColor = new Color(1f, 0.85f, 0.3f);
         public Color deadTint = new Color(0.35f, 0.35f, 0.35f, 0.6f);
+        [Tooltip("회복소에 있는 유닛 색 (잠김)")]
+        public Color recoveringTint = new Color(0.45f, 0.55f, 0.75f, 0.6f);
+        [Tooltip("칸 위 상태 글 (회복소 남은 턴 · 쓰러짐 · 리더 상처)")]
+        public Text statusText;
         [Tooltip("HP 바 (빈 칸이면 숨김)")]
         public GameObject hpRoot;
         [Tooltip("HP 바 채움 (왼쪽 기준, 가로 크기로 HP 비율 표시)")]
@@ -26,11 +33,23 @@ namespace UnicornRogue.MainMenu
         {
             bool has = member != null && member.data != null;
             anim.SetFrames(has ? member.data.idleFrames : null, has ? member.data.frameRate : 10f);
-            anim.SetPlaying(has && !member.IsDead);
-            if (anim.target != null) anim.target.color = has && member.IsDead ? deadTint : Color.white;
+            anim.SetPlaying(has && member.CanFight);
+            if (anim.target != null)
+                anim.target.color = !has ? Color.white : member.IsRecovering ? recoveringTint : member.IsDead ? deadTint : Color.white;
+            if (statusText != null) statusText.text = has ? StatusOf(member) : "";
             frame.color = selected ? selectedColor : normalColor;
             if (hpRoot != null) hpRoot.SetActive(has);
             if (hpFill != null) hpFill.localScale = new Vector3(has ? Mathf.Clamp01(member.hpRatio) : 0f, 1f, 1f);
+        }
+
+        /// <summary>칸 위에 띄울 상태 글.</summary>
+        public static string StatusOf(SquadMember m)
+        {
+            if (m.recovery == RecoveryKind.Revive) return $"부활 {m.recoveryTurns}턴";
+            if (m.recovery == RecoveryKind.Heal) return $"치료 {m.recoveryTurns}턴";
+            if (m.IsDead) return "쓰러짐";
+            if (m.wounds > 0) return $"상처 {m.wounds}";
+            return "";
         }
 
         private Vector2 imageHome;
@@ -52,5 +71,7 @@ namespace UnicornRogue.MainMenu
         public void OnDrag(PointerEventData e) => owner.Drag(e);
         public void OnEndDrag(PointerEventData e) => owner.EndDrag();
         public void OnDrop(PointerEventData e) => owner.DropOn(slotIndex);
+        public void OnSelect(BaseEventData e) => owner.SelectSlot(slotIndex);
+        public void OnSubmit(BaseEventData e) => owner.KeyboardSubmit(slotIndex);
     }
 }
