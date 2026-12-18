@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_ZhangLiao_Stir
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uC801\uC9C4 \uD718\uC813\uAE30"
+  description: "\uC6B0\uB9AC \uC0AC\uAE30\uAC00 \uBC00\uC5B4\uBD99\uC778 \uCE78 \uC218\uB9CC\uD07C
+    \uACF5\uACA9 +5%/\uCE78. (\uCD5C\uB300 +25%, \uD56D\uC0C1 \uC801\uC6A9)\n\uB2E8\uC810:
+    \uC790\uC2E0 \uBA85\uC911 -10%"
+  usableRow: 0
+  trigger: 3
+  chance: 100
+  effect: 30
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 5
+  weaponType: 0
+  allyClass: 2
+  maxValue: 25
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: -10
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 18

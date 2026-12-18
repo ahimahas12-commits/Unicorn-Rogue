@@ -53,6 +53,7 @@ namespace UnicornRogue
         LowestHpFrontFirst, // 전열 우선 (전열이 비면 후열), 그중 남은 HP가 가장 낮은 적
         HighestEvasionFrontFirst, // 전열 우선 (전열이 비면 후열), 그중 회피가 가장 높은 적
         StatusFirst,  // 기절 · 도발에 걸린 적 우선 (열 상관없이), 없으면 전열 우선
+        LowHpInfantryFirst, // HP가 절반 아래인 보병 계열 적 우선 (열 상관없이, HP 비율 낮은 순), 없으면 전열 우선
     }
     // 참고: 전열 우선 · 후열 우선 · 기절 우선(없을 때)은 고른 열 안에서 표식 걸린 적을 먼저 노린다 (기본 규칙).
 
@@ -67,6 +68,9 @@ namespace UnicornRogue
         FrontAllyGuarded,    // 전열의 (다른) 아군이 가드했을 때
         RoundEnd,            // 라운드가 끝날 때
         SelfEvaded,          // 내가 적의 공격을 회피했을 때 (라운드당 횟수 제한 없음)
+        BackAllyAttacked,    // 후열의 (다른) 아군이 공격받으려 할 때 (내 열과 상관없이) — 호표기 호위
+        SelfGuarded,         // 내가 가드에 성공했을 때 (조인 방패 반격)
+        SelfAttackedByWeapon, // 내가 (weaponType) 무기로 공격받았을 때 (맞든 빗나가든) — 하후돈 화살 반격
     }
 
     /// <summary>패시브의 효과.</summary>
@@ -97,6 +101,14 @@ namespace UnicornRogue
         DamagePerBackClass, // 후열의 (allyClass) 아군(자신 포함) 1명마다 피해 +value% (최대 maxValue%) (궁수 무리)
         HealOnKill,         // 적을 쓰러뜨리면 자신 HP를 최대 HP의 value% 회복 (약탈)
         ReverseCover,       // 내가 공격받을 때 같은 열 (리더 아닌) 아군이 chance% 확률로 대신 맞음 (부하 방패)
+        AttackUpOnAllyDeath,  // 아군이 쓰러질 때마다 공격 +value% (최대 maxValue%), 전투 끝까지 (분노)
+        AttackUpWhenLowHp,    // 내 HP가 절반 이하면 공격 +value% (배수진)
+        SpeedUpWhenMoraleAdvantage,   // 우리 사기가 우세 이상이면 속도 +value% (추격전)
+        DefenseUpWhenMoraleAdvantage, // 우리 사기가 우세 이상이면 방어 +value% (정예의 긍지)
+        MoraleDownOnHit,      // 내 공격이 맞으면 chance% 확률로 상대 사기 −1 (= 우리 쪽으로 1칸) (기세 꺾기)
+        AttackPerMoraleLead,  // 우리 사기가 밀어붙인 칸 수 × value% 공격 (최대 maxValue%) (장료 적진 휘젓기)
+        ExtraActionOnKillOrBreak, // 적을 쓰러뜨리거나 무너뜨리면 한 번 더 행동 (라운드당 1번) (장료 질풍 연격)
+        ActWhileBroken,       // 무너져도 다음 행동이 취소되지 않음 (전투 중 한 번, 그 차례에 바로 일어남) (하후돈 불굴)
     }
 
     /// <summary>리더 효과 종류.</summary>
@@ -104,12 +116,16 @@ namespace UnicornRogue
     {
         None,
         ClassDefenseUp,       // 부대의 (allyClass) 유닛 방어 +percent%
-        ClassCritVsClass,     // fromRound~toRound 라운드 동안 (allyClass)가 (targetClass)를 공격하면 치명타 확률 percent%
+        ClassCritVsClass,     // fromRound~toRound 라운드 동안 (allyClass)가 (targetClass)를 공격하면 치명타 확률 +percent%p
         SmallSquadBoost,      // 출진 유닛이 maxUnits 이하면 부대 전원 HP·공격·방어·속도 +percent%
         ReserveHealAfterBattle, // 전투가 끝날 때마다 대기 유닛 HP를 최대 HP의 percent% 회복
         LargeSquadBoost,      // 출진 유닛이 minUnits 이상이면 부대 전원 공격·명중 +percent%
         GuardPoolCounter,     // 라운드 동안 아군이 가드로 막은 피해를 모아, 라운드 끝에 적 하나(전열 우선)에게 percent% 돌려줌 (방어 무시)
         MarkFocus,            // 표식 걸린 적은 아군에게 맞을 때마다 받는 피해 +percent% (최대 maxPercent%), 표식이 풀리면 처음부터 (몰매)
+        MarkedCritForClass,   // 표식 걸린 적을 (allyClass) 아군이 공격하면 치명타 +percent%p (조홍 돌격 신호)
+        BackArcherBreakRegen, // 라운드가 끝날 때 후열에 (allyClass) 아군이 살아 있으면 리더 버팀칸 +percent칸 (조인 방패 뒤의 화살)
+        RoundMoraleDrain,     // 라운드가 시작될 때마다 상대 사기 −percent. 단점: 우리 편 (리더 아닌) 유닛이 쓰러지면 상대 사기 +1 더 (장료 공포의 돌격대)
+        HalfHpBreakRefill,    // 리더 HP가 처음 절반 아래로 떨어지면 버팀칸 가득 (무너짐도 풀림) + 전투 끝까지 공격 +percent% (전투 중 한 번) (하후돈 눈알을 삼키다)
     }
 
     /// <summary>스킬 배율 표기: ±20 = 소, ±40 = 중, ±60 = 대.</summary>
@@ -166,6 +182,53 @@ namespace UnicornRogue
                 default:               return "검";
             }
         }
+
+        /// <summary>무기 한 칸 색 글자 (검 · 창 · 도끼 · 활). 전투 화면 · 유닛 정보 공통.</summary>
+        public static string WeaponChip(WeaponType w)
+        {
+            switch (w)
+            {
+                case WeaponType.Spear: return "<color=#6FD3FF>[창]</color>";
+                case WeaponType.Axe:   return "<color=#FF9A4D>[도끼]</color>";
+                case WeaponType.Bow:   return "<color=#8BE36B>[활]</color>";
+                default:               return "<color=#E6E6E6>[검]</color>";
+            }
+        }
+
+        /// <summary>유닛 정보의 약점 한 줄: "[도끼][활]  버팀칸 2" (약점이 없으면 "없음").</summary>
+        public static string WeaknessLine(UnitData d)
+        {
+            if (d == null) return "-";
+            string w = "";
+            if (d.weaknesses != null) foreach (var x in d.weaknesses) w += WeaponChip(x);
+            if (w == "") w = "없음";
+            int slots = d.breakSlots > 0 ? d.breakSlots : (d.isLeader ? 4 : 3);
+            return $"{w}  <color=#BBBBBB>버팀칸 {slots}</color>";
+        }
+
+        /// <summary>자동 모드 · 적이 이 기술을 쓸 때 노리는 대상 (스킬 설명 끝의 회색 한 줄).</summary>
+        public static string AutoTargetHint(ActiveSkillData s)
+        {
+            if (s == null) return "";
+            string t;
+            if (s.hitsWholeRow) t = s.wholeRowBackFirst ? "적 후열 전원" : "적 전열 전원";
+            else if (s.hitsLine) t = "가장 가까운 가로줄의 전열 + 후열";
+            else switch (s.targetRule)
+            {
+                case TargetRule.HighestMaxHp:             t = "최대 HP가 가장 높은 적"; break;
+                case TargetRule.StatusFirst:              t = "무너짐 · 기절 · 도발 걸린 적 먼저, 없으면 전열"; break;
+                case TargetRule.BackFirst:                t = "후열 적 (표식 걸린 적 먼저)"; break;
+                case TargetRule.LowestHpFrontFirst:       t = "전열에서 HP가 가장 낮은 적"; break;
+                case TargetRule.HighestEvasionFrontFirst: t = "전열에서 회피가 가장 높은 적"; break;
+                case TargetRule.LowHpInfantryFirst:       t = "HP가 절반 아래인 보병 먼저, 없으면 전열"; break;
+                default:                                  t = "전열 적 (표식 걸린 적 먼저)"; break;
+            }
+            return t;
+        }
+
+        /// <summary>편성 · 유닛 정보용 스킬 설명: 설명 + 회색 '자동 대상' 줄.</summary>
+        public static string SkillDescWithTarget(ActiveSkillData s) =>
+            s == null ? null : $"{s.description}\n<color=#9a9a9a>자동 대상: {AutoTargetHint(s)}</color>";
 
         /// <summary>여러 클래스는 " · "로 이어서 보여준다 (예: 기병 · 궁병).</summary>
         public static string ToKorean(ClassType c)

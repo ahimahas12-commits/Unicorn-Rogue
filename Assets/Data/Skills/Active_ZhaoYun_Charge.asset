@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Active_ZhaoYun_Charge
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uB2E8\uAE30 \uB3CC\uD30C"
-  description: "\uCD5C\uB300 HP\uAC00 \uAC00\uC7A5 \uB192\uC740 \uC801 \uD558\uB098\uB97C
-    \uACF5\uACA9\uD55C\uB2E4. (\uC804\uC5F4 \xB7 \uD6C4\uC5F4 \uC0C1\uAD00\uC5C6\uC774)"
+  description: "\uC801 \uD558\uB098\uC5D0\uAC8C \uD640\uB85C \uB3CC\uD30C\uD574 \uB4E4\uC5B4\uAC04\uB2E4.
+    \uC5B4\uB290 \uC5F4\uC758 \uC801\uC774\uB4E0 \uB178\uB9B4 \uC218 \uC788\uB2E4."
   usableRow: 0
   targetRule: 2
   physicalPower: 100
   accuracyMultiplier: 100
+  heavyBreak: 0
   hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
@@ -47,4 +48,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

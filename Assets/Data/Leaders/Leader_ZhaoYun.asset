@@ -25,4 +25,4 @@ MonoBehaviour:
   maxUnits: 3
   minUnits: 5
   maxPercent: 50
-  builderVersion: 11
+  builderVersion: 18

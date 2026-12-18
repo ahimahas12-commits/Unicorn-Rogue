@@ -30,21 +30,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     - name: "\uAE30\uBCD1 \uC815\uCC30\uB300"
       appearText: "\uC870\uC870\uAD70\uC758 \uAE30\uBCD1 \uC815\uCC30\uB300\uAC00
         \uAE38\uC744 \uB9C9\uC544\uC130\uB2E4!"
@@ -52,21 +80,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     pool:
     - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
       activeIndex: 0
@@ -96,21 +152,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     - name: "\uAE30\uB9C8 \uC0AC\uC218\uB300"
       appearText: "\uB9D0 \uC704\uC5D0\uC11C \uCC3D\uC744 \uACA8\uB208 \uC870\uC870\uAD70
         \uAE30\uB9C8\uB300\uAC00 \uB098\uD0C0\uB0AC\uB2E4!"
@@ -118,21 +202,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     pool:
     - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
       activeIndex: 0
@@ -166,21 +278,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     - name: "\uCD94\uACA9\uAE30\uBCD1 \uC0BC\uB300"
       appearText: "\uCD94\uACA9\uAE30\uBCD1 \uC5EC\uB7EC \uBD80\uB300\uAC00 \uD55C\uAEBC\uBC88\uC5D0
         \uBAB0\uC544\uCE5C\uB2E4!"
@@ -188,21 +328,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     pool:
     - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
       activeIndex: 0
@@ -236,21 +404,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     - name: "\uD63C\uC131 \uAE30\uBCD1 \uC120\uBD09"
       appearText: "\uB2E8\uCC3D\uAE30\uBCD1\uACFC \uCD94\uACA9\uAE30\uBCD1\uC774
         \uC11E\uC778 \uC870\uC870\uAD70 \uC120\uBD09\uC774 \uB098\uD0C0\uB0AC\uB2E4!"
@@ -258,21 +454,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     pool:
     - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
       activeIndex: 0
@@ -306,21 +530,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 11400000, guid: a119b8f8a4c094459934b81105f6170c, type: 2}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     - name: "\uC870\uD64D \uBD80\uB300"
       appearText: "\uC870\uC870\uC758 \uC0AC\uCD0C \uC870\uD64D\uC774 \uAE30\uBCD1\uB300\uB97C
         \uC774\uB04C\uACE0 \uB3CC\uC9C4\uD574 \uC628\uB2E4!"
@@ -328,21 +580,49 @@ MonoBehaviour:
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 11400000, guid: efe479c67b63041c9aab66189b4b567e, type: 2}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 0}
         activeIndex: 0
         passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 0
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
     pool:
     - unit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
       activeIndex: 0

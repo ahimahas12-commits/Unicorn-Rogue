@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: Active_LongBow_WeakSpot
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uC57D\uC810 \uC0AC\uACA9"
-  description: "\uAE30\uC808\uD558\uAC70\uB098 \uB3C4\uBC1C\uC5D0 \uAC78\uB9B0 \uC801\uC744
-    \uBA3C\uC800 \uB178\uB9B0\uB2E4. (\uC5C6\uC73C\uBA74 \uC804\uC5F4 \uC6B0\uC120)
-    \uADF8 \uC801\uC774\uBA74 \uACF5\uACA9 \uBC30\uC728 ++(\uC911)."
+  description: "\uC801 \uD558\uB098\uB97C \uC3DC\uB2E4. \uBB34\uB108\uC9C0\uAC70\uB098
+    \uAE30\uC808\uD558\uAC70\uB098 \uB3C4\uBC1C\uC5D0 \uAC78\uB9B0 \uC801\uC774\uBA74
+    \uACF5\uACA9 \uBC30\uC728 ++(\uC911)."
   usableRow: 2
   targetRule: 5
   physicalPower: 100
   accuracyMultiplier: 100
+  heavyBreak: 0
   hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
@@ -48,4 +49,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

@@ -13,6 +13,40 @@ namespace UnicornRogue
         [Range(0, 2)] public int activeIndex;
         [Tooltip("장착할 패시브 번호 (0~2, -1 = 없음)")]
         [Range(-1, 2)] public int passiveIndex;
+        [Tooltip("보스 · 정예: 켤 패시브 번호 여러 개 (비어 있지 않으면 passiveIndex 대신)")]
+        public int[] passiveIndices = new int[0];
+        [Tooltip("이 전투에서 쓸 수 있는 액티브 번호 (비어 있으면 3개 모두) — 보스별 기술 제한")]
+        public int[] activeIndices = new int[0];
+        [Tooltip("정예 (지금은 표시용 · 패시브는 passiveIndices로 하나 더 켬)")]
+        public bool elite;
+
+        /// <summary>정예로 표시하고 자신을 돌려준다 (빌드 스크립트용).</summary>
+        public EnemyUnitEntry Elite() { elite = true; return this; }
+
+        /// <summary>쓸 수 있는 액티브를 이 번호들로 제한하고 자신을 돌려준다 (빌드 스크립트용).</summary>
+        public EnemyUnitEntry Only(params int[] actives) { activeIndices = actives; return this; }
+
+        /// <summary>전투 시작부터 분노(아군이 쓰러질 때 오르는 공격 +%)가 이만큼 차 있다 (하후돈 각성 청주병).</summary>
+        public int startRagePercent;
+
+        /// <summary>처음부터 분노 상태로 시작하게 하고 자신을 돌려준다 (빌드 스크립트용).</summary>
+        public EnemyUnitEntry Enraged(int percent) { startRagePercent = percent; return this; }
+
+        /// <summary>켤 패시브 번호들.</summary>
+        public int[] PassiveIndexList() =>
+            passiveIndices != null && passiveIndices.Length > 0 ? passiveIndices : passiveIndex >= 0 ? new[] { passiveIndex } : new int[0];
+    }
+
+    /// <summary>보스 각성 (GDD 16.1). 원래는 다른 세력 보스를 쓰러뜨린 수로 정해지지만, 지금은 테스트 스위치.</summary>
+    public static class BossAwakening
+    {
+        private const string Key = "UR_TestBossAwakened";
+        /// <summary>메인 화면 테스트 스위치 (저장됨). 켜면 보스전이 각성 편성으로 나온다.</summary>
+        public static bool TestAwakened
+        {
+            get => PlayerPrefs.GetInt(Key, 0) == 1;
+            set { PlayerPrefs.SetInt(Key, value ? 1 : 0); PlayerPrefs.Save(); }
+        }
     }
 
     /// <summary>미리 짜둔 적 부대 하나 (전열 3 + 후열 3).</summary>
@@ -25,6 +59,16 @@ namespace UnicornRogue
         [TextArea(1, 3)] public string appearText = "적군이 나타났다!";
         [Tooltip("0~2 = 전열 (위→아래), 3~5 = 후열 (위→아래)")]
         public EnemyUnitEntry[] slots = new EnemyUnitEntry[6];
+        [Tooltip("켜면 이 편성 그대로 (무작위 칸 채우기 없음) — 보스전 고정 편성")]
+        public bool fixedSlots;
+        [Header("각성 (늦게 만나면 이 편성)")]
+        [TextArea(1, 3)] public string awakenedAppearText;
+        public EnemyUnitEntry[] awakenedSlots = new EnemyUnitEntry[0];
+
+        /// <summary>Generate로 만든 부대가 각성 편성인가 (보스 각성 컷인)</summary>
+        [HideInInspector] public bool awakened;
+
+        public bool HasAwakened => awakenedSlots != null && System.Array.Exists(awakenedSlots, e => e != null && e.unit != null);
     }
 
     /// <summary>무작위로 뽑힐 수 있는 병과 하나.</summary>
@@ -62,21 +106,27 @@ namespace UnicornRogue
         public EnemyFormation Generate(System.Random rng)
         {
             var baseF = candidates != null && candidates.Length > 0 ? candidates[rng.Next(candidates.Length)] : null;
+            bool awakened = baseF != null && BossAwakening.TestAwakened && baseF.HasAwakened;
+            var src = baseF == null ? null : awakened ? baseF.awakenedSlots : baseF.slots;
             var f = new EnemyFormation
             {
-                name = baseF != null ? baseF.name : title,
-                appearText = baseF != null ? baseF.appearText : "적군이 나타났다!",
+                name = baseF != null ? baseF.name + (awakened ? " (각성)" : "") : title,
+                appearText = baseF == null ? "적군이 나타났다!"
+                    : awakened && !string.IsNullOrEmpty(baseF.awakenedAppearText) ? baseF.awakenedAppearText : baseF.appearText,
                 slots = new EnemyUnitEntry[6],
+                fixedSlots = baseF != null && baseF.fixedSlots,
+                awakened = awakened,
             };
             int count = 0;
             for (int i = 0; i < 6; i++)
             {
-                var e = baseF != null && baseF.slots != null && i < baseF.slots.Length ? baseF.slots[i] : null;
+                var e = src != null && i < src.Length ? src[i] : null;
                 if (e == null || e.unit == null) continue;
                 f.slots[i] = e;
                 count++;
             }
 
+            if (f.fixedSlots) return f; // 보스전: 고정 편성
             var valid = new List<RandomUnitEntry>();
             if (pool != null) foreach (var p in pool) if (p != null && p.unit != null && p.weight > 0) valid.Add(p);
             if (valid.Count == 0) return f;
@@ -107,6 +157,7 @@ namespace UnicornRogue
             var list = p.unit.learnableActives;
             var act = list != null && p.activeIndex >= 0 && p.activeIndex < list.Length && list[p.activeIndex] != null
                 ? list[p.activeIndex] : p.unit.activeSkill;
+            if (p.unit.preferredRow != RowRestriction.Any) return p.unit.preferredRow; // 호표기 = 후열
             return act != null ? act.usableRow : RowRestriction.Any;
         }
 

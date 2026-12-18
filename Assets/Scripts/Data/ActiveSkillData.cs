@@ -20,6 +20,9 @@ namespace UnicornRogue
         [Tooltip("명중 배율 (%). 명중률 = (명중 - 회피) × 명중 배율 / 100.\n소 ±20 · 중 ±40 · 대 ±60")]
         public int accuracyMultiplier = 100;
 
+        [Tooltip("강타: 약점 무기로 맞히면 버팀칸 −2 (보통은 −1). 약점이 아니면 깎지 않는다 (치명타 −1은 따로)")]
+        public bool heavyBreak;
+
         [Tooltip("공격 횟수 (같은 대상)")]
         [Min(1)] public int hitCount = 1;
 
@@ -86,10 +89,24 @@ namespace UnicornRogue
         [Range(0, 100)] public int extendDebuffChance;
         [Tooltip("맞은 적의 속도 -% (다음 행동 1번이 끝날 때까지)")]
         public int speedDownOnHit;
+        [Tooltip("맞은 적의 공격 -% (다음 행동 1번이 끝날 때까지, GDD 18.4)")]
+        public int attackDownOnHit;
         [Tooltip("이 행동으로 적을 쓰러뜨리면 바로 한 번 더 행동 (내려찍기)")]
         public bool extraActionOnKill;
         [Tooltip("맞힌 적 1명마다 자신 공격 +% 쌓임 (광폭과 같이 쌓이고, 다음 공격 뒤 풀림) (도끼 회전)")]
         public int attackUpPerTargetHit;
+
+        [Header("조조군")]
+        [Tooltip("이 공격으로 적을 쓰러뜨리면 사기를 이만큼 더 민다 (추격 돌격)")]
+        public int moraleOnKill;
+        [Tooltip("이 공격이 맞으면 사기를 이만큼 민다 = 상대 사기 −N (하후돈 일갈)")]
+        public int moraleOnHit;
+        [Tooltip("이번 전투에서 이 유닛의 첫 행동이면 moraleOnHit에 이만큼 더 (요래요래!)")]
+        public int firstActionMoraleBonus;
+        [Tooltip("내 HP가 절반 이하면 위력 +% (분노의 일격)")]
+        public int powerWhenLowHpBonus;
+        [Tooltip("쓰고 나면 내 다음 행동까지 내 가드 확률 +%p (방패 세우기)")]
+        public int selfGuardUpChance;
 
         [HideInInspector] public int builderVersion;
     }

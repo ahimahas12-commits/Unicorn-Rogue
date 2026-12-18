@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8515d357a5f9418095b91fc6fc5dac4, type: 3}
+  m_Name: Active_ZhangLiao_Shout
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
+  skillName: "\uC694\uB798\uC694\uB798!"
+  description: "\"\uC7A5\uB8CC\uAC00 \uC654\uB2E4!\" \uD06C\uAC8C \uC678\uCE58\uBA70
+    \uC801 \uD558\uB098\uB97C \uBCA4\uB2E4. \uB9DE\uD788\uBA74 \uC0C1\uB300 \uC0AC\uAE30
+    -1. \uC774\uBC88 \uC804\uD22C\uC758 \uCCAB \uD589\uB3D9\uC774\uBA74 -2.\n\uACF5\uACA9
+    \uBC30\uC728 -(\uC18C)"
+  usableRow: 0
+  targetRule: 0
+  physicalPower: 80
+  accuracyMultiplier: 100
+  heavyBreak: 0
+  hitCount: 1
+  firstStrikePowerBonus: 0
+  firstStrikeAccuracyBonus: 0
+  vsClass: 0
+  vsClassDamageMultiplier: 1
+  vsClassExtraHitChance: 0
+  healOnKillPercent: 0
+  taunt: 0
+  tauntChance: 100
+  hitsWholeRow: 0
+  wholeRowBackFirst: 0
+  hitsLine: 0
+  powerPerTeamGuard: 0
+  powerPerTeamGuardMax: 0
+  stunChance: 0
+  powerVsActedBonus: 0
+  powerVsNotActedBonus: 0
+  defenseIgnorePercent: 0
+  unguardable: 0
+  critBonus: 0
+  powerVsStatusBonus: 0
+  accuracyDownOnHit: 0
+  markChance: 0
+  powerVsAttackedBonus: 0
+  extendDebuffChance: 0
+  speedDownOnHit: 0
+  extraActionOnKill: 0
+  attackUpPerTargetHit: 0
+  moraleOnKill: 0
+  moraleOnHit: 1
+  firstActionMoraleBonus: 1
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

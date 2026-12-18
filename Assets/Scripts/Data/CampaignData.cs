@@ -26,7 +26,9 @@ namespace UnicornRogue
         public Vector2 mapPosition = new Vector2(820f, 380f);
         [Tooltip("보스가 나오기까지 채워야 하는 점령도")]
         [Min(1)] public int occupationGoal = 3;
-        [Tooltip("단계 순서대로. 마지막 단계 보스를 이기면 멸망")]
+        [Tooltip("이 세력 웨이브를 이기면 주는 병법서 계열 (조조군 = 기병)")]
+        public ClassType bookClass = ClassType.Cavalry;
+                [Tooltip("단계 순서대로. 마지막 단계 보스를 이기면 멸망")]
         public CampaignStage[] stages = new CampaignStage[0];
     }
 

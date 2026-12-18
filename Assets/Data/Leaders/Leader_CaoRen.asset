@@ -12,16 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 597d5d40acd52420a8957a34846ad59c, type: 3}
   m_Name: Leader_CaoRen
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.LeaderEffectData
-  effectName: "\uCCA0\uBCBD \uBC29\uC9C4"
-  description: "\uBD80\uB300\uC758 \uBCF4\uBCD1 \uACC4\uC5F4 \uC720\uB2DB \uBC29\uC5B4
-    +40%."
-  type: 1
-  percent: 40
-  allyClass: 1
+  effectName: "\uBC29\uD328 \uB4A4\uC758 \uD654\uC0B4"
+  description: "\uB77C\uC6B4\uB4DC\uAC00 \uB05D\uB0A0 \uB54C \uD6C4\uC5F4\uC5D0 \uAD81\uBCD1
+    \uACC4\uC5F4 \uC544\uAD70\uC774 \uD55C \uBA85\uC774\uB77C\uB3C4 \uC0B4\uC544
+    \uC788\uC73C\uBA74 \uB9AC\uB354\uC758 \uBC84\uD300\uCE78 +2."
+  type: 9
+  percent: 2
+  allyClass: 4
   targetClass: 0
   fromRound: 1
   toRound: 3
   maxUnits: 3
   minUnits: 5
   maxPercent: 50
-  builderVersion: 11
+  builderVersion: 18

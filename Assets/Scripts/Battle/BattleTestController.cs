@@ -21,10 +21,6 @@ namespace UnicornRogue.Battle
         public UnitData[] enemyBack  = new UnitData[3];
 
         [Header("규칙")]
-        [Tooltip("몇 라운드마다 피로가 한 단계 쌓이나")]
-        public int fatigueInterval = 2;
-        [Tooltip("피로 한 단계당 공격 +%, 방어 -%, 회복력 -%")]
-        public int fatigueStepPercent = 20;
         [Tooltip("0이면 매번 무작위. 숫자를 넣으면 같은 결과가 반복된다.")]
         public int randomSeed;
 
@@ -37,10 +33,17 @@ namespace UnicornRogue.Battle
         public ScrollRect logScroll;
         public Text autoButtonLabel;
         public Text speedButtonLabel;
+        public Text fxButtonLabel;
+        [Tooltip("사기 붕괴 컷인 (연출 3단계)")]
+        public CutInView cutIn;
         public Button nextRoundButton;
         public Text modeButtonLabel;
         [Tooltip("화면 위쪽 공격 순서 바")]
         public TurnOrderBar turnOrderBar;
+        [Tooltip("화면 맨 위 사기 막대")]
+        public MoraleBar moraleBar;
+        [Tooltip("적의 다음 수 빨간 선 (Tab = 전부, 마우스 = 하나)")]
+        public IntentLines intentLines;
         [Tooltip("수동 모드 명령 칸 (전투 기록 자리)")]
         public BattleCommandPanel commandPanel;
 
@@ -66,6 +69,7 @@ namespace UnicornRogue.Battle
             playing = false;
             if (commandPanel != null) commandPanel.ForceClear();
             if (logScroll != null) logScroll.gameObject.SetActive(true);
+            if (BattleFx.Instance != null) BattleFx.Instance.ResetCamera();
             ResetBattle();
         }
 
@@ -81,6 +85,7 @@ namespace UnicornRogue.Battle
             BattleMode.Manual = !BattleMode.Manual;
             if (!BattleMode.Manual && commandPanel != null) commandPanel.Abort();
             UpdateLabels();
+            if (!(commandPanel != null && commandPanel.IsChoosing)) ShowCommandArea();
         }
 
         /// <summary>연속 진행: 켜면 라운드 사이에 멈추지 않는다 (수동 모드는 늘 이어서 진행).</summary>
@@ -97,15 +102,39 @@ namespace UnicornRogue.Battle
             UpdateLabels();
         }
 
+        /// <summary>사기 붕괴 컷인 (연출 3단계): 이긴 쪽 리더(없으면 아무나)의 실루엣 + "적군 사기 붕괴!".</summary>
+        private IEnumerator CollapseCutIn(BattleEvent e)
+        {
+            if (cutIn == null || sim == null) yield break;
+            Team winner = e.morale > 0 ? Team.Ally : Team.Enemy;
+            BattleUnit face = sim.Leader(winner);
+            if (face == null) foreach (var u in sim.units) if (u.team == winner && u.IsAlive) { face = u; break; }
+            Sprite sp = face != null && face.data.idleFrames != null && face.data.idleFrames.Length > 0 ? face.data.idleFrames[0] : null;
+            bool ally = winner == Team.Ally;
+            yield return cutIn.Play(sp, ally, ally ? "적군 사기 붕괴!" : "아군 사기 붕괴!",
+                ally ? "적 전원 버팀칸 −1" : "아군 전원 버팀칸 −1",
+                ally ? new Color(0.45f, 0.7f, 1f) : new Color(1f, 0.4f, 0.35f), speed);
+        }
+
+        /// <summary>연출: 보통 → 빠르게 → 끄기 (저장됨).</summary>
+        public void OnClickFx()
+        {
+            BattleFx.Cycle();
+            UpdateLabels();
+        }
+
         // ── 진행 ──────────────────────────────────────────
 
         private void ResetBattle()
         {
             int seed = randomSeed != 0 ? randomSeed : System.Environment.TickCount;
-            sim = new BattleSimulator(seed) { fatigueInterval = fatigueInterval, fatigueStepPercent = fatigueStepPercent };
+            sim = new BattleSimulator(seed);
+            if (moraleBar != null) moraleBar.SetInstant(0);
+            if (intentLines != null) intentLines.Bind(sim, views);
             views.Clear();
             logLines.Clear();
-            awayView = null;
+            Player.ResetAway();
+            Player.Sim = sim;
 
             Place(allyFront,  Team.Ally,  Row.Front, allySlots, 0);
             Place(allyBack,   Team.Ally,  Row.Back,  allySlots, 3);
@@ -118,6 +147,7 @@ namespace UnicornRogue.Battle
             AppendLog($"전투 준비 완료. 시드 {seed}");
             if (turnOrderBar != null) turnOrderBar.ShowRound(sim.PreviewOrder()); // 1라운드 순서 미리 보기
             UpdateLabels();
+            ShowCommandArea();
         }
 
         private void Place(UnitData[] setup, Team team, Row row, UnitSlotView[] slots, int offset)
@@ -145,11 +175,13 @@ namespace UnicornRogue.Battle
         {
             playing = true;
             UpdateLabels();
+            ShowCommandArea();
             yield return PlayRoundSteps();
             yield return ReturnAway();
             playing = false;
             UpdateLabels();
             if (sim.IsOver && turnOrderBar != null) turnOrderBar.Clear();
+            if (sim.IsOver) ShowCommandArea(); // 끝나면 전투 기록으로
 
             // 수동 모드는 라운드 사이에 멈추지 않는다 (아군 차례마다 멈춤). 자동 모드는 연속 진행이 켜져 있을 때만
             if ((auto || BattleMode.Manual) && !sim.IsOver)
@@ -159,144 +191,50 @@ namespace UnicornRogue.Battle
             }
         }
 
-        /// <summary>
-        /// 한 라운드를 한 차례씩: 공격 순서 바를 갱신하고, 수동 모드의 아군 차례에는 플레이어가 고를 때까지 기다린다.
-        /// (자동 모드 · 적은 규칙대로)
-        /// </summary>
-        private IEnumerator PlayRoundSteps()
-        {
-            foreach (var e in sim.StartRound()) yield return PlayEvent(e);
-            if (turnOrderBar != null) turnOrderBar.ShowRound(sim.PredictOrder());
-            while (!sim.IsOver)
-            {
-                var actor = sim.NextActor();
-                if (actor == null) break;
-                if (turnOrderBar != null) turnOrderBar.SetOrder(sim.PredictOrder(), actor);
-
-                ActiveSkillData skill = null;
-                BattleUnit target = null;
-                if (BattleMode.Manual && commandPanel != null && sim.NeedsManualChoice(actor))
-                {
-                    yield return ReturnAway();
-                    yield return ChooseCommand(actor);
-                    if (!commandPanel.Cancelled) { skill = commandPanel.ChosenSkill; target = commandPanel.ChosenTarget; }
-                }
-                foreach (var e in sim.ActNext(skill, target)) yield return PlayEvent(e);
-
-                // 내려찍기: 적을 쓰러뜨려 한 번 더 → 다시 고른다
-                while (sim.PendingExtraActor != null && !sim.IsOver)
-                {
-                    var ex = sim.PendingExtraActor;
-                    ActiveSkillData s2 = null;
-                    BattleUnit t2 = null;
-                    if (BattleMode.Manual && commandPanel != null && sim.NeedsManualChoice(ex))
-                    {
-                        yield return ReturnAway();
-                        yield return ChooseCommand(ex);
-                        if (!commandPanel.Cancelled) { s2 = commandPanel.ChosenSkill; t2 = commandPanel.ChosenTarget; }
-                    }
-                    foreach (var e in sim.ActExtra(s2, t2)) yield return PlayEvent(e);
-                }
-                if (turnOrderBar != null) turnOrderBar.SetOrder(sim.PredictOrder(), null);
-            }
-            if (!sim.IsOver)
-                foreach (var e in sim.EndRound()) yield return PlayEvent(e);
-        }
-
         /// <summary>명령 칸을 전투 기록 자리에 띄우고 고를 때까지 기다린다.</summary>
         private IEnumerator ChooseCommand(BattleUnit actor)
         {
             if (logScroll != null) logScroll.gameObject.SetActive(false);
             yield return commandPanel.Choose(sim, actor, views);
-            if (logScroll != null) logScroll.gameObject.SetActive(true);
+            if (!BattleMode.Manual) ShowCommandArea(); // 고르는 중에 자동으로 바꿨으면 전투 기록으로
         }
 
-        private IEnumerator PlayEvent(BattleEvent e)
-        {
-            if (!string.IsNullOrEmpty(e.message)) AppendLog(e.message);
-            UnitSlotView av = e.actor != null && views.TryGetValue(e.actor, out var a) ? a : null;
-            UnitSlotView tv = e.target != null && views.TryGetValue(e.target, out var t) ? t : null;
+        private BattlePlayer player;
 
-            switch (e.type)
+        private BattlePlayer Player
+        {
+            get
             {
-                case BattleEventType.RoundStart:
-                    yield return ReturnAway();
-                    roundText.text = sim.FatigueStage > 0
-                        ? $"{sim.Round} 라운드  (피로 공격 +{sim.FatigueStage * sim.fatigueStepPercent}% / 방어 -{sim.FatigueStage * sim.fatigueStepPercent}%)"
-                        : $"{sim.Round} 라운드";
-                    yield return Wait(0.4f);
-                    break;
-                case BattleEventType.Act:
-                    // 다른 유닛이 나가 있으면 먼저 돌아오고, 이 유닛이 공격 (보병 점프 · 기병 돌진 · 궁병 화살)
-                    if (awayView != null && awayView != av) yield return ReturnAway();
-                    if (av != null)
-                    {
-                        yield return av.Strike(tv, speed);
-                        if (av.IsAway) awayView = av;
-                    }
-                    break;
-                case BattleEventType.Skip:
-                    if (av != null) av.ShowFloat("대기", Color.gray, speed);
-                    yield return Wait(0.5f);
-                    break;
-                case BattleEventType.PassiveProc:
-                    if (av != null) av.ShowFloat(PassiveName(e), new Color(1f, 0.85f, 0.2f), speed);
-                    yield return Wait(0.35f);
-                    break;
-                case BattleEventType.Miss:
-                    if (tv != null) tv.ShowFloat("빗나감", Color.white, speed);
-                    yield return Wait(0.35f);
-                    break;
-                case BattleEventType.Hit:
-                    if (tv != null)
-                    {
-                        string s = e.damage.ToString();
-                        if (e.critical) s += "!";
-                        if (e.guarded) s = "가드 " + s;
-                        tv.ShowDamage(s, e.critical, speed);
-                        if (e.hpAfter >= 0) yield return tv.PlayHit(speed, e.hpAfter, e.maxHpAfter);
-                        else yield return tv.PlayHit(speed);
-                    }
-                    yield return Wait(0.3f);
-                    break;
-                case BattleEventType.Heal:
-                    if (tv != null)
-                    {
-                        tv.ShowFloat("+" + e.damage, new Color(0.4f, 1f, 0.5f), speed);
-                        if (e.hpAfter >= 0) tv.RefreshHp(e.hpAfter, e.maxHpAfter); else tv.RefreshHp();
-                    }
-                    yield return Wait(0.35f);
-                    break;
-                case BattleEventType.Info:
-                    if (av != null && e.hpAfter >= 0) av.RefreshHp(e.hpAfter, e.maxHpAfter);
-                    break;
-                case BattleEventType.Death:
-                    if (av != null) yield return av.PlayDeath(speed);
-                    break;
-                case BattleEventType.BattleEnd:
-                    yield return ReturnAway();
-                    resultText.text = e.message.TrimStart('■', ' ');
-                    auto = false;
-                    break;
+                if (player != null) return player;
+                player = new BattlePlayer(this, views)
+                {
+                    Speed = () => speed,
+                    Log = AppendLog,
+                    SetRoundText = t => roundText.text = t,
+                    OnBattleEnd = e => { resultText.text = e.message.TrimStart('■', ' '); auto = false; },
+                    CollapseCutIn = CollapseCutIn,
+                    Morale = moraleBar,
+                    TurnBar = turnOrderBar,
+                    Command = commandPanel,
+                    Choose = ChooseCommand,
+                };
+                return player;
             }
         }
 
-        private static string PassiveName(BattleEvent e)
+        private IEnumerator PlayRoundSteps() { Player.Sim = sim; yield return Player.PlayRoundSteps(); }
+        private IEnumerator ReturnAway() => Player.ReturnAway();
+
+        /// <summary>수동 모드: 전투 기록 대신 명령 칸 (연출 중엔 어둡게). 자동 모드: 전투 기록.</summary>
+        private void ShowCommandArea()
         {
-            return !string.IsNullOrEmpty(e.label) ? e.label : "패시브";
+            bool manual = BattleMode.Manual && commandPanel != null && sim != null && !sim.IsOver;
+            if (logScroll != null) logScroll.gameObject.SetActive(!manual);
+            if (commandPanel == null) return;
+            commandPanel.SetLoot("<color=#aaaaaa>전투 테스트 — 전리품 없음</color>");
+            if (manual) { if (!commandPanel.IsChoosing) commandPanel.ShowIdle(null); }
+            else commandPanel.Hide();
         }
-
-        private UnitSlotView awayView; // 근접 공격하러 나가 있는 유닛
-
-        private IEnumerator ReturnAway()
-        {
-            if (awayView == null) yield break;
-            var v = awayView;
-            awayView = null;
-            yield return v.ReturnHome(speed);
-        }
-
-        private WaitForSeconds Wait(float sec) => new WaitForSeconds(sec / speed);
 
         private void AppendLog(string line)
         {
@@ -319,6 +257,7 @@ namespace UnicornRogue.Battle
             if (autoButtonLabel != null) autoButtonLabel.text = auto ? "연속 진행: 켜짐" : "연속 진행: 꺼짐";
             if (modeButtonLabel != null) modeButtonLabel.text = BattleMode.Label;
             if (speedButtonLabel != null) speedButtonLabel.text = $"배속 {speed:0}x";
+            if (fxButtonLabel != null) fxButtonLabel.text = BattleFx.Label;
             if (nextRoundButton != null) nextRoundButton.interactable = !playing && sim != null && !sim.IsOver;
         }
     }

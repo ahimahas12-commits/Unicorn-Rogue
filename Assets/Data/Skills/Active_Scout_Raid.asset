@@ -13,19 +13,20 @@ MonoBehaviour:
   m_Name: Active_Scout_Raid
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uC5F0\uC18D \uCC0C\uB974\uAE30"
-  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uB300\uC0C1\uC774
-    \uBCF4\uBCD1 \uACC4\uC5F4\uC774\uBA74 50% \uD655\uB960\uB85C \uD55C \uBC88 \uB354
-    \uACF5\uACA9\uD55C\uB2E4."
+  description: "\uC801 \uD558\uB098\uB97C \uB450 \uBC88 \uCC0C\uB978\uB2E4. \uB450
+    \uBC88 \uB2E4 \uCE58\uBA85\uD0C0\uAC00 \uB0A0 \uC218 \uC788\uB2E4.\n\uACF5\uACA9
+    \uBC30\uC728 --(\uC911) \xD7 2"
   usableRow: 0
   targetRule: 0
-  physicalPower: 100
+  physicalPower: 60
   accuracyMultiplier: 100
-  hitCount: 1
+  heavyBreak: 0
+  hitCount: 2
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
-  vsClass: 1
+  vsClass: 0
   vsClassDamageMultiplier: 1
-  vsClassExtraHitChance: 50
+  vsClassExtraHitChance: 0
   healOnKillPercent: 0
   taunt: 0
   tauntChance: 100
@@ -48,4 +49,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

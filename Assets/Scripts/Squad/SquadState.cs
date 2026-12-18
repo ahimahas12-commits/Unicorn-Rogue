@@ -139,7 +139,7 @@ namespace UnicornRogue
             percent = 0; flat = 0;
             if (IsEmpty(slot)) return;
             Row? row = slot < BattleSlots ? (IsFront(slot) ? Row.Front : Row.Back) : (Row?)null;
-            TraitTable.StaticStat(slots[slot].traits, stat, row, out percent, out flat);
+            slots[slot].StatBonus(stat, row, out percent, out flat); // 특성 + 레벨업 성장
         }
 
         /// <summary>출진 칸에 살아 있는 유닛 수.</summary>

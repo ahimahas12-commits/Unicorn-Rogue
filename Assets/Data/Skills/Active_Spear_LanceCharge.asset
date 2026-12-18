@@ -14,12 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uAD00\uD1B5 \uB3CC\uACA9"
   description: "\uD55C \uAC00\uB85C\uC904\uC758 \uC804\uC5F4\uACFC \uD6C4\uC5F4 \uC801\uC744
-    \uD55C \uBC88\uC5D0 \uACF5\uACA9\uD55C\uB2E4. (\uB0B4 \uC904 \uBA3C\uC800, \uC801\uC774
-    \uC5C6\uC73C\uBA74 \uAC00\uAE4C\uC6B4 \uC904)\n\uACF5\uACA9 \uBC30\uC728 -(\uC18C)"
+    \uD55C \uBC88\uC5D0 \uACF5\uACA9\uD55C\uB2E4.\n\uACF5\uACA9 \uBC30\uC728 -(\uC18C)"
   usableRow: 0
   targetRule: 0
   physicalPower: 80
   accuracyMultiplier: 100
+  heavyBreak: 0
   hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
@@ -48,4 +48,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

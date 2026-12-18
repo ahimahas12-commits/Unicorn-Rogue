@@ -5,7 +5,7 @@ namespace UnicornRogue.MainMenu
 {
     /// <summary>
     /// 편성 화면의 스킬 카드 (이름 + 설명).
-    ///   액티브 = 라디오 버튼 (셋 중 하나): 왼쪽 동그라미 ● / ○, 고른 카드만 노란 테두리, 나머지는 어둡게.
+    ///   액티브 = 고르지 않는다 (배운 기술은 모두 쓰고, 자동 · 적은 그중 가장 좋은 것을 고른다). 배운 카드는 밝게.
     ///   패시브 = 스위치 (각각 켜고 끄기): 오른쪽 ON / OFF 표시, 켜진 카드는 노란 테두리, 꺼진 카드는 어둡게.
     /// 표시 오브젝트는 빌드 스크립트가 만들고, 여기서는 보이기/숨기기와 색만 바꾼다.
     /// </summary>
@@ -38,15 +38,16 @@ namespace UnicornRogue.MainMenu
         /// <param name="equipped">액티브 = 장착 중, 패시브 = 켜짐</param>
         public void Set(string skillName, string description, bool learned, int learnLevel, bool equipped)
         {
+            if (!isPassive) equipped = true; // 액티브: 배운 기술은 모두 쓴다
             bool has = !string.IsNullOrEmpty(skillName);
             bool usable = learned && has;
             bool dim = usable && !equipped;
             button.interactable = usable;
-            highlight.enabled = usable && equipped;
+            highlight.enabled = usable && equipped && isPassive;
             nameBg.color = !usable ? lockedNameColor : dim ? Dim(nameColor) : nameColor;
             descBg.color = !usable ? lockedDescColor : dim ? Dim(descColor) : descColor;
 
-            if (radio != null) radio.SetActive(usable && !isPassive);
+            if (radio != null) radio.SetActive(false);
             if (radioDot != null) radioDot.enabled = equipped;
             if (toggleBadge != null)
             {

@@ -18,13 +18,16 @@ MonoBehaviour:
   classTypes: 2
   weaponType: 1
   description: "\uC870\uC870\uAD70 \uAE30\uBCD1\uB300\uC758 \uC120\uBD09. HP\uC640
-    \uBC29\uC5B4\uB294 \uB0AE\uC9C0\uB9CC \uD589\uB3D9\uC774 \uB9E4\uC6B0 \uBE68\uB77C
-    \uBA3C\uC800 \uCE58\uACE0 \uB4E4\uC5B4\uAC00\uBA70, \uBCF4\uBCD1\uC5D0\uAC8C
-    \uD2B9\uD788 \uAC15\uD558\uB2E4. \uC0C1\uB300 \uC804\uC5F4\uC5D0 \uAE30\uBCD1\uC774\uB098
-    \uC798 \uB9C9\uC544\uB0B4\uB294 \uBCD1\uC0AC\uAC00 \uC788\uC73C\uBA74 \uACE0\uC804\uD55C\uB2E4."
+    \uBC29\uC5B4\uB294 \uB0AE\uC9C0\uB9CC \uD589\uB3D9\uC774 \uB9E4\uC6B0 \uBE68\uB77C,
+    \uBB34\uB108\uC838 \uAC00\uB294 \uBCF4\uBCD1\uC744 \uB05D\uAE4C\uC9C0 \uCAD3\uC544\uAC00
+    \uC4F0\uB7EC\uB728\uB9AC\uACE0 \uAE30\uC138\uB97C \uC62C\uB9B0\uB2E4. \uCC3D\uC5D0
+    \uC57D\uD558\uB2E4."
   playable: 0
   isLeader: 0
   leaderEffect: {fileID: 0}
+  breakSlots: 3
+  weaknesses: 01000000
+  preferredRow: 0
   idleFrames:
   - {fileID: -6967218827304948987, guid: 544824095965a4af6b92fa4cc17af63c, type: 3}
   - {fileID: -2582689681796817123, guid: 544824095965a4af6b92fa4cc17af63c, type: 3}
@@ -64,10 +67,10 @@ MonoBehaviour:
   passiveSkill: {fileID: 11400000, guid: 2fa7d0615ad00439eba7fb4757cfa117, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: 3eb18838c07374b55b0e944cb7946878, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 3b415ae4ca51648f6b274dba5c48b8d2, type: 2}
+  - {fileID: 11400000, guid: 8ecb6acdc70504cc39d02df540c81ce0, type: 2}
   learnablePassives:
   - {fileID: 11400000, guid: f9f2d47e0ad9849bf82bd47252a6832a, type: 2}
   - {fileID: 11400000, guid: 2fa7d0615ad00439eba7fb4757cfa117, type: 2}
-  - {fileID: 0}
-  builderVersion: 11
+  - {fileID: 11400000, guid: 7b4ef14b4b2744d0dad990d63210acd0, type: 2}
+  builderVersion: 18

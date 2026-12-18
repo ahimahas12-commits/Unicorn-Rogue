@@ -24,6 +24,9 @@ MonoBehaviour:
   playable: 1
   isLeader: 0
   leaderEffect: {fileID: 0}
+  breakSlots: 3
+  weaknesses: 03000000
+  preferredRow: 0
   idleFrames:
   - {fileID: -7978735674136817684, guid: 6da5cce6789e4471e94c68495bb868f5, type: 3}
   - {fileID: 8849163925938299382, guid: 6da5cce6789e4471e94c68495bb868f5, type: 3}
@@ -67,4 +70,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3f012b927f79740bc82f40fa8cc28c61, type: 2}
   - {fileID: 11400000, guid: 85ba78b7848af4aedae85b9937c4dc89, type: 2}
   - {fileID: 11400000, guid: 4e973928643c541108b888219adb10b4, type: 2}
-  builderVersion: 11
+  builderVersion: 18

@@ -33,4 +33,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 55bd20732156546b3b6f198fdc8004f6, type: 2}
   clearText: "\uC870\uC870\uAD70\uC744 \uBA78\uB9DD\uC2DC\uCF30\uB2E4!\n\uCC9C\uD558\uAC00
     \uC6B0\uB9AC \uC190\uC5D0 \uB4E4\uC5B4\uC654\uB2E4. (\uAC8C\uC784 \uD074\uB9AC\uC5B4)"
-  builderVersion: 2
+  builderVersion: 6

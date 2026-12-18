@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 597d5d40acd52420a8957a34846ad59c, type: 3}
+  m_Name: Leader_XiahouDun
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.LeaderEffectData
+  effectName: "\uB208\uC54C\uC744 \uC0BC\uD0A4\uB2E4"
+  description: "\uB9AC\uB354\uC758 HP\uAC00 \uCC98\uC74C \uC808\uBC18 \uC544\uB798\uB85C
+    \uB5A8\uC5B4\uC9C0\uBA74 \uBC84\uD300\uCE78\uC774 \uB2E4\uC2DC \uAC00\uB4DD \uCC28\uACE0
+    (\uBB34\uB108\uC838 \uC788\uC5C8\uB2E4\uBA74 \uBC14\uB85C \uC77C\uC5B4\uB0A8),
+    \uC804\uD22C \uB05D\uAE4C\uC9C0 \uACF5\uACA9 +20%. \uC804\uD22C \uC911 \uD55C
+    \uBC88."
+  type: 11
+  percent: 20
+  allyClass: 0
+  targetClass: 0
+  fromRound: 1
+  toRound: 3
+  maxUnits: 3
+  minUnits: 5
+  maxPercent: 50
+  builderVersion: 18

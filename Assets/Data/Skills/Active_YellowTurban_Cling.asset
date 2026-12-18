@@ -13,15 +13,16 @@ MonoBehaviour:
   m_Name: Active_YellowTurban_Cling
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uBB3C\uACE0 \uB298\uC5B4\uC9C0\uAE30"
-  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. (\uC804\uC5F4
-    \uC6B0\uC120) \uB9DE\uD78C \uC801\uC5D0\uAC8C \uAC78\uB9B0 \uB514\uBC84\uD504(\uAE30\uC808
-    \xB7 \uB3C4\uBC1C \xB7 \uD45C\uC2DD \xB7 \uBA85\uC911\u2193 \xB7 \uBC29\uC5B4\u2193
-    \xB7 \uC18D\uB3C4\u2193)\uB9C8\uB2E4 40% \uD655\uB960\uB85C \uC9C0\uC18D\uC774
-    \uD589\uB3D9 1\uBC88 \uB298\uC5B4\uB09C\uB2E4.\n\uACF5\uACA9 \uBC30\uC728 -(\uC18C)"
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uB9DE\uD78C
+    \uC801\uC5D0\uAC8C \uAC78\uB9B0 \uB514\uBC84\uD504(\uAE30\uC808 \xB7 \uB3C4\uBC1C
+    \xB7 \uD45C\uC2DD \xB7 \uBA85\uC911\u2193 \xB7 \uBC29\uC5B4\u2193 \xB7 \uC18D\uB3C4\u2193)\uB9C8\uB2E4
+    40% \uD655\uB960\uB85C \uC9C0\uC18D\uC774 \uD589\uB3D9 1\uBC88 \uB298\uC5B4\uB09C\uB2E4.\n\uACF5\uACA9
+    \uBC30\uC728 -(\uC18C)"
   usableRow: 0
   targetRule: 0
   physicalPower: 80
   accuracyMultiplier: 100
+  heavyBreak: 0
   hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
@@ -50,4 +51,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

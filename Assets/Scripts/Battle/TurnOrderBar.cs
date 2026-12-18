@@ -19,6 +19,11 @@ namespace UnicornRogue.Battle
         [Tooltip("유닛 그림 (칸 안에서 확대, 칸 밖은 잘림)")]
         public Image[] portraits;
         public CanvasGroup[] groups;
+        [Tooltip("카드 아래 작은 글자: 뒤로 밀리면 '지연', 기절이면 '기절' (GDD 18.3)")]
+        public Text[] tags;
+        public float delayTagSeconds = 1.6f;
+        public Color delayColor = new Color(1f, 0.8f, 0.3f);
+        public Color stunColor = new Color(0.75f, 0.75f, 0.75f);
 
         [Header("모양 · 움직임")]
         public float cellSpacing = 74f;
@@ -39,6 +44,7 @@ namespace UnicornRogue.Battle
         private bool spreading;      // 새 라운드 카드가 펼쳐지는 중 (끝나야 첫 유닛이 내려옴)
         private float[] targetAlpha;
         private bool[] leaving;
+        private float[] delayTimer;
 
         private void Awake() => Init();
 
@@ -50,6 +56,7 @@ namespace UnicornRogue.Battle
             target = new float[n];
             targetAlpha = new float[n];
             leaving = new bool[n];
+            delayTimer = new float[n];
             for (int i = 0; i < n; i++) Hide(i);
         }
 
@@ -106,6 +113,20 @@ namespace UnicornRogue.Battle
                 leaving[i] = true;
                 targetAlpha[i] = 0f;
             }
+            // 뒤로 밀림 (속도↓ · 지연): 남아 있는 유닛끼리의 앞뒤가 바뀌어 더 뒤로 간 카드에 '지연'
+            for (int i = 0; i < owner.Length; i++)
+            {
+                if (owner[i] == null || leaving[i]) continue;
+                int newRank = order.IndexOf(owner[i]);
+                if (newRank < 0) continue;
+                for (int j = 0; j < owner.Length; j++)
+                {
+                    if (j == i || owner[j] == null || leaving[j]) continue;
+                    int other = order.IndexOf(owner[j]);
+                    // 전에는 내가 앞이었는데 이제 뒤
+                    if (other >= 0 && target[i] < target[j] && newRank > other) { delayTimer[i] = delayTagSeconds; break; }
+                }
+            }
             int n = order.Count;
             for (int k = 0; k < n; k++)
             {
@@ -138,6 +159,7 @@ namespace UnicornRogue.Battle
         {
             owner[i] = u;
             leaving[i] = false;
+            delayTimer[i] = 0f;
             targetAlpha[i] = 1f;
             cells[i].gameObject.SetActive(true);
             if (groups != null && i < groups.Length && groups[i] != null) groups[i].alpha = 1f;
@@ -151,6 +173,21 @@ namespace UnicornRogue.Battle
                 s.x = u.team == Team.Enemy ? -Mathf.Abs(s.x) : Mathf.Abs(s.x); // 적은 왼쪽을 본다
                 portraits[i].rectTransform.localScale = s;
             }
+        }
+
+        /// <summary>기절 = 회색 카드 + '기절', 막 뒤로 밀림 = '지연' (GDD 18.3).</summary>
+        private void UpdateTag(int i, float dt)
+        {
+            var u = owner[i];
+            bool stunned = u != null && (u.stunned || u.broken);
+            if (portraits != null && i < portraits.Length && portraits[i] != null)
+                portraits[i].color = stunned ? new Color(0.45f, 0.45f, 0.45f, 1f) : Color.white;
+            if (delayTimer[i] > 0f) delayTimer[i] -= dt;
+            var tag = tags != null && i < tags.Length ? tags[i] : null;
+            if (tag == null) return;
+            string want = stunned ? (u.broken ? "무너짐" : "기절") : delayTimer[i] > 0f ? "지연" : "";
+            if (tag.text != want) tag.text = want;
+            tag.color = stunned ? stunColor : delayColor;
         }
 
         private void Hide(int i)
@@ -184,6 +221,7 @@ namespace UnicornRogue.Battle
                 rt.anchoredPosition = pos;
                 var g = groups != null && i < groups.Length ? groups[i] : null;
                 if (g != null) g.alpha = Mathf.MoveTowards(g.alpha, targetAlpha[i], fadeSpeed * dt);
+                UpdateTag(i, dt);
                 if (leaving[i] && (g == null || g.alpha <= 0.01f)) Hide(i);
             }
         }

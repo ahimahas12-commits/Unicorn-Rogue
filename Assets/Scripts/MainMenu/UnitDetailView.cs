@@ -44,6 +44,8 @@ namespace UnicornRogue.MainMenu
         [Header("상세 탭")]
         public Text classText;
         public Text weaponText;
+        [Tooltip("약점 무기 · 버팀칸")]
+        public Text weaknessText;
         public Text leaderText;
         public Text infoText;
 
@@ -93,7 +95,7 @@ namespace UnicornRogue.MainMenu
                 var sk = data.learnableActives != null && i < data.learnableActives.Length ? data.learnableActives[i] : null;
                 int lv = UnitData.ActiveLearnLevels[i];
                 activeSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, SquadMember.TestUnlockAllSkills || level >= lv, lv);
+                    sk != null ? RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null, SquadMember.TestUnlockAllSkills || level >= lv, lv);
             }
             for (int i = 0; i < passiveSlots.Length; i++)
             {
@@ -106,6 +108,7 @@ namespace UnicornRogue.MainMenu
             // 상세
             classText.text = UnitTextUtil.ToKorean(data.classTypes);
             weaponText.text = UnitTextUtil.ToKorean(data.weaponType);
+            if (weaknessText != null) weaknessText.text = UnitTextUtil.WeaknessLine(data);
             if (leaderText != null) leaderText.text = LeaderEffectText(data);
             infoText.text = string.IsNullOrEmpty(data.description) ? "-" : data.description;
         }

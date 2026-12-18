@@ -36,6 +36,15 @@ namespace UnicornRogue
         public bool isLeader;
         public LeaderEffectData leaderEffect;
 
+        [Header("무너짐 (GDD 14.2)")]
+        [Tooltip("버팀칸 수 (일반 3 · 리더 4 · 보스 5). 0이면 빌드 스크립트가 채운다")]
+        public int breakSlots;
+        [Tooltip("약점 무기 (이 무기로 맞으면 버팀칸 −1)")]
+        public WeaponType[] weaknesses;
+
+        [Tooltip("적 무작위 배치 때 서는 열 (Any = 기술의 열 제한을 따름, 기술이 어디서나면 전열부터)")]
+        public RowRestriction preferredRow = RowRestriction.Any;
+
         [Header("이미지")]
         public Sprite[] idleFrames;
         public Sprite[] attackFrames;
@@ -67,5 +76,7 @@ namespace UnicornRogue
         [HideInInspector] public int builderVersion;
 
         public bool HasClass(ClassType type) => (classTypes & type) != 0;
+
+        public bool IsWeakTo(WeaponType w) => weaknesses != null && System.Array.IndexOf(weaknesses, w) >= 0;
     }
 }

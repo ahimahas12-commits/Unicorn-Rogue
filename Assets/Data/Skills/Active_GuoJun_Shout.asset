@@ -21,6 +21,7 @@ MonoBehaviour:
   targetRule: 0
   physicalPower: 60
   accuracyMultiplier: 100
+  heavyBreak: 0
   hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
@@ -49,4 +50,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

@@ -18,6 +18,7 @@ using UnicornRogue.Campaign;
 ///   · 오른쪽: 고른 세력 정보 (이름 · 단계 · 점령도 칸 · 다음 웨이브 · 보상)
 ///            + 등장 유닛 그림 · 시설 [회복소] [모병소] [상점] + [출진] [편성]  (메인으로는 클리어 창에만)
 ///   · 회복소 창 (부활 2칸 · 치료 2칸 · 넣을 유닛 목록 · 상처 치료), 편성 패널 (메인 화면과 같은 것), 클리어 창 (처음엔 꺼짐)
+///   · 정세 보고 창 (웨이브를 끝내고 돌아왔을 때 한 번: 줄 최대 5개 + [가기] · [확인])
 /// 먼저 2번(웨이브 · 천하 지도 데이터)을 실행해야 한다. 지역 위치 · 세력 수를 바꾸면 이 메뉴를 다시 실행.
 /// 빌드 씬 목록에도 넣는다.
 /// </summary>
@@ -81,6 +82,7 @@ public static class URCampaignMapSceneBuilder
         BuildButtons(root, c);
         c.recoveryPanel = BuildRecoveryPanel(root);
         c.formationView = URMainMenuSceneBuilder.BuildFormationPanel(root); // 지도 위에 덮이도록
+        c.newsPanel = BuildNewsPanel(root); // 웨이브를 끝내고 돌아왔을 때 한 번
         BuildClearPanel(root, c); // 맨 위
         // 키보드: 지도 전체가 한 범위 (처음 커서 = 출진), 회복소 · 편성 · 클리어 창이 열리면 그 창으로
         URBuildUtil.AddKeyboardScope(root.gameObject, c.attackButton, null);
@@ -143,8 +145,10 @@ public static class URCampaignMapSceneBuilder
         // 12-15: 테스트 편의용 [메인으로] (메인 화면에서 부대를 고치고 다시 시작)
         var mainBtn = MakeButton(root, "MainMenuButton", "메인으로", 230, 12, 170, 56, new Color(0.35f, 0.36f, 0.45f), 26, out _);
         UnityEventTools.AddPersistentListener(mainBtn.onClick, new UnityAction(c.OnClickMainMenu));
-        c.woundText = Label(root, "WoundText", "", 30, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f), 660, 0, 600, 80);
-        c.goldText = Label(root, "GoldText", "군자금 0", 34, TextAnchor.MiddleRight, Gold, 1260, 0, 340, 80);
+        c.woundText = Label(root, "WoundText", "", 30, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f), 420, 0, 400, 80);
+        // 가진 병법서 (보병 · 궁병 · 기병) · 공적
+        c.inventoryText = Label(root, "InventoryText", "", 26, TextAnchor.MiddleCenter, new Color(0.75f, 0.85f, 1f), 830, 0, 460, 80);
+        c.goldText = Label(root, "GoldText", "군자금 0", 34, TextAnchor.MiddleRight, Gold, 1290, 0, 310, 80);
         c.turnText = Label(root, "TurnText", "1 턴", 36, TextAnchor.MiddleRight, Color.white, 1620, 0, 268, 80);
     }
 
@@ -184,6 +188,7 @@ public static class URCampaignMapSceneBuilder
         c.regionImages = new Image[n];
         c.regionSelectFrames = new Image[n];
         c.regionStatusTexts = new Text[n];
+        c.regionThreatTexts = new Text[n];
         for (int i = 0; i < n; i++)
         {
             var fa = data.factions[i];
@@ -204,6 +209,10 @@ public static class URCampaignMapSceneBuilder
             Label(rt, "Name", fa.regionName, 34, TextAnchor.MiddleCenter, Color.white, 0, 8, RegionW, 44);
             Label(rt, "Faction", fa.factionName, 24, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.85f), 0, 50, RegionW, 32);
             c.regionStatusTexts[i] = Label(rt, "Status", "", 22, TextAnchor.MiddleCenter, Gold, 0, 88, RegionW, 32);
+            // 지역 아래 위협도 (치지 않으면 턴마다 +1)
+            var threat = Label(map, "Region_" + i + "_Threat", "", 22, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f), x, y + RegionH + 12, RegionW, 30);
+            threat.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+            c.regionThreatTexts[i] = threat;
         }
     }
 
@@ -262,9 +271,9 @@ public static class URCampaignMapSceneBuilder
         c.nextWaveText.horizontalOverflow = HorizontalWrapMode.Wrap;
         c.nextWaveText.lineSpacing = 1.15f;
 
-        // 등장 유닛: 그림 + 이름, 한 줄 6칸 × 2줄
-        Label(content, "EnemyUnitsLabel", "등장 유닛", 24, TextAnchor.MiddleLeft, SubText, 24, 290, 448, 34);
-        const int cols = 6, cells = 12;
+        // 등장 유닛: 그림 + 이름, 한 줄 7칸 × 2줄
+        Label(content, "EnemyUnitsLabel", "등장 유닛", 24, TextAnchor.MiddleLeft, SubText, 24, 286, 448, 32);
+        const int cols = 7, cells = 14;
         const float gap = 8f;
         float cell = (448f - (cols - 1) * gap) / cols;
         c.enemyCells = new GameObject[cells];
@@ -273,17 +282,40 @@ public static class URCampaignMapSceneBuilder
         for (int i = 0; i < cells; i++)
         {
             float x = 24 + (i % cols) * (cell + gap);
-            float y = 328 + (i / cols) * (cell + 30);
+            float y = 320 + (i / cols) * (cell + 26);
             var rt = Box(content, "EnemyUnit_" + i, x, y, cell, cell, InnerColor, true);
             rt.GetComponent<Image>().raycastTarget = false;
             c.enemyAnims[i] = Portrait(rt, 0, 0, cell);
-            c.enemyNames[i] = Label(rt, "Name", "", 17, TextAnchor.UpperCenter, Color.white, -4, cell + 2, cell + 8, 24);
+            c.enemyNames[i] = Label(rt, "Name", "", 15, TextAnchor.UpperCenter, Color.white, -4, cell + 2, cell + 8, 22);
             rt.gameObject.SetActive(false);
             c.enemyCells[i] = rt.gameObject;
         }
 
-        Box(content, "Divider2", 24, 540, 448, 2, new Color(1f, 1f, 1f, 0.15f), false).GetComponent<Image>().raycastTarget = false;
-        c.rewardText = Label(content, "Reward", "", 22, TextAnchor.MiddleLeft, SubText, 24, 544, 448, 34);
+        // 보상: 네모 아이콘 칸 (임시 색 칸 + 글자, 아이콘 그림은 나중에)
+        Box(content, "Divider2", 24, 484, 448, 2, new Color(1f, 1f, 1f, 0.15f), false).GetComponent<Image>().raycastTarget = false;
+        c.rewardText = Label(content, "RewardLabel", "", 20, TextAnchor.MiddleLeft, SubText, 24, 488, 448, 24);
+        const int icons = 6;
+        const float iconS = 64f, iconGap = 12f;
+        c.rewardIcons = new GameObject[icons];
+        c.rewardIconBgs = new Image[icons];
+        c.rewardIconNames = new Text[icons];
+        c.rewardIconCounts = new Text[icons];
+        for (int i = 0; i < icons; i++)
+        {
+            var rt = Box(content, "RewardIcon_" + i, 24 + i * (iconS + iconGap), 512, iconS, iconS, InnerColor, true);
+            var img = rt.GetComponent<Image>();
+            img.raycastTarget = false;
+            var o = rt.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0f, 0f, 0f, 0.6f);
+            o.effectDistance = new Vector2(2f, -2f);
+            c.rewardIconBgs[i] = img;
+            c.rewardIconNames[i] = Label(rt, "Name", "", 16, TextAnchor.MiddleCenter, Color.white, -4, 4, iconS + 8, 24);
+            c.rewardIconNames[i].gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+            c.rewardIconCounts[i] = Label(rt, "Count", "", 22, TextAnchor.MiddleCenter, Color.white, 0, 30, iconS, 30);
+            c.rewardIconCounts[i].gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.9f);
+            rt.gameObject.SetActive(false);
+            c.rewardIcons[i] = rt.gameObject;
+        }
     }
 
     private static void BuildButtons(RectTransform root, CampaignMapController c)
@@ -428,6 +460,94 @@ public static class URCampaignMapSceneBuilder
         var anim = rt.gameObject.AddComponent<UIFrameAnimator>();
         anim.target = image;
         return anim;
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 정세 보고 창 (지도 가운데, 뒤는 어둡게)
+    //   제목 "정세 보고 — N턴" + 줄 5개 (왼쪽 색 띠 · 글 · 오른쪽 [가기]) + 아래 [확인]
+    // ─────────────────────────────────────────────────────────────
+
+    private static NewsPanel BuildNewsPanel(RectTransform root)
+    {
+        var dim = Box(root, "NewsPanel", 0, 0, 1920, 1080, new Color(0f, 0f, 0f, 0.6f), false); // 뒤 클릭 막기
+        var v = dim.gameObject.AddComponent<NewsPanel>();
+        const float w = 1240f, rowH = 72f, rowGap = 10f, facH = 40f, facGap = 4f;
+        const int facN = 4;
+        int n = CampaignProgress.MaxNews;
+        float facY = 130f;
+        float newsY = facY + facN * (facH + facGap) + 24f;
+        float h = newsY + n * (rowH + rowGap) + 130f;
+        var box = Box(dim, "Window", (1920 - w) / 2f, (1080 - h) / 2f, w, h, PanelColor, true);
+
+        // 제목: [N] 턴 정세 보고 — 숫자는 슬롯머신처럼 도는 창 안에 (위아래로 넘친 숫자는 가려짐)
+        const float vpW = 150f, vpH = 88f;
+        var vp = Box(box, "TurnViewport", 40, 22, vpW, vpH, new Color(0f, 0f, 0f, 0.35f), true);
+        vp.GetComponent<Image>().raycastTarget = false;
+        vp.gameObject.AddComponent<RectMask2D>();
+        v.turnViewport = vp;
+        Text TurnNumber(string name)
+        {
+            var t = Label(vp, name, "", 68, TextAnchor.MiddleCenter, Color.white, 0, 0, vpW, vpH);
+            var rt = t.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            t.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+            return t;
+        }
+        v.turnTextA = TurnNumber("TurnA");
+        v.turnTextB = TurnNumber("TurnB");
+        v.turnTextB.rectTransform.anchoredPosition = new Vector2(0f, -vpH);
+        Label(box, "Title", "턴 정세 보고", 44, TextAnchor.MiddleLeft, Gold, 40 + vpW + 18, 22, 600, vpH);
+
+        // 세력 줄 (단계 · 점령도 · 위협도)
+        v.factionRows = new GameObject[facN];
+        v.factionTexts = new Text[facN];
+        for (int i = 0; i < facN; i++)
+        {
+            var row = Box(box, "Faction_" + i, 40, facY + i * (facH + facGap), w - 80, facH, new Color(1f, 1f, 1f, 0.05f), true);
+            row.GetComponent<Image>().raycastTarget = false;
+            v.factionTexts[i] = Label(row, "Text", "", 26, TextAnchor.MiddleLeft, Color.white, 20, 0, w - 120, facH);
+            v.factionTexts[i].supportRichText = true;
+            v.factionRows[i] = row.gameObject;
+        }
+        Label(box, "NewsLabel", "챙길 일", 22, TextAnchor.LowerLeft, new Color(0.7f, 0.72f, 0.78f), 44, newsY - 30, 300, 26);
+
+        // 챙길 일 줄 (위험 · 기회 · 알림)
+        v.rows = new GameObject[n];
+        v.markers = new Image[n];
+        v.rowTexts = new Text[n];
+        v.goButtons = new Button[n];
+        for (int i = 0; i < n; i++)
+        {
+            var row = Box(box, "Row_" + i, 40, newsY + i * (rowH + rowGap), w - 80, rowH, InnerColor, true);
+            row.GetComponent<Image>().raycastTarget = false;
+            v.markers[i] = Box(row, "Marker", 0, 0, 14, rowH, Color.white, false).GetComponent<Image>();
+            v.markers[i].raycastTarget = false;
+            v.rowTexts[i] = Label(row, "Text", "", 25, TextAnchor.MiddleLeft, Color.white, 36, 0, w - 80 - 36 - 190, rowH);
+            v.rowTexts[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+            v.goButtons[i] = MakeButton(row, "GoButton", "가기", w - 80 - 170, 10, 150, rowH - 20, new Color(0.32f, 0.55f, 0.45f), 28, out _);
+            UnityEventTools.AddIntPersistentListener(v.goButtons[i].onClick, new UnityAction<int>(v.OnClickGo), i);
+            CenterPivot(row);
+            v.rows[i] = row.gameObject;
+        }
+        v.emptyText = Label(box, "Empty", "특별히 챙길 일은 없다.", 26, TextAnchor.MiddleLeft, new Color(0.6f, 0.62f, 0.68f), 60, newsY, w - 120, rowH);
+
+        var ok = MakeButton(box, "CloseButton", "확인", (w - 300) / 2f, h - 112, 300, 88, new Color(0.85f, 0.45f, 0.2f), 36, out _);
+        UnityEventTools.AddPersistentListener(ok.onClick, new UnityAction(v.OnClickClose));
+        v.closeButton = ok;
+        // 키보드 범위: 처음 커서 = 확인, Esc = 닫기 (연출 중이면 건너뛰기)
+        URBuildUtil.AddKeyboardScope(dim.gameObject, ok, new UnityAction(v.OnClickClose));
+        dim.gameObject.SetActive(false);
+        return v;
+    }
+
+    /// <summary>톡 튀는 연출용: 왼쪽 위 기준으로 놓은 칸의 기준점을 가운데로 옮긴다 (자리는 그대로).</summary>
+    private static void CenterPivot(RectTransform rt)
+    {
+        var size = rt.sizeDelta;
+        rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.anchoredPosition += new Vector2(size.x / 2f, -size.y / 2f);
     }
 
     // ─────────────────────────────────────────────────────────────

@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_XiahouDun_ArrowCounter
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uD654\uC0B4 \uBC18\uACA9"
+  description: "\uD65C \uACF5\uACA9\uC744 \uBC1B\uC73C\uBA74 (\uB9DE\uB4E0 \uBE57\uB098\uAC00\uB4E0)
+    \uC3DC \uC801\uC5D0\uAC8C \uBC18\uACA9\uD55C\uB2E4. \uBB34\uB108\uC84C\uAC70\uB098
+    \uAE30\uC808\uD588\uC744 \uB54C\uB294 \uBABB \uD55C\uB2E4.\n\uACF5\uACA9 \uBC30\uC728
+    -(\uC18C)\n\uB2E8\uC810: \uC790\uC2E0 \uD68C\uD53C -10%"
+  usableRow: 0
+  trigger: 10
+  chance: 100
+  effect: 1
+  guardReduction: 50
+  counterPower: 80
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 0
+  weaponType: 2
+  allyClass: 2
+  maxValue: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: 0
+  selfEvasionPercent: -10
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 18

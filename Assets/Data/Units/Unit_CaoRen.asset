@@ -18,12 +18,17 @@ MonoBehaviour:
   classTypes: 1
   weaponType: 0
   description: "\uC870\uC870\uC758 \uC0AC\uCD0C \uB3D9\uC0DD. \uAC80\uACFC \uBC29\uD328\uB85C
-    \uBD80\uB300\uB97C \uC9C0\uD0A4\uB294 \uC218\uBE44\uD615 \uC7A5\uC218. \uACF5\uACA9\uC740
-    \uC870\uAE08 \uB0AE\uC9C0\uB9CC HP\uC640 \uBC29\uC5B4\uAC00 \uB192\uACE0, \uAC19\uC740
-    \uC5F4\uC758 \uC544\uAD70 \uB300\uC2E0 \uACF5\uACA9\uC744 \uBC1B\uC544\uB0B8\uB2E4."
+    \uC131\uC744 \uC9C0\uD0A4\uB294 \uC218\uBE44\uD615 \uC7A5\uC218. \uBC29\uD328\uB85C
+    \uB9C9\uC544 \uB0B4\uB294 \uB3D9\uC548 \uB4A4\uC758 \uAD81\uC218\uB4E4\uC774
+    \uC801\uC744 \uC3D8\uC544 \uC4F0\uB7EC\uB728\uB9B0\uB2E4. \uAD81\uC218\uAC00
+    \uC0B4\uC544 \uC788\uB294 \uD55C \uC880\uCC98\uB7FC \uBB34\uB108\uC9C0\uC9C0
+    \uC54A\uB294\uB2E4."
   playable: 0
   isLeader: 1
   leaderEffect: {fileID: 11400000, guid: 8c242b18b23454db2a1e4b6a778c6991, type: 2}
+  breakSlots: 8
+  weaknesses: 01000000
+  preferredRow: 0
   idleFrames:
   - {fileID: -2875184811977189179, guid: 6e414b5eafdc74a27b1941386f8e3e54, type: 3}
   - {fileID: 430275941079362952, guid: 6e414b5eafdc74a27b1941386f8e3e54, type: 3}
@@ -59,13 +64,13 @@ MonoBehaviour:
     critRate: 6
     speed: 9
   activeSkill: {fileID: 11400000, guid: 1e0bbba4d3afc4935bb5c3d19780161e, type: 2}
-  passiveSkill: {fileID: 11400000, guid: 03f8a096f485147a58784261b87db22c, type: 2}
+  passiveSkill: {fileID: 11400000, guid: eb4cbd6e7f23042bd915e95f721a291c, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: 1e0bbba4d3afc4935bb5c3d19780161e, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: 0d365cbb0e76a42e0912f25bdef81f0e, type: 2}
+  - {fileID: 11400000, guid: bf7cc179e2b6140a8aa7b1db20ae0511, type: 2}
   learnablePassives:
+  - {fileID: 11400000, guid: eb4cbd6e7f23042bd915e95f721a291c, type: 2}
   - {fileID: 11400000, guid: 03f8a096f485147a58784261b87db22c, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
-  builderVersion: 11
+  - {fileID: 11400000, guid: ecc5a9e2a9b9d40859ba91d3a8c6c49e, type: 2}
+  builderVersion: 18

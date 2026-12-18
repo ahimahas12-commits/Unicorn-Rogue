@@ -274,12 +274,14 @@ public static class URMainMenuSceneBuilder
         v.classText = Label(detailPanel, "ClassValue", "-", 26, TextAnchor.UpperLeft, Color.white, 180, 0, 380, 40);
         Label(detailPanel, "WeaponLabel", "무기 타입", 26, TextAnchor.UpperLeft, labelColor, 0, 56, 170, 40);
         v.weaponText = Label(detailPanel, "WeaponValue", "-", 26, TextAnchor.UpperLeft, Color.white, 180, 56, 380, 40);
-        Label(detailPanel, "LeaderLabel", "리더 효과", 26, TextAnchor.UpperLeft, labelColor, 0, 112, 170, 40);
-        v.leaderText = Label(detailPanel, "LeaderValue", "-", 22, TextAnchor.UpperLeft, new Color(1f, 0.85f, 0.45f), 180, 112, 380, 140);
+        Label(detailPanel, "WeaknessLabel", "약점", 26, TextAnchor.UpperLeft, labelColor, 0, 112, 170, 40);
+        v.weaknessText = Label(detailPanel, "WeaknessValue", "-", 26, TextAnchor.UpperLeft, Color.white, 180, 112, 380, 40);
+        Label(detailPanel, "LeaderLabel", "리더 효과", 26, TextAnchor.UpperLeft, labelColor, 0, 168, 170, 40);
+        v.leaderText = Label(detailPanel, "LeaderValue", "-", 22, TextAnchor.UpperLeft, new Color(1f, 0.85f, 0.45f), 180, 168, 380, 104);
         v.leaderText.horizontalOverflow = HorizontalWrapMode.Wrap;
         v.leaderText.lineSpacing = 1.15f;
-        Label(detailPanel, "InfoLabel", "유닛 정보", 26, TextAnchor.UpperLeft, labelColor, 0, 266, 170, 40);
-        v.infoText = Label(detailPanel, "InfoValue", "-", 22, TextAnchor.UpperLeft, Color.white, 180, 266, 380, 150);
+        Label(detailPanel, "InfoLabel", "유닛 정보", 26, TextAnchor.UpperLeft, labelColor, 0, 280, 170, 40);
+        v.infoText = Label(detailPanel, "InfoValue", "-", 22, TextAnchor.UpperLeft, Color.white, 180, 280, 380, 140);
         v.infoText.horizontalOverflow = HorizontalWrapMode.Wrap;
         v.infoText.lineSpacing = 1.2f;
 
@@ -378,6 +380,14 @@ public static class URMainMenuSceneBuilder
         UnityEventTools.AddPersistentListener(traitBtn.onClick, new UnityAction(c.OnClickTraitTest));
         c.traitTestText = Label(traitTest, "Label", "테스트: 특성 전부 열림  ON", 22, TextAnchor.MiddleCenter, Color.white, 0, 0, 320, 52);
         c.traitTestButton = traitBtn;
+
+        // 테스트 스위치 (특성 스위치 바로 위): 보스전을 각성 편성으로
+        var bossTest = Box(panel, "BossTestButton", 596, 844, 320, 52, new Color(0.32f, 0.33f, 0.4f), true);
+        var bossBtn = bossTest.gameObject.AddComponent<Button>();
+        bossBtn.targetGraphic = bossTest.GetComponent<Image>();
+        UnityEventTools.AddPersistentListener(bossBtn.onClick, new UnityAction(c.OnClickBossTest));
+        c.bossTestText = Label(bossTest, "Label", "테스트: 보스 각성  OFF", 22, TextAnchor.MiddleCenter, Color.white, 0, 0, 320, 52);
+        c.bossTestButton = bossBtn;
     }
 
     private static UnitListCell ListCell(RectTransform parent, MainMenuController c, int index, float x, float y)
@@ -767,10 +777,12 @@ public static class URMainMenuSceneBuilder
         v.expText = Label(expBack, "Text", "0 / 100", 24, TextAnchor.MiddleCenter, Color.white, 0, 0, 260, 36);
         v.expText.gameObject.AddComponent<Outline>().effectColor = Color.black;
 
-        Label(content, "ClassLabel", "클래스 타입", 26, TextAnchor.MiddleLeft, labelColor, 24, 196, 160, 40);
-        v.classText = Label(content, "ClassValue", "-", 26, TextAnchor.MiddleLeft, Color.white, 190, 196, 270, 40);
-        Label(content, "WeaponLabel", "무기 타입", 26, TextAnchor.MiddleLeft, labelColor, 24, 250, 160, 40);
-        v.weaponText = Label(content, "WeaponValue", "-", 26, TextAnchor.MiddleLeft, Color.white, 190, 250, 270, 40);
+        Label(content, "ClassLabel", "클래스 타입", 26, TextAnchor.MiddleLeft, labelColor, 24, 164, 160, 40);
+        v.classText = Label(content, "ClassValue", "-", 26, TextAnchor.MiddleLeft, Color.white, 190, 164, 270, 40);
+        Label(content, "WeaponLabel", "무기 타입", 26, TextAnchor.MiddleLeft, labelColor, 24, 208, 160, 40);
+        v.weaponText = Label(content, "WeaponValue", "-", 26, TextAnchor.MiddleLeft, Color.white, 190, 208, 270, 40);
+        Label(content, "WeaknessLabel", "약점", 26, TextAnchor.MiddleLeft, labelColor, 24, 252, 160, 40);
+        v.weaknessText = Label(content, "WeaknessValue", "-", 26, TextAnchor.MiddleLeft, Color.white, 190, 252, 270, 40);
         v.leaderText = Label(content, "LeaderValue", "", 20, TextAnchor.UpperLeft, new Color(1f, 0.85f, 0.45f), 24, 300, 436, 70);
         v.leaderText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
@@ -804,7 +816,7 @@ public static class URMainMenuSceneBuilder
 
         // 제목: 액티브는 하나만 고르고, 패시브는 각각 켜고 끈다
         var titleColor = new Color(1f, 0.85f, 0.45f);
-        Label(content, "ActiveTitle", "액티브 · 1개 선택", 24, TextAnchor.MiddleLeft, titleColor, 28, 8, 428, 32);
+        Label(content, "ActiveTitle", "액티브 · 배운 기술 모두 사용", 24, TextAnchor.MiddleLeft, titleColor, 28, 8, 428, 32);
         Label(content, "PassiveTitle", "패시브 · 켜고 끄기 (여러 개 가능)", 24, TextAnchor.MiddleLeft, titleColor, 480, 8, 428, 32);
 
         v.activeCards = new FormationSkillCard[3];
@@ -843,20 +855,8 @@ public static class URMainMenuSceneBuilder
         card.nameText = Label(nb, "Name", "", 26, TextAnchor.MiddleCenter, Color.white, 0, 0, w, nameH);
         card.isPassive = passive;
 
-        if (!passive)
-        {
-            // 라디오 버튼: 흰 테 + 안쪽 + 고르면 흰 점
-            var ring = Box(nb, "Radio", 12, 10, 24, 24, Color.white, true);
-            ring.GetComponent<Image>().raycastTarget = false;
-            var inner = Box(ring, "Inner", 3, 3, 18, 18, new Color(0.15f, 0.15f, 0.2f), true);
-            inner.GetComponent<Image>().raycastTarget = false;
-            var dot = Box(ring, "Dot", 6, 6, 12, 12, Color.white, true);
-            var dotImg = dot.GetComponent<Image>();
-            dotImg.raycastTarget = false;
-            card.radio = ring.gameObject;
-            card.radioDot = dotImg;
-        }
-        else
+        // 액티브는 고르지 않는다 (배운 기술 모두 사용) → 라디오 버튼 없음
+        if (passive)
         {
             // ON / OFF 표시 (색은 FormationSkillCard가 바꾼다)
             var badge = Box(nb, "Toggle", w - 84, 8, 72, 28, new Color(0.3f, 0.75f, 0.35f), true);
@@ -873,6 +873,10 @@ public static class URMainMenuSceneBuilder
         card.descText = Label(db, "Desc", "", 20, TextAnchor.UpperLeft, Color.white, 14, 10, w - 28, descH - 16);
         card.descText.horizontalOverflow = HorizontalWrapMode.Wrap;
         card.descText.lineSpacing = 1.15f;
+        // 설명이 길면 (자동 대상 줄 포함) 글자를 조금 줄여 칸 안에 맞춘다
+        card.descText.resizeTextForBestFit = true;
+        card.descText.resizeTextMinSize = 14;
+        card.descText.resizeTextMaxSize = 20;
         return card;
     }
 

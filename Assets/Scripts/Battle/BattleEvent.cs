@@ -12,6 +12,8 @@ namespace UnicornRogue.Battle
         Death,      // 쓰러짐
         BattleEnd,  // 전투 종료
         Info,       // 기록만 (연출 없음)
+        Morale,     // 사기 막대가 움직임 (morale = 움직인 뒤 값)
+        Stagger,    // 버팀칸이 바뀜 (actor = 그 유닛, breakAfter · broken)
     }
 
     /// <summary>전투에서 일어난 일 하나. 화면은 이 목록을 순서대로 보여준다.</summary>
@@ -27,6 +29,16 @@ namespace UnicornRogue.Battle
         public bool critical;
         public bool guarded;
         public bool isCounter;
+        /// <summary>Morale: 움직인 뒤 사기 막대 값 (-5 ~ +5, + = 아군 우세)</summary>
+        public int morale;
+        /// <summary>Morale: 사기 붕괴가 일어난 순간</summary>
+        public bool collapse;
+        /// <summary>Stagger: 바뀐 뒤 남은 버팀칸</summary>
+        public int breakAfter = -1;
+        /// <summary>Stagger: 바뀐 뒤 무너진 상태인가</summary>
+        public bool broken;
+        /// <summary>Hit: 약점 무기로 맞혔나</summary>
+        public bool weakness;
         /// <summary>유닛 머리 위에 띄울 짧은 글 (패시브 이름 등)</summary>
         public string label;
         /// <summary>전투 기록 한 줄</summary>

@@ -13,13 +13,15 @@ MonoBehaviour:
   m_Name: Active_BanditChief_Chop
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uB3C4\uB07C \uB0B4\uB824\uCC0D\uAE30"
-  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. (\uC804\uC5F4
-    \uC6B0\uC120) \uC774 \uACF5\uACA9\uC73C\uB85C \uC801\uC744 \uC4F0\uB7EC\uB728\uB9AC\uBA74
-    \uBC14\uB85C \uD55C \uBC88 \uB354 \uD589\uB3D9\uD55C\uB2E4."
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uC774 \uACF5\uACA9\uC73C\uB85C
+    \uC801\uC744 \uC4F0\uB7EC\uB728\uB9AC\uBA74 \uBC14\uB85C \uD55C \uBC88 \uB354
+    \uD589\uB3D9\uD55C\uB2E4.\n\uAC15\uD0C0: \uC57D\uC810\uC73C\uB85C \uB9DE\uD788\uBA74
+    \uBC84\uD300\uCE78 \u22122."
   usableRow: 0
   targetRule: 0
   physicalPower: 100
   accuracyMultiplier: 100
+  heavyBreak: 1
   hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
@@ -48,4 +50,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 1
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

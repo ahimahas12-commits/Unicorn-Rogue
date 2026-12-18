@@ -26,6 +26,8 @@ namespace UnicornRogue.MainMenu
         public Text expText;
         public Text classText;
         public Text weaponText;
+        [Tooltip("약점 무기 · 버팀칸")]
+        public Text weaknessText;
         public Text leaderText;
         public Text[] statValues = new Text[8];
 
@@ -307,10 +309,7 @@ namespace UnicornRogue.MainMenu
 
         public void OnClickActiveSkill(int index)
         {
-            var m = SelectedMember;
-            if (viewingEnemy || m == null || !m.IsActiveLearned(index) || m.GetActive(index) == null) return;
-            m.equippedActive = index;
-            RefreshInfo();
+            // 액티브는 고르지 않는다 (배운 기술 모두 사용, 자동 · 적은 그중 가장 좋은 것) — 누르면 아무 일도 없음
         }
 
         public void OnClickPassiveSkill(int index)
@@ -368,9 +367,10 @@ namespace UnicornRogue.MainMenu
             nameText.text = (d.isLeader ? "★" : "") + d.unitName;
             levelText.text = $"Lv.{m.level}";
             expFill.fillAmount = m.ExpRatio;
-            expText.text = $"{m.exp} / {SquadMember.ExpToNext}";
+            expText.text = m.level >= SquadMember.MaxLevel ? "MAX" : $"{m.exp} / {m.ExpNeed}";
             classText.text = UnitTextUtil.ToKorean(d.classTypes);
             weaponText.text = UnitTextUtil.ToKorean(d.weaponType);
+            if (weaknessText != null) weaknessText.text = UnitTextUtil.WeaknessLine(d);
             if (leaderText != null) leaderText.text = UnitDetailView.LeaderEffectText(d);
             // 특성: 이름 칸 + 마우스를 올리면 설명
             for (int i = 0; i < traitChips.Length; i++)
@@ -418,8 +418,8 @@ namespace UnicornRogue.MainMenu
             {
                 var sk = m.GetActive(i);
                 activeCards[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + sk.description : null,
-                    m.IsActiveLearned(i), UnitData.ActiveLearnLevels[i], m.equippedActive == i);
+                    sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null,
+                    m.IsActiveLearned(i), UnitData.ActiveLearnLevels[i], true);
             }
             for (int i = 0; i < passiveCards.Length; i++)
             {

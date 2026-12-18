@@ -13,13 +13,14 @@ MonoBehaviour:
   m_Name: Active_GuoJun_Riposte
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uAC00\uB9F9\uAD00 \uC5ED\uC2B5"
-  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. (\uC804\uC5F4
-    \uC6B0\uC120) \uC774\uBC88 \uC804\uD22C\uC5D0\uC11C \uC544\uAD70\uC774 \uAC00\uB4DC\uD55C
-    \uD69F\uC218 1\uBC88\uB9C8\uB2E4 \uC704\uB825 +10% (\uCD5C\uB300 +100%)."
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uC774\uBC88
+    \uC804\uD22C\uC5D0\uC11C \uC544\uAD70\uC774 \uAC00\uB4DC\uD55C \uD69F\uC218 1\uBC88\uB9C8\uB2E4
+    \uC704\uB825 +10% (\uCD5C\uB300 +100%)."
   usableRow: 0
   targetRule: 0
   physicalPower: 100
   accuracyMultiplier: 100
+  heavyBreak: 0
   hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
@@ -48,4 +49,9 @@ MonoBehaviour:
   speedDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
-  builderVersion: 11
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18

@@ -16,8 +16,23 @@ namespace UnicornRogue
     /// </summary>
     public class SquadMember
     {
-        /// <summary>다음 레벨까지 필요한 경험치 (임시 고정값).</summary>
-        public const int ExpToNext = 100;
+        /// <summary>Lv1 → 2에 필요한 경험치 (메인 화면 미리보기용). 레벨마다 ExpStep씩 늘어난다 (ExpNeeded).</summary>
+        public const int ExpToNext = 80;
+        public const int ExpStep = 20;
+        public const int MaxLevel = 30;
+
+        /// <summary>이 레벨에서 다음 레벨까지 필요한 경험치 (임시: 80 + 20 × (Lv − 1)).</summary>
+        public static int ExpNeeded(int level) => ExpToNext + ExpStep * Mathf.Max(0, level - 1);
+
+        /// <summary>지금 레벨에서 다음 레벨까지 필요한 경험치.</summary>
+        public int ExpNeed => ExpNeeded(level);
+
+        /// <summary>웨이브 동안 모은 경험치 (웨이브 결과 화면에서 한꺼번에 반영 → 레벨업).</summary>
+        public int pendingExp;
+
+        /// <summary>레벨업으로 오른 능력치 (HP · 공격 · 방어 · 명중 · 회피 · 치명 · 속도 순서): % 와 더하기.</summary>
+        public readonly int[] growthPercent = new int[7];
+        public readonly int[] growthFlat = new int[7];
 
         public UnitData data;
         public int level;
@@ -48,13 +63,13 @@ namespace UnicornRogue
         public SquadMember(UnitData data, int level, int exp)
         {
             this.data = data;
-            this.level = Mathf.Clamp(level, 1, 25);
-            this.exp = Mathf.Clamp(exp, 0, ExpToNext);
+            this.level = Mathf.Clamp(level, 1, MaxLevel);
+            this.exp = Mathf.Clamp(exp, 0, ExpNeeded(this.level));
             equippedActive = IsActiveLearned(0) ? 0 : -1;
             passiveOn[0] = IsPassiveLearned(0);
         }
 
-        public float ExpRatio => (float)exp / ExpToNext;
+        public float ExpRatio => level >= MaxLevel ? 1f : (float)exp / ExpNeed;
         public bool IsLeader => data != null && data.isLeader;
         public bool IsDead => hpRatio <= 0f;
         public bool IsRecovering => recovery != RecoveryKind.None;
@@ -69,6 +84,7 @@ namespace UnicornRogue
             get
             {
                 TraitTable.StaticStat(traits, TraitTable.HP, null, out int pct, out _);
+                pct += growthPercent[TraitTable.HP]; // 레벨업 성장
                 return Mathf.Max(0.1f, 1f + pct / 100f);
             }
         }
@@ -107,6 +123,101 @@ namespace UnicornRogue
         }
 
         public bool HasTrait(TraitId id) => traits.Contains(id);
+
+        /// <summary>특성 + 레벨업 성장으로 바뀐 능력치 (% · 더하기). row = 출진 칸의 열 (모르면 null).</summary>
+        public void StatBonus(int stat, Row? row, out int percent, out int flat)
+        {
+            TraitTable.StaticStat(traits, stat, row, out percent, out flat);
+            if (stat < 0 || stat >= growthPercent.Length) return;
+            percent += growthPercent[stat];
+            flat += growthFlat[stat];
+        }
+
+        // ─────────────────────────────────────────────────────
+        // 경험치 · 레벨업 (12-18)
+        //   경험치는 웨이브 동안 pendingExp에 모였다가, 웨이브 결과 화면에서 한꺼번에 반영된다.
+        //   레벨업마다: HP +3% + 다른 능력치 2개 무작위 (공격 · 방어 · 속도 +2%, 명중 · 회피 +2, 치명 +1)
+        //   Lv5 · 10 · 15 · 20 · 25 스킬, Lv15 · 30 특성 (테스트 스위치가 꺼져 있을 때)
+        // ─────────────────────────────────────────────────────
+
+        public const int LevelHpPercent = 3;
+        private static readonly string[] StatNames = { "HP", "공격", "방어", "명중", "회피", "치명", "속도" };
+
+        /// <summary>레벨업 한 번의 결과 (결과 화면 표시용).</summary>
+        public class LevelUp
+        {
+            public int newLevel;
+            /// <summary>오른 능력치 (예: "HP +3% · 공격 +2% · 회피 +2")</summary>
+            public string gains;
+            /// <summary>새로 쓸 수 있게 된 기술 · 특성 (예: "새 기술: 방패 치기")</summary>
+            public readonly List<string> unlocks = new List<string>();
+        }
+
+        /// <summary>경험치 반영 결과: 시작 레벨 · 경험치, 받은 양, 레벨업 목록.</summary>
+        public class ExpResult
+        {
+            public int startLevel, startExp, gained;
+            public readonly List<LevelUp> levelUps = new List<LevelUp>();
+        }
+
+        /// <summary>모아 둔 경험치(pendingExp)를 반영한다. 넘친 경험치는 다음 레벨로 넘어간다.</summary>
+        public ExpResult ApplyPendingExp(System.Random rng)
+        {
+            var r = new ExpResult { startLevel = level, startExp = exp, gained = pendingExp };
+            exp += pendingExp;
+            pendingExp = 0;
+            while (level < MaxLevel && exp >= ExpNeed)
+            {
+                exp -= ExpNeed;
+                level++;
+                r.levelUps.Add(GrowOneLevel(rng));
+            }
+            if (level >= MaxLevel) exp = 0;
+            return r;
+        }
+
+        private LevelUp GrowOneLevel(System.Random rng)
+        {
+            var lu = new LevelUp { newLevel = level };
+            var parts = new List<string>();
+            growthPercent[TraitTable.HP] += LevelHpPercent;
+            parts.Add($"HP +{LevelHpPercent}%");
+            // HP 말고 6개 중 2개 무작위
+            var pool = new List<int> { TraitTable.ATK, TraitTable.DEF, TraitTable.ACC, TraitTable.EVA, TraitTable.CRIT, TraitTable.SPD };
+            for (int k = 0; k < 2 && pool.Count > 0; k++)
+            {
+                int stat = pool[rng.Next(pool.Count)];
+                pool.Remove(stat);
+                if (stat == TraitTable.ACC || stat == TraitTable.EVA) { growthFlat[stat] += 2; parts.Add($"{StatNames[stat]} +2"); }
+                else if (stat == TraitTable.CRIT) { growthFlat[stat] += 1; parts.Add($"{StatNames[stat]} +1"); }
+                else { growthPercent[stat] += 2; parts.Add($"{StatNames[stat]} +2%"); }
+            }
+            lu.gains = string.Join(" · ", parts);
+
+            // 이 레벨에서 열리는 기술 (테스트 스위치로 이미 다 열려 있으면 알리지 않음)
+            if (!TestUnlockAllSkills)
+            {
+                for (int i = 0; i < UnitData.ActiveLearnLevels.Length; i++)
+                    if (UnitData.ActiveLearnLevels[i] == level && GetActive(i) != null) lu.unlocks.Add($"새 기술: {GetActive(i).skillName}");
+                for (int i = 0; i < UnitData.PassiveLearnLevels.Length; i++)
+                    if (UnitData.PassiveLearnLevels[i] == level && GetPassive(i) != null)
+                    {
+                        passiveOn[i] = true; // 새 패시브는 켠 채로 (편성에서 끌 수 있다)
+                        lu.unlocks.Add($"새 패시브: {GetPassive(i).skillName}");
+                    }
+            }
+            // 특성 (Lv15 · 30)
+            if (!TestUnlockAllTraits)
+                while (traits.Count < TraitTable.CountForLevel(level))
+                {
+                    var t = TraitTable.RollOne(traits, rng);
+                    if (t == TraitId.None) break;
+                    traits.Add(t);
+                    var info = TraitTable.Get(t);
+                    lu.unlocks.Add($"새 특성: {(info != null ? info.name : t.ToString())}");
+                }
+            return lu;
+        }
 
         public bool IsActiveLearned(int i) =>
             i >= 0 && i < UnitData.ActiveLearnLevels.Length && (TestUnlockAllSkills || level >= UnitData.ActiveLearnLevels[i]);

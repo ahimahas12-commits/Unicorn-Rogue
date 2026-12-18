@@ -84,7 +84,7 @@ namespace UnicornRogue
         public const int BlitzRound1Spd = 50, BlitzLateSpd = -10;     // 초전박살: 1라운드 / 3라운드부터 속도 %
         public const int LateBloomerAtk = 15, LateBloomerEarlyAtk = -10; // 늦깎이: 3라운드부터 / 1~2라운드 공격 %
         public const int LateRound = 3;
-        public const int GritFatiguePercent = 50;       // 끈기: 피로도 영향 %
+        public const int GritFatiguePercent = 50;       // 끈기: (피로도 삭제로 지금은 쓰지 않음)
         public const int VengefulStep = 10, VengefulMax = 30;        // 복수심: 아군이 쓰러질 때마다 공격 +%
         public const int HunterBonus = 25, HunterPenalty = -10;       // 기병 · 보병 사냥꾼: 피해 %
         public const int GiantHunterBonus = 20, GiantHunterPenalty = -10; // 거인 사냥꾼: 피해 %
@@ -134,7 +134,7 @@ namespace UnicornRogue
             T(TraitId.LastStand,    "배수진",     $"HP {LastStandLowHp}% 이하면 공격 +{LastStandAtk}%, HP가 가득이면 공격 {LastStandFullAtk}%"),
             T(TraitId.Blitz,        "초전박살",   $"1라운드 속도 +{BlitzRound1Spd}%, {LateRound}라운드부터 속도 {BlitzLateSpd}%", TraitId.LateBloomer),
             T(TraitId.LateBloomer,  "늦깎이",     $"{LateRound}라운드부터 공격 +{LateBloomerAtk}%, 1~2라운드 공격 {LateBloomerEarlyAtk}%", TraitId.Blitz),
-            T(TraitId.Grit,         "끈기",       "피로도(공격+ · 방어- · 회복-) 영향 절반, 공격 -5%", atk: -5),
+            T(TraitId.Grit,         "끈기",       "(피로도가 없어져 지금은 공격 -5%만 — 새 효과 정할 예정)", atk: -5),
             T(TraitId.Vengeful,     "복수심",     $"아군이 쓰러질 때마다 공격 +{VengefulStep}% (최대 +{VengefulMax}%), 방어 -5%", def: -5),
             // 상성
             T(TraitId.CavalryHunter,  "기병 사냥꾼", $"기병 상대 피해 +{HunterBonus}%, 보병 상대 피해 {HunterPenalty}%"),

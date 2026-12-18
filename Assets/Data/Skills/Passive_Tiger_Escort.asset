@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_Tiger_Escort
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uD638\uC704"
+  description: "\uD6C4\uC5F4 \uC544\uAD70\uC774 \uACF5\uACA9\uBC1B\uC744 \uB54C 40%
+    \uD655\uB960\uB85C \uB300\uC2E0 \uB9DE\uB294\uB2E4. (\uBC1B\uB294 \uD53C\uD574
+    30% \uAC10\uC18C)\n\uB2E8\uC810: \uC790\uC2E0 \uACF5\uACA9 -10%"
+  usableRow: 0
+  trigger: 8
+  chance: 40
+  effect: 4
+  guardReduction: 30
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  targetClass: 1
+  damageMultiplier: 2
+  value: 0
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: -10
+  selfDefensePercent: 0
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 18

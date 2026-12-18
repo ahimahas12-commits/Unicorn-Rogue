@@ -23,6 +23,8 @@ namespace UnicornRogue.Campaign
         public Text turnText;
         public Text goldText;
         public Text woundText;
+        [Tooltip("가진 병법서 · 공적 (위 막대)")]
+        public Text inventoryText;
 
         [Header("빌드 스크립트가 연결 — 지도 (세력 순서 = CampaignData.factions 순서)")]
         public Image[] regionImages;
@@ -30,6 +32,8 @@ namespace UnicornRogue.Campaign
         public Image playerSelectFrame;
         public Image[] regionSelectFrames;
         public Text[] regionStatusTexts;
+        [Tooltip("지역 아래 위협도 (■□)")]
+        public Text[] regionThreatTexts;
 
         [Header("빌드 스크립트가 연결 — 오른쪽 정보")]
         public GameObject infoContent;
@@ -43,7 +47,13 @@ namespace UnicornRogue.Campaign
         public GameObject[] enemyCells;
         public UIFrameAnimator[] enemyAnims;
         public Text[] enemyNames;
+        [Tooltip("보상 칸 위 제목")]
         public Text rewardText;
+        [Tooltip("보상 아이콘 칸 (왼쪽부터)")]
+        public GameObject[] rewardIcons;
+        public Image[] rewardIconBgs;
+        public Text[] rewardIconNames;
+        public Text[] rewardIconCounts;
         public Button attackButton;
         public Text attackLabel;
         public Button formationButton;
@@ -52,6 +62,8 @@ namespace UnicornRogue.Campaign
         [Header("빌드 스크립트가 연결 — 시설")]
         public Button recoveryButton;
         public RecoveryPanel recoveryPanel;
+        [Tooltip("정세 보고 창 (웨이브를 끝내고 돌아왔을 때 한 번)")]
+        public NewsPanel newsPanel;
 
         [Header("빌드 스크립트가 연결 — 클리어 창")]
         public GameObject clearPanel;
@@ -84,6 +96,7 @@ namespace UnicornRogue.Campaign
 
             if (formationView != null) formationView.gameObject.SetActive(false);
             if (recoveryPanel != null) recoveryPanel.gameObject.SetActive(false);
+            if (newsPanel != null) newsPanel.gameObject.SetActive(false);
             if (clearPanel != null) clearPanel.SetActive(false);
 
             // 처음 고를 지역 = 아직 멸망하지 않은 첫 세력
@@ -99,6 +112,33 @@ namespace UnicornRogue.Campaign
                 if (clearText != null) clearText.text = progress.data != null ? progress.data.clearText : "";
                 clearPanel.transform.SetAsLastSibling();
                 clearPanel.SetActive(true);
+            }
+            else ShowNews();
+        }
+
+        /// <summary>
+        /// 웨이브를 끝내고 돌아왔으면 (승리 · 퇴각 · 전멸 모두 턴이 지남) 정세 보고를 띄운다.
+        /// 챙길 일이 없어도 턴 숫자와 세력 정세는 매번 보여준다.
+        /// </summary>
+        private void ShowNews()
+        {
+            if (!progress.newsPending) return;
+            progress.newsPending = false;
+            if (newsPanel == null) return;
+            var news = progress.BuildNews(RunState.Squad);
+            var lines = new System.Collections.Generic.List<string>();
+            for (int f = 0; f < progress.factions.Length; f++) lines.Add(progress.FactionLine(f));
+            newsPanel.Open(Mathf.Max(1, progress.turn - 1), progress.turn, lines, news, OnNewsGo);
+        }
+
+        /// <summary>정세 보고 [가기]: 회복소 열기 / 그 지역 고르기.</summary>
+        private void OnNewsGo(NewsItem n)
+        {
+            switch (n.action)
+            {
+                case NewsAction.Recovery: OnClickRecovery(); break;
+                case NewsAction.Region: OnClickRegion(n.region); break;
+                case NewsAction.Home: OnClickHome(); break;
             }
         }
 
@@ -185,6 +225,8 @@ namespace UnicornRogue.Campaign
                 for (int i = 0; i < SquadMember.MaxWounds; i++) dots += leader != null && i < leader.wounds ? "●" : "○";
                 woundText.text = leader != null ? $"{leader.data.unitName} 상처 {dots}" : "";
             }
+            if (inventoryText != null)
+                inventoryText.text = $"병법서 보{Books(ClassType.Infantry)} 궁{Books(ClassType.Archer)} 기{Books(ClassType.Cavalry)}  ·  공적 {progress.merit}";
 
             if (playerSelectFrame != null) playerSelectFrame.enabled = homeSelected;
             for (int i = 0; i < regionImages.Length; i++)
@@ -199,6 +241,8 @@ namespace UnicornRogue.Campaign
                     regionStatusTexts[i].text = destroyed ? "점령 완료"
                         : progress.IsBossNext(i) ? "보스 출현!"
                         : $"점령도 {progress.factions[i].occupation} / {progress.Goal(i)}";
+                if (regionThreatTexts != null && i < regionThreatTexts.Length && regionThreatTexts[i] != null)
+                    regionThreatTexts[i].text = destroyed ? "" : "위협 " + ThreatBar(progress.factions[i].threat);
             }
 
             RefreshInfo();
@@ -246,7 +290,8 @@ namespace UnicornRogue.Campaign
                 nextWaveText.color = boss ? bossTextColor : normalTextColor;
             }
             BindEnemyUnits(destroyed ? null : progress.NextWave(selected));
-            rewardText.text = "보상: (나중에 추가)";
+            if (destroyed) BindRewards(null);
+            else BindRewards(progress.WaveRewards(selected, progress.IsBossNext(selected), progress.NextWave(selected)));
 
             bool can = CanAttack(selected);
             attackButton.interactable = can;
@@ -271,12 +316,37 @@ namespace UnicornRogue.Campaign
                 : $"{wave.waveName}\n전투 {wave.battles.Length}번 · 이기면 턴 +1";
             nextWaveText.color = normalTextColor;
             BindEnemyUnits(wave);
-            rewardText.text = $"보상: 군자금 {CampaignProgress.HomeWinGold}";
+            BindRewards(wave != null ? progress.WaveRewards(CampaignProgress.HomeAttack, false, wave) : null);
 
             bool can = CanAttackHome();
             attackButton.interactable = can;
             if (attackLabel != null)
                 attackLabel.text = RunState.Squad != null && RunState.Squad.AliveBattleCount == 0 ? "출진할 유닛 없음" : "토벌 출진";
+        }
+
+        /// <summary>보상 칸: 웨이브를 끝까지 이기면 받는 것 (아이콘 + 수). 경험치는 출전 유닛 1명 기준.</summary>
+        private void BindRewards(System.Collections.Generic.List<RewardItem> list)
+        {
+            int n = list != null ? list.Count : 0;
+            if (rewardText != null) rewardText.text = n > 0 ? "보상 (끝까지 이기면)" : "";
+            for (int i = 0; rewardIcons != null && i < rewardIcons.Length; i++)
+            {
+                var it = i < n ? list[i] : null;
+                rewardIcons[i].SetActive(it != null);
+                if (it == null) continue;
+                rewardIconBgs[i].color = it.IconColor;
+                rewardIconNames[i].text = it.ShortName;
+                rewardIconCounts[i].text = it.CountText;
+            }
+        }
+
+        private int Books(ClassType c) => progress.BookCount(c, false) + progress.BookCount(c, true);
+
+        private static string ThreatBar(int threat)
+        {
+            string bar = "";
+            for (int i = 0; i < CampaignProgress.MaxThreat; i++) bar += i < threat ? "■" : "□";
+            return bar;
         }
 
         /// <summary>등장 유닛 칸 채우기: 웨이브의 모든 전투에서 나올 수 있는 유닛을 한 번씩 (장수 먼저).</summary>

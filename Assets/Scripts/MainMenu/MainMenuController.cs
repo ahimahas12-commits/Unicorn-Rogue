@@ -30,6 +30,8 @@ namespace UnicornRogue.MainMenu
         [Tooltip("테스트 스위치: 한 판을 시작할 때 특성 3개 모두")]
         public Button traitTestButton;
         public Text traitTestText;
+        public Button bossTestButton;
+        public Text bossTestText;
 
         [Header("테스트용 (인스펙터에서 바꿔도 씬을 다시 만들 때 유지)")]
         [Tooltip("목록에 보일 유닛. 순서 = 목록 칸 순서 (바꾸면 3번 메뉴 다시 실행)")]
@@ -128,6 +130,13 @@ namespace UnicornRogue.MainMenu
             RefreshAll();
         }
 
+        /// <summary>켜두면 보스전이 각성 편성(6명, 정예 · 호표기)으로 나온다.</summary>
+        public void OnClickBossTest()
+        {
+            BossAwakening.TestAwakened = !BossAwakening.TestAwakened;
+            RefreshAll();
+        }
+
         // ── 편성 · 시작 ──
 
         public void OnClickFormation()
@@ -188,6 +197,10 @@ namespace UnicornRogue.MainMenu
                 traitTestText.text = SquadMember.TestUnlockAllTraits ? "테스트: 특성 전부 열림  ON" : "테스트: 특성 전부 열림  OFF";
             if (traitTestButton != null && traitTestButton.targetGraphic != null)
                 traitTestButton.targetGraphic.color = SquadMember.TestUnlockAllTraits ? new Color(0.25f, 0.55f, 0.3f) : new Color(0.32f, 0.33f, 0.4f);
+            if (bossTestText != null)
+                bossTestText.text = BossAwakening.TestAwakened ? "테스트: 보스 각성  ON" : "테스트: 보스 각성  OFF";
+            if (bossTestButton != null && bossTestButton.targetGraphic != null)
+                bossTestButton.targetGraphic.color = BossAwakening.TestAwakened ? new Color(0.6f, 0.3f, 0.25f) : new Color(0.32f, 0.33f, 0.4f);
         }
 
         private void OnValidate()

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8515d357a5f9418095b91fc6fc5dac4, type: 3}
+  m_Name: Active_XiahouDun_Breakthrough
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
+  skillName: "\uC815\uBA74 \uB3CC\uD30C"
+  description: "\uB300\uB3C4\uB97C \uD718\uB450\uB974\uBA70 \uC801 \uD558\uB098\uC5D0\uAC8C
+    \uC815\uBA74\uC73C\uB85C \uBD80\uB52A\uCE5C\uB2E4.\n\uAC15\uD0C0: \uC57D\uC810\uC73C\uB85C
+    \uB9DE\uD788\uBA74 \uBC84\uD300\uCE78 \u22122.\n\uBA85\uC911 \uBC30\uC728 -(\uC18C)
+    \xB7 \uACF5\uACA9 \uBC30\uC728 +(\uC18C)"
+  usableRow: 0
+  targetRule: 0
+  physicalPower: 130
+  accuracyMultiplier: 80
+  heavyBreak: 1
+  hitCount: 1
+  firstStrikePowerBonus: 0
+  firstStrikeAccuracyBonus: 0
+  vsClass: 0
+  vsClassDamageMultiplier: 1
+  vsClassExtraHitChance: 0
+  healOnKillPercent: 0
+  taunt: 0
+  tauntChance: 100
+  hitsWholeRow: 0
+  wholeRowBackFirst: 0
+  hitsLine: 0
+  powerPerTeamGuard: 0
+  powerPerTeamGuardMax: 0
+  stunChance: 0
+  powerVsActedBonus: 0
+  powerVsNotActedBonus: 0
+  defenseIgnorePercent: 0
+  unguardable: 0
+  critBonus: 0
+  powerVsStatusBonus: 0
+  accuracyDownOnHit: 0
+  markChance: 0
+  powerVsAttackedBonus: 0
+  extendDebuffChance: 0
+  speedDownOnHit: 0
+  extraActionOnKill: 0
+  attackUpPerTargetHit: 0
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  selfGuardUpChance: 0
+  builderVersion: 18
