@@ -35,6 +35,7 @@ MonoBehaviour:
   powerPerTeamGuard: 0
   powerPerTeamGuardMax: 0
   stunChance: 0
+  delayChance: 0
   powerVsActedBonus: 0
   powerVsNotActedBonus: 0
   defenseIgnorePercent: 0
@@ -42,15 +43,33 @@ MonoBehaviour:
   critBonus: 0
   powerVsStatusBonus: 0
   accuracyDownOnHit: 0
+  accuracyDownChance: 100
   markChance: 0
   powerVsAttackedBonus: 0
   extendDebuffChance: 0
   speedDownOnHit: 0
+  attackDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
   moraleOnKill: 0
   moraleOnHit: 0
   firstActionMoraleBonus: 0
   powerWhenLowHpBonus: 0
+  evasionUpAfterAttack: 0
+  defenseUpAfterAttack: 0
+  guardBreakChance: 0
+  powerVsStrongerBonus: 0
+  powerPerSameUnitInRow: 0
+  rowGuardUpChance: 0
+  powerVsSlowerBonus: 0
+  powerVsLastBreakSlot: 0
+  followUpClass: 0
+  followUpPower: 60
   selfGuardUpChance: 0
-  builderVersion: 18
+  healLowestAllyPercent: 0
+  allyEvasionUp: 0
+  targetsAlly: 0
+  healTargetBySelfHpPercent: 0
+  cleanseCount: 0
+  healLowestBySelfHpPercent: 0
+  builderVersion: 28

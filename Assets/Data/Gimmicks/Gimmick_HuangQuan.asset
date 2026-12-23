@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 665842763781842ecbb43fa9e87142ad, type: 3}
+  m_Name: Gimmick_HuangQuan
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.BossGimmickData
+  gimmickName: "\uAD00\uBB38 \uC5ED\uC2B5"
+  description: "\uAD00\uBB38\uC744 \uC5F4\uACE0 \uC804\uC5F4 \uD638\uC704 \uC804\uC6D0\uC774
+    \uBCF4\uB77C \uC120\uC758 \uC544\uAD70 \uD558\uB098\uC5D0\uAC8C \uCC28\uB840\uB85C
+    \uB3CC\uACA9\uD55C\uB2E4. \uAC01\uC131\uC774\uBA74 \uADF8\uB9BC\uC790 \uC0AC\uC218\uB3C4
+    \uC3DC\uB2E4."
+  type: 2
+  cancel: 0
+  cancelHint: "\uD669\uAD8C \uBB34\uB108\uB728\uB9AC\uAE30 (\uC804\uC5F4\uC774 \uC788\uC73C\uBA74
+    \uBC84\uD300\uCE78 \uD53C\uD574 \uC808\uBC18)"
+  warnLine: "\uAD00\uBB38\uC744 \uC5F4 \uC900\uBE44\uB97C \uD558\uB77C. \uC800 \uC7A5\uC218\uBD80\uD130
+    \uCE5C\uB2E4."
+  fireLine: "\uC9C0\uAE08\uC774\uB2E4! \uAD00\uBB38\uC744 \uC5F4\uC5B4\uB77C!"
+  cancelLine: "\uACC4\uCC45\uC774 \uC77D\uD614\uB294\uAC00..."
+  skill: {fileID: 11400000, guid: 05a37ac6c2d4f4a5e825fa35bf34a1ed, type: 2}
+  follower: {fileID: 11400000, guid: 865e4719891304bf28590c4126cbced6, type: 2}
+  targets: 1
+  awakenedTargets: 1
+  awakenedCounterBonus: 30
+  reviveHpPercent: 50
+  awakenedReviveHpPercent: 70
+  firstWarnRound: 2
+  restRounds: 2
+  builderVersion: 28

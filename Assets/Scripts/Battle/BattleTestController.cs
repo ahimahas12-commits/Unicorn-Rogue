@@ -44,6 +44,10 @@ namespace UnicornRogue.Battle
         public MoraleBar moraleBar;
         [Tooltip("적의 다음 수 빨간 선 (Tab = 전부, 마우스 = 하나)")]
         public IntentLines intentLines;
+        [Tooltip("보스 기믹 예고 띠 (오른쪽 위, GDD 14.5)")]
+        public BossGimmickBanner gimmickBanner;
+        [Tooltip("적 리더에게 보스 기믹이 있으면 켠다 (테스트)")]
+        public bool testBossGimmick = true;
         [Tooltip("수동 모드 명령 칸 (전투 기록 자리)")]
         public BattleCommandPanel commandPanel;
 
@@ -116,6 +120,18 @@ namespace UnicornRogue.Battle
                 ally ? new Color(0.45f, 0.7f, 1f) : new Color(1f, 0.4f, 0.35f), speed);
         }
 
+        /// <summary>보스 기믹 컷인 (GDD 14.5): 예고 = 기믹 이름 + 예고 대사, 발동 = 기믹 이름 + 발동 대사.</summary>
+        private IEnumerator GimmickCutIn(BattleEvent e)
+        {
+            if (cutIn == null || e.actor == null) yield break;
+            var d = e.actor.data;
+            Sprite sp = d.idleFrames != null && d.idleFrames.Length > 0 ? d.idleFrames[0] : null;
+            string sub = string.IsNullOrEmpty(e.line) ? d.unitName : $"{d.unitName}: \"{e.line}\"";
+            bool warn = e.gimmickPhase == GimmickPhase.Warn;
+            yield return cutIn.Play(sp, false, warn ? $"{e.label} (예고)" : e.label + "!", sub,
+                warn ? new Color(0.8f, 0.4f, 1f) : new Color(1f, 0.3f, 0.35f), speed);
+        }
+
         /// <summary>연출: 보통 → 빠르게 → 끄기 (저장됨).</summary>
         public void OnClickFx()
         {
@@ -131,6 +147,7 @@ namespace UnicornRogue.Battle
             sim = new BattleSimulator(seed);
             if (moraleBar != null) moraleBar.SetInstant(0);
             if (intentLines != null) intentLines.Bind(sim, views);
+            if (gimmickBanner != null) gimmickBanner.Hide(true);
             views.Clear();
             logLines.Clear();
             Player.ResetAway();
@@ -140,6 +157,7 @@ namespace UnicornRogue.Battle
             Place(allyBack,   Team.Ally,  Row.Back,  allySlots, 3);
             Place(enemyFront, Team.Enemy, Row.Front, enemySlots, 0);
             Place(enemyBack,  Team.Enemy, Row.Back,  enemySlots, 3);
+            if (testBossGimmick) sim.EnableBossGimmick(sim.Leader(Team.Enemy), UnicornRogue.BossAwakening.TestAwakened);
 
             if (turnOrderBar != null) turnOrderBar.Clear();
             roundText.text = "준비 (전멸할 때까지)";
@@ -213,6 +231,8 @@ namespace UnicornRogue.Battle
                     SetRoundText = t => roundText.text = t,
                     OnBattleEnd = e => { resultText.text = e.message.TrimStart('■', ' '); auto = false; },
                     CollapseCutIn = CollapseCutIn,
+                    GimmickCutIn = GimmickCutIn,
+                    GimmickBanner = gimmickBanner,
                     Morale = moraleBar,
                     TurnBar = turnOrderBar,
                     Command = commandPanel,

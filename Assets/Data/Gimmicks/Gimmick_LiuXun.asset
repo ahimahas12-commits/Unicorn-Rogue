@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 665842763781842ecbb43fa9e87142ad, type: 3}
+  m_Name: Gimmick_LiuXun
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.BossGimmickData
+  gimmickName: "\uC131\uBB38\uC744 \uC5F4\uC5B4\uB77C"
+  description: "\uC4F0\uB7EC\uC9C4 \uD638\uC704\uB97C HP 50% (\uAC01\uC131 70%)\uB85C
+    \uBAA8\uB450 \uB418\uC0B4\uB9AC\uACE0, \uB418\uC0B4\uC544\uB09C \uD638\uC704\uAC00
+    \uBCF4\uB77C \uC120\uC758 \uC544\uAD70\uC5D0\uAC8C \uACE7\uBC14\uB85C \uD55C
+    \uBC88\uC529 \uACF5\uACA9\uD55C\uB2E4. \uB418\uC0B4\uB9B4 \uD638\uC704\uAC00
+    \uC5C6\uC73C\uBA74 \uC0B4\uC544 \uC788\uB294 \uD638\uC704\uAC00 \uACF5\uACA9\uD55C\uB2E4."
+  type: 3
+  cancel: 0
+  cancelHint: "\uC720\uC21C\uC744 \uBB34\uB108\uB728\uB9AC\uBA74 \uCDE8\uC18C"
+  warnLine: "\uC131\uBB38\uC744 \uC5F4 \uC900\uBE44\uB97C \uD558\uB77C! \uC4F0\uB7EC\uC9C4
+    \uC790\uB4E4\uB3C4 \uB2E4\uC2DC \uC77C\uC73C\uCF1C\uB77C!"
+  fireLine: "\uC131\uBB38\uC744 \uC5F4\uC5B4\uB77C! \uB099\uC131\uC740 \uC544\uC9C1
+    \uBB34\uB108\uC9C0\uC9C0 \uC54A\uC558\uB2E4!"
+  cancelLine: "\uC131\uBB38\uC774... \uC5F4\uB9AC\uC9C0 \uC54A\uB294\uB2E4..."
+  skill: {fileID: 11400000, guid: 450725031531d421d9e1c4ef338c307d, type: 2}
+  follower: {fileID: 0}
+  targets: 1
+  awakenedTargets: 1
+  awakenedCounterBonus: 30
+  reviveHpPercent: 50
+  awakenedReviveHpPercent: 70
+  firstWarnRound: 2
+  restRounds: 2
+  builderVersion: 28

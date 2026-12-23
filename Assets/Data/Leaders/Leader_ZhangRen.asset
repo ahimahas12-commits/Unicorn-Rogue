@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 597d5d40acd52420a8957a34846ad59c, type: 3}
+  m_Name: Leader_ZhangRen
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.LeaderEffectData
+  effectName: "\uB9E4\uBCF5 \uC9C0\uD718"
+  description: "\uD6C4\uC5F4\uC758 \uAD81\uBCD1 \uACC4\uC5F4 \uC544\uAD70 \uBA85\uC911
+    +15, \uCE58\uBA85 +10%p."
+  type: 12
+  percent: 15
+  allyClass: 4
+  targetClass: 0
+  fromRound: 1
+  toRound: 3
+  maxUnits: 3
+  minUnits: 5
+  maxPercent: 10
+  builderVersion: 28

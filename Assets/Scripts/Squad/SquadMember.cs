@@ -19,7 +19,9 @@ namespace UnicornRogue
         /// <summary>Lv1 → 2에 필요한 경험치 (메인 화면 미리보기용). 레벨마다 ExpStep씩 늘어난다 (ExpNeeded).</summary>
         public const int ExpToNext = 80;
         public const int ExpStep = 20;
-        public const int MaxLevel = 30;
+        public const int MaxLevel = 20;
+        /// <summary>적의 최대 레벨 (보스 전투는 아군 최대보다 조금 높을 수 있다).</summary>
+        public const int MaxEnemyLevel = 22;
 
         /// <summary>이 레벨에서 다음 레벨까지 필요한 경험치 (임시: 80 + 20 × (Lv − 1)).</summary>
         public static int ExpNeeded(int level) => ExpToNext + ExpStep * Mathf.Max(0, level - 1);
@@ -63,10 +65,10 @@ namespace UnicornRogue
         public SquadMember(UnitData data, int level, int exp)
         {
             this.data = data;
-            this.level = Mathf.Clamp(level, 1, MaxLevel);
+            this.level = Mathf.Clamp(level, 1, MaxEnemyLevel); // 적 보기용은 22까지
             this.exp = Mathf.Clamp(exp, 0, ExpNeeded(this.level));
             equippedActive = IsActiveLearned(0) ? 0 : -1;
-            passiveOn[0] = IsPassiveLearned(0);
+            for (int k = 0; k < passiveOn.Length; k++) passiveOn[k] = IsPassiveLearned(k); // 열린 패시브는 켠 채로
         }
 
         public float ExpRatio => level >= MaxLevel ? 1f : (float)exp / ExpNeed;
@@ -84,7 +86,7 @@ namespace UnicornRogue
             get
             {
                 TraitTable.StaticStat(traits, TraitTable.HP, null, out int pct, out _);
-                pct += growthPercent[TraitTable.HP]; // 레벨업 성장
+                pct += growthPercent[TraitTable.HP]; // 레벨업 성장 · 만렙 포인트
                 return Mathf.Max(0.1f, 1f + pct / 100f);
             }
         }
@@ -96,7 +98,7 @@ namespace UnicornRogue
         /// <summary>테스트용: 켜면 레벨과 상관없이 모든 액티브 · 패시브를 배운 것으로 본다. (메인 화면 스위치, 저장됨)</summary>
         public static bool TestUnlockAllSkills
         {
-            get => PlayerPrefs.GetInt(TestUnlockKey, 1) == 1;
+            get => PlayerPrefs.GetInt(TestUnlockKey, 0) == 1;
             set { PlayerPrefs.SetInt(TestUnlockKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
@@ -105,11 +107,11 @@ namespace UnicornRogue
         /// <summary>테스트용: 켜면 한 판을 시작할 때 레벨과 상관없이 특성 3개를 모두 받는다. (메인 화면 스위치, 저장됨)</summary>
         public static bool TestUnlockAllTraits
         {
-            get => PlayerPrefs.GetInt(TestTraitKey, 1) == 1;
+            get => PlayerPrefs.GetInt(TestTraitKey, 0) == 1;
             set { PlayerPrefs.SetInt(TestTraitKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
-        /// <summary>특성을 새로 뽑는다: 테스트 스위치가 켜져 있으면 3개, 아니면 레벨만큼 (처음 1 + Lv15 + Lv30).</summary>
+        /// <summary>특성을 새로 뽑는다: 테스트 스위치가 켜져 있으면 3개, 아니면 레벨만큼 (Lv5 · 10 · 15).</summary>
         public void RollTraits(System.Random rng)
         {
             traits.Clear();
@@ -141,6 +143,23 @@ namespace UnicornRogue
         // ─────────────────────────────────────────────────────
 
         public const int LevelHpPercent = 3;
+        /// <summary>레벨업 1번에 받는 포인트 수 (12-21)</summary>
+        public const int LevelPoints = 3;
+        /// <summary>포인트가 갈 수 있는 능력치와 뽑힐 무게 (치명은 절반)</summary>
+        public static readonly int[] LevelPointStats = { TraitTable.ATK, TraitTable.DEF, TraitTable.ACC, TraitTable.EVA, TraitTable.CRIT };
+        public static readonly int[] LevelPointWeights = { 2, 2, 2, 2, 1 };
+        /// <summary>포인트 하나에 오르는 양 (HP · 공격 · 방어 · 명중 · 회피 · 치명 · 속도 순서)</summary>
+        public static readonly int[] LevelPointMin = { 0, 1, 1, 1, 1, 1, 0 };
+        public static readonly int[] LevelPointMax = { 0, 2, 2, 3, 3, 1, 0 };
+
+        /// <summary>레벨업 1번에 이 능력치가 평균 얼마나 오르나 (적 레벨 성장용)</summary>
+        public static float AverageGainPerLevel(int stat)
+        {
+            int total = 0, w = 0;
+            for (int i = 0; i < LevelPointStats.Length; i++) { total += LevelPointWeights[i]; if (LevelPointStats[i] == stat) w = LevelPointWeights[i]; }
+            if (total == 0 || w == 0) return 0f;
+            return LevelPoints * (float)w / total * (LevelPointMin[stat] + LevelPointMax[stat]) * 0.5f;
+        }
         private static readonly string[] StatNames = { "HP", "공격", "방어", "명중", "회피", "치명", "속도" };
 
         /// <summary>레벨업 한 번의 결과 (결과 화면 표시용).</summary>
@@ -151,6 +170,12 @@ namespace UnicornRogue
             public string gains;
             /// <summary>새로 쓸 수 있게 된 기술 · 특성 (예: "새 기술: 방패 치기")</summary>
             public readonly List<string> unlocks = new List<string>();
+            /// <summary>실제로 오른 능력치 (HP · 공격 · 방어 · 명중 · 회피 · 치명 · 속도, PR 모드 레벨업 문장용)</summary>
+            public readonly float[] statDelta = new float[7];
+            /// <summary>새 액티브 · 패시브 · 특성 이름 (PR 모드 레벨업 문장용)</summary>
+            public readonly List<string> newActives = new List<string>();
+            public readonly List<string> newPassives = new List<string>();
+            public readonly List<string> newTraits = new List<string>();
         }
 
         /// <summary>경험치 반영 결과: 시작 레벨 · 경험치, 받은 양, 레벨업 목록.</summary>
@@ -169,11 +194,22 @@ namespace UnicornRogue
             while (level < MaxLevel && exp >= ExpNeed)
             {
                 exp -= ExpNeed;
+                var before = new float[7];
+                for (int k = 0; k < 7; k++) before[k] = EffectiveStat(k);
                 level++;
-                r.levelUps.Add(GrowOneLevel(rng));
+                var lu = GrowOneLevel(rng);
+                for (int k = 0; k < 7; k++) lu.statDelta[k] = EffectiveStat(k) - before[k];
+                r.levelUps.Add(lu);
             }
             if (level >= MaxLevel) exp = 0;
             return r;
+        }
+
+        /// <summary>테스트용 자동 부대 (12-23): 이 레벨까지 실제 레벨업과 같게 키운다 (능력치 무작위). 특성은 RollTraits로 따로 뽑는다.</summary>
+        public void GrowTo(int target, System.Random rng)
+        {
+            while (level < Mathf.Min(target, MaxLevel)) { level++; GrowOneLevel(rng); }
+            exp = 0;
         }
 
         private LevelUp GrowOneLevel(System.Random rng)
@@ -182,31 +218,29 @@ namespace UnicornRogue
             var parts = new List<string>();
             growthPercent[TraitTable.HP] += LevelHpPercent;
             parts.Add($"HP +{LevelHpPercent}%");
-            // HP 말고 6개 중 2개 무작위
-            var pool = new List<int> { TraitTable.ATK, TraitTable.DEF, TraitTable.ACC, TraitTable.EVA, TraitTable.CRIT, TraitTable.SPD };
-            for (int k = 0; k < 2 && pool.Count > 0; k++)
+            // 12-21 (사용자): 포인트 3개를 실제 수치로. 한 포인트 = 무작위 능력치 하나 (겹쳐도 됨, 치명은 절반만 뽑힘)
+            //   공격 · 방어 +1~2, 명중 · 회피 +1~3, 치명 +1. 속도는 오르지 않는다 (12-20)
+            var gained = new int[7];
+            int totalW = 0;
+            foreach (int w in LevelPointWeights) totalW += w;
+            for (int k = 0; k < LevelPoints; k++)
             {
-                int stat = pool[rng.Next(pool.Count)];
-                pool.Remove(stat);
-                if (stat == TraitTable.ACC || stat == TraitTable.EVA) { growthFlat[stat] += 2; parts.Add($"{StatNames[stat]} +2"); }
-                else if (stat == TraitTable.CRIT) { growthFlat[stat] += 1; parts.Add($"{StatNames[stat]} +1"); }
-                else { growthPercent[stat] += 2; parts.Add($"{StatNames[stat]} +2%"); }
+                int r = rng.Next(totalW), stat = TraitTable.ATK;
+                for (int i = 0; i < LevelPointStats.Length; i++)
+                {
+                    if (r < LevelPointWeights[i]) { stat = LevelPointStats[i]; break; }
+                    r -= LevelPointWeights[i];
+                }
+                int amount = rng.Next(LevelPointMin[stat], LevelPointMax[stat] + 1);
+                growthFlat[stat] += amount;
+                gained[stat] += amount;
             }
+            for (int s = 1; s < 7; s++)
+                if (gained[s] > 0) parts.Add($"{StatNames[s]} +{gained[s]}" + (s == TraitTable.CRIT ? "%" : ""));
             lu.gains = string.Join(" · ", parts);
 
-            // 이 레벨에서 열리는 기술 (테스트 스위치로 이미 다 열려 있으면 알리지 않음)
-            if (!TestUnlockAllSkills)
-            {
-                for (int i = 0; i < UnitData.ActiveLearnLevels.Length; i++)
-                    if (UnitData.ActiveLearnLevels[i] == level && GetActive(i) != null) lu.unlocks.Add($"새 기술: {GetActive(i).skillName}");
-                for (int i = 0; i < UnitData.PassiveLearnLevels.Length; i++)
-                    if (UnitData.PassiveLearnLevels[i] == level && GetPassive(i) != null)
-                    {
-                        passiveOn[i] = true; // 새 패시브는 켠 채로 (편성에서 끌 수 있다)
-                        lu.unlocks.Add($"새 패시브: {GetPassive(i).skillName}");
-                    }
-            }
-            // 특성 (Lv15 · 30)
+            // 기술은 레벨로 열리지 않는다 (12-22: 아군은 숙련도로만) → 레벨업은 능력치 · 특성만
+            // 특성 (Lv5 · 10 · 15)
             if (!TestUnlockAllTraits)
                 while (traits.Count < TraitTable.CountForLevel(level))
                 {
@@ -215,15 +249,116 @@ namespace UnicornRogue
                     traits.Add(t);
                     var info = TraitTable.Get(t);
                     lu.unlocks.Add($"새 특성: {(info != null ? info.name : t.ToString())}");
+                    lu.newTraits.Add(info != null ? info.name : t.ToString());
                 }
             return lu;
         }
 
+        /// <summary>
+        /// 지금 능력치 (특성 · 레벨업 성장 포함, 리더 효과 · 패시브 · 열 위치 특성 제외). 0 HP · 1 공격 · 2 방어 · 3 명중 · 4 회피 · 5 치명 · 6 속도.
+        /// </summary>
+        public float EffectiveStat(int stat)
+        {
+            if (data == null) return 0f;
+            if (stat == TraitTable.HP) return MaxHp;
+            float b;
+            switch (stat)
+            {
+                case 1: b = data.stats.attack; break;
+                case 2: b = data.stats.defense; break;
+                case 3: b = data.stats.accuracy; break;
+                case 4: b = data.stats.evasion; break;
+                case 5: b = data.stats.critRate; break;
+                case 6: b = data.stats.speed; break;
+                default: return 0f;
+            }
+            StatBonus(stat, null, out int pct, out int flat);
+            return b * (1f + pct / 100f) + flat;
+        }
+
         public bool IsActiveLearned(int i) =>
-            i >= 0 && i < UnitData.ActiveLearnLevels.Length && (TestUnlockAllSkills || level >= UnitData.ActiveLearnLevels[i]);
+            i >= 0 && i < UnitData.ActiveLearnLevels.Length
+            && (enemyActives != null ? i < enemyActives.Length && enemyActives[i] : SkillOpen(data, level, true, i));
 
         public bool IsPassiveLearned(int i) =>
-            i >= 0 && i < UnitData.PassiveLearnLevels.Length && (TestUnlockAllSkills || level >= UnitData.PassiveLearnLevels[i]);
+            i >= 0 && i < UnitData.PassiveLearnLevels.Length
+            && (enemyPassives != null ? i < enemyPassives.Length && enemyPassives[i] : SkillOpen(data, level, false, i));
+
+        /// <summary>
+        /// 아군 기술이 열렸나 (12-22): 테스트 스위치 '스킬 전부 열림'이 켜져 있으면 모두,
+        /// 아니면 숙련도 단계 (액티브 0 · 2 · 4, 패시브 1 · 3 · 5)만 채우면 레벨과 상관없이 열린다. level은 쓰지 않는다.
+        /// </summary>
+        public static bool SkillOpen(UnitData data, int level, bool active, int i)
+        {
+            if (TestUnlockAllSkills) return true;
+            var st = active ? UnitData.ActiveMasterySteps : UnitData.PassiveMasterySteps;
+            if (i < 0 || i >= st.Length) return false;
+            return MetaProgress.Mastery(data) >= st[i];
+        }
+
+        /// <summary>기술에 필요한 숙련도 단계 (0 = 필요 없음)</summary>
+        public static int SkillMasteryStep(bool active, int i)
+        {
+            var st = active ? UnitData.ActiveMasterySteps : UnitData.PassiveMasterySteps;
+            return i >= 0 && i < st.Length ? st[i] : 0;
+        }
+
+        // ─────────────────────────────────────────────────────
+        // 만렙 포인트 (12-23): Lv20이 되면 플레이어가 직접 3개를 나눠 준다 (같은 곳에 겹쳐도 됨)
+        // ─────────────────────────────────────────────────────
+
+        public const int MaxLevelPoints = 3;
+        /// <summary>포인트를 줄 수 있는 능력치와 한 포인트의 값 (HP만 %, 나머지는 더하기)</summary>
+        public static readonly int[] PointStats = { TraitTable.ATK, TraitTable.DEF, TraitTable.ACC, TraitTable.EVA, TraitTable.CRIT, TraitTable.HP };
+        public static readonly int[] PointValues = { 3, 3, 5, 5, 3, 5 };
+        public bool maxPointsSpent;
+
+        /// <summary>만렙이 되었는데 아직 포인트를 나누지 않았나.</summary>
+        public bool NeedsMaxPoints => level >= MaxLevel && !maxPointsSpent;
+
+        /// <summary>포인트를 나눠 준다. counts = PointStats 순서로 몇 개씩.</summary>
+        public void ApplyMaxPoints(int[] counts)
+        {
+            if (!NeedsMaxPoints || counts == null) return;
+            for (int i = 0; i < PointStats.Length && i < counts.Length; i++)
+            {
+                int stat = PointStats[i], amount = PointValues[i] * counts[i];
+                if (stat == TraitTable.HP) growthPercent[stat] += amount;
+                else growthFlat[stat] += amount;
+            }
+            maxPointsSpent = true;
+        }
+
+        // ─────────────────────────────────────────────────────
+        // 적 보기용 (편성 화면의 [적군], 12-20): 그 적이 이번 전투에서 실제로 쓰는 기술만 '배움'으로 보인다
+        // ─────────────────────────────────────────────────────
+
+        /// <summary>적 보기용: 액티브 0~2를 이번 전투에서 쓰나 (null = 보통 규칙 = 레벨 · 테스트 스위치).</summary>
+        public bool[] enemyActives;
+        /// <summary>적 보기용: 패시브 0~2를 갖고 있나 (null = 보통 규칙).</summary>
+        public bool[] enemyPassives;
+
+        /// <summary>
+        /// 적 보기용: 적 레벨의 평균 성장을 능력치에 넣는다 (BattleUnit.SetEnemyLevel · TraitStat과 같은 값).
+        /// HP +3% · 그 밖은 레벨업 평균 (AverageGainPerLevel, 실제 수치).
+        /// </summary>
+        public void SetEnemyGrowth()
+        {
+            System.Array.Clear(growthPercent, 0, growthPercent.Length);
+            System.Array.Clear(growthFlat, 0, growthFlat.Length);
+            int ups = level - 1;
+            if (ups <= 0) return;
+            growthPercent[TraitTable.HP] = LevelHpPercent * ups;
+            // 레벨업 평균 (포인트 3개, 12-21): 공격 · 방어 +1, 명중 · 회피 +1.33, 치명 +0.33 (속도는 안 오름)
+            foreach (int s in LevelPointStats) growthFlat[s] = Mathf.RoundToInt(ups * AverageGainPerLevel(s));
+        }
+
+        /// <summary>숙련도가 masteryBefore에서 올라 새로 열린 패시브를 켠다 (12-22).</summary>
+        public void TurnOnNewPassives(int masteryBefore)
+        {
+            for (int k = 0; k < passiveOn.Length && k < UnitData.PassiveMasterySteps.Length; k++)
+                if (UnitData.PassiveMasterySteps[k] > masteryBefore && IsPassiveLearned(k)) passiveOn[k] = true;
+        }
 
         /// <summary>배우지 않은 스킬이 장착 · 켜짐 상태면 정리한다 (테스트 스위치를 끌 때).</summary>
         public void ClampToLearned()

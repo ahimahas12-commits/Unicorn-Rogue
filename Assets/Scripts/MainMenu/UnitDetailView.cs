@@ -53,6 +53,12 @@ namespace UnicornRogue.MainMenu
         public GameObject tooltip;
         public Text tooltipText;
 
+        [Header("잠긴 장수 (12-23)")]
+        [Tooltip("스킬 · 상세 자리를 덮는 칸 (자물쇠 + 여는 조건)")]
+        public GameObject lockedRoot;
+        public Text lockedText;
+        public Color silhouetteColor = new Color(0.02f, 0.02f, 0.04f);
+
         private Sprite[] frames;
         private float frameRate = 10f;
         private float frameTimer;
@@ -64,6 +70,19 @@ namespace UnicornRogue.MainMenu
             ShowSkillTab();
         }
 
+        /// <summary>잠긴 장수: 검은 실루엣 + 이름 + 여는 조건만 (능력치 · 기술은 가린다).</summary>
+        public void ShowLocked(UnitData data, string condition)
+        {
+            Show(data, 1, 0f);
+            if (data == null) return;
+            portrait.color = silhouetteColor;
+            frames = null; // 멈춘 그림
+            costText.text = "?";
+            foreach (var t in statValues) if (t != null) t.text = "?";
+            if (lockedText != null) lockedText.text = $"<color=#ffd27a>{condition}</color>하면 열립니다";
+            if (lockedRoot != null) lockedRoot.SetActive(true);
+        }
+
         /// <param name="level">현재 레벨 (스킬 습득 여부를 정함)</param>
         /// <param name="expRatio">경험치 바 비율 0~1</param>
         public void Show(UnitData data, int level, float expRatio)
@@ -72,6 +91,8 @@ namespace UnicornRogue.MainMenu
             gameObject.SetActive(data != null);
             if (data == null) return;
 
+            if (lockedRoot != null) lockedRoot.SetActive(false);
+            portrait.color = Color.white;
             costText.text = data.cost.ToString();
             nameText.text = (data.isLeader ? "★" : "") + data.unitName;
             levelText.text = $"Lv.{level}";
@@ -93,16 +114,16 @@ namespace UnicornRogue.MainMenu
             for (int i = 0; i < activeSlots.Length; i++)
             {
                 var sk = data.learnableActives != null && i < data.learnableActives.Length ? data.learnableActives[i] : null;
-                int lv = UnitData.ActiveLearnLevels[i];
                 activeSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null, SquadMember.TestUnlockAllSkills || level >= lv, lv);
+                    sk != null ? RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null, SquadMember.SkillOpen(data, level, true, i),
+                    SkillSlotView.NeedShort(true, i, false), SkillSlotView.NeedLong(true, i, false));
             }
             for (int i = 0; i < passiveSlots.Length; i++)
             {
                 var sk = data.learnablePassives != null && i < data.learnablePassives.Length ? data.learnablePassives[i] : null;
-                int lv = UnitData.PassiveLearnLevels[i];
                 passiveSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, SquadMember.TestUnlockAllSkills || level >= lv, lv);
+                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, SquadMember.SkillOpen(data, level, false, i),
+                    SkillSlotView.NeedShort(false, i, false), SkillSlotView.NeedLong(false, i, false));
             }
 
             // 상세

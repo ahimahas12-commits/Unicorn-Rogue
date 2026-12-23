@@ -12,16 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8515d357a5f9418095b91fc6fc5dac4, type: 3}
   m_Name: Active_Scout_Raid
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
-  skillName: "\uC5F0\uC18D \uCC0C\uB974\uAE30"
-  description: "\uC801 \uD558\uB098\uB97C \uB450 \uBC88 \uCC0C\uB978\uB2E4. \uB450
-    \uBC88 \uB2E4 \uCE58\uBA85\uD0C0\uAC00 \uB0A0 \uC218 \uC788\uB2E4.\n\uACF5\uACA9
-    \uBC30\uC728 --(\uC911) \xD7 2"
+  skillName: "\uBC29\uD328 \uAFF0\uAE30"
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uAC00\uB4DC\uB2F9\uD558\uC9C0
+    \uC54A\uACE0, \uB9DE\uC740 \uC801\uC740 50% \uD655\uB960\uB85C \uB2E4\uC74C \uD589\uB3D9\uC774
+    \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uAC00\uB4DC\uD558\uC9C0 \uBABB\uD55C\uB2E4."
   usableRow: 0
   targetRule: 0
-  physicalPower: 60
+  physicalPower: 100
   accuracyMultiplier: 100
   heavyBreak: 0
-  hitCount: 2
+  hitCount: 1
   firstStrikePowerBonus: 0
   firstStrikeAccuracyBonus: 0
   vsClass: 0
@@ -36,22 +36,41 @@ MonoBehaviour:
   powerPerTeamGuard: 0
   powerPerTeamGuardMax: 0
   stunChance: 0
+  delayChance: 0
   powerVsActedBonus: 0
   powerVsNotActedBonus: 0
   defenseIgnorePercent: 0
-  unguardable: 0
+  unguardable: 1
   critBonus: 0
   powerVsStatusBonus: 0
   accuracyDownOnHit: 0
+  accuracyDownChance: 100
   markChance: 0
   powerVsAttackedBonus: 0
   extendDebuffChance: 0
   speedDownOnHit: 0
+  attackDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
   moraleOnKill: 0
   moraleOnHit: 0
   firstActionMoraleBonus: 0
   powerWhenLowHpBonus: 0
+  evasionUpAfterAttack: 0
+  defenseUpAfterAttack: 0
+  guardBreakChance: 50
+  powerVsStrongerBonus: 0
+  powerPerSameUnitInRow: 0
+  rowGuardUpChance: 0
+  powerVsSlowerBonus: 0
+  powerVsLastBreakSlot: 0
+  followUpClass: 0
+  followUpPower: 60
   selfGuardUpChance: 0
-  builderVersion: 18
+  healLowestAllyPercent: 0
+  allyEvasionUp: 0
+  targetsAlly: 0
+  healTargetBySelfHpPercent: 0
+  cleanseCount: 0
+  healLowestBySelfHpPercent: 0
+  builderVersion: 28

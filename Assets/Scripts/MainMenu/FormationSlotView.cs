@@ -29,14 +29,14 @@ namespace UnicornRogue.MainMenu
         [Tooltip("HP 바 채움 (왼쪽 기준, 가로 크기로 HP 비율 표시)")]
         public RectTransform hpFill;
 
-        public void Bind(SquadMember member, bool selected)
+        public void Bind(SquadMember member, bool selected, bool locked = false)
         {
             bool has = member != null && member.data != null;
             anim.SetFrames(has ? member.data.idleFrames : null, has ? member.data.frameRate : 10f);
             anim.SetPlaying(has && member.CanFight);
             if (anim.target != null)
                 anim.target.color = !has ? Color.white : member.IsRecovering ? recoveringTint : member.IsDead ? deadTint : Color.white;
-            if (statusText != null) statusText.text = has ? StatusOf(member) : "";
+            if (statusText != null) statusText.text = has ? StatusOf(member) : locked ? "잠긴 칸" : "";
             frame.color = selected ? selectedColor : normalColor;
             if (hpRoot != null) hpRoot.SetActive(has);
             if (hpFill != null) hpFill.localScale = new Vector3(has ? Mathf.Clamp01(member.hpRatio) : 0f, 1f, 1f);

@@ -25,11 +25,17 @@ namespace UnicornRogue.Battle
         public Action<string> SetRoundText;
         public Action<BattleEvent> OnBattleEnd;
         public Func<BattleEvent, IEnumerator> CollapseCutIn;
+        /// <summary>보스 기믹 컷인 (예고 · 발동): 보스 실루엣 + 기믹 이름 + 대사</summary>
+        public Func<BattleEvent, IEnumerator> GimmickCutIn;
+        /// <summary>보스 기믹 예고 띠 (오른쪽 위)</summary>
+        public BossGimmickBanner GimmickBanner;
         public MoraleBar Morale;
         public TurnOrderBar TurnBar;
         public BattleCommandPanel Command;
         /// <summary>수동 모드에서 아군 명령 고르기 (컨트롤러가 명령 칸을 띄우고 기다림)</summary>
         public Func<BattleUnit, IEnumerator> Choose;
+        /// <summary>회유 (PR 모드, GDD 19장): 리더가 달려가 대화 → 결과 재생까지 컨트롤러가 한다 (actor, target)</summary>
+        public Func<BattleUnit, BattleUnit, IEnumerator> Persuade;
 
         public Color skillNameColor = new Color(1f, 1f, 1f, 1f);
         public Color passiveColor = new Color(1f, 0.85f, 0.2f);
@@ -75,6 +81,7 @@ namespace UnicornRogue.Battle
         public IEnumerator PlayRoundSteps()
         {
             var sim = Sim;
+            PreviewNextAlly(null);
             yield return PlayEvents(sim.StartRound());
             if (TurnBar != null) TurnBar.ShowRound(sim.PredictOrder());
             while (!sim.IsOver)
@@ -82,17 +89,21 @@ namespace UnicornRogue.Battle
                 var actor = sim.NextActor();
                 if (actor == null) break;
                 if (TurnBar != null) TurnBar.SetOrder(sim.PredictOrder(), actor);
+                PreviewNextAlly(actor);
 
                 ActiveSkillData skill = null;
                 BattleUnit target = null;
+                bool persuade = false, defend = false;
                 if (BattleMode.Manual && Command != null && Choose != null && sim.NeedsManualChoice(actor))
                 {
                     yield return ReturnAway();
                     yield return TurnBeat(actor);
                     yield return Choose(actor);
-                    if (!Command.Cancelled) { skill = Command.ChosenSkill; target = Command.ChosenTarget; }
+                    if (!Command.Cancelled) { skill = Command.ChosenSkill; target = Command.ChosenTarget; persuade = Command.ChosenPersuade; defend = Command.ChosenDefend; }
                 }
-                yield return PlayEvents(sim.ActNext(skill, target));
+                if (defend) yield return PlayEvents(sim.Defend());
+                else if (persuade && target != null && Persuade != null) yield return Persuade(actor, target);
+                else yield return PlayEvents(sim.ActNext(skill, target));
 
                 // 내려찍기 · 질풍 연격: 한 번 더 → 다시 고른다
                 while (sim.PendingExtraActor != null && !sim.IsOver)
@@ -113,6 +124,22 @@ namespace UnicornRogue.Battle
             }
             if (!sim.IsOver)
                 yield return PlayEvents(sim.EndRound());
+        }
+
+        /// <summary>
+        /// 연출 중에도 명령 칸이 비어 있지 않게 (12-21): 지금 움직일 유닛(또는 그 뒤 순서)에서 처음 오는 '고를 아군'의 스킬을
+        /// 어둡게 미리 보여준다. 그 아군 차례가 오면 바로 밝아진다.
+        /// </summary>
+        private void PreviewNextAlly(BattleUnit current)
+        {
+            if (!BattleMode.Manual || Command == null || Command.IsChoosing || Choose == null) return;
+            var sim = Sim;
+            if (sim == null) return;
+            BattleUnit next = current != null && sim.NeedsManualChoice(current) ? current : null;
+            if (next == null)
+                foreach (var u in sim.PredictOrder())
+                    if (u != current && sim.NeedsManualChoice(u)) { next = u; break; }
+            if (next != null) Command.ShowIdle(next);
         }
 
         /// <summary>아군 차례가 오면: 그 유닛 표시를 먼저 띄우고 잠깐 쉰 뒤 명령 칸을 연다 (12-18, 정신없지 않게).</summary>
@@ -147,6 +174,7 @@ namespace UnicornRogue.Battle
             // 행동 결과가 다 나온 뒤 원래 화면으로 천천히 + 상태 칸 갱신
             BattleFx.Release();
             RefreshAllStatus();
+            if (TurnBar != null) TurnBar.SyncTags(); // 순서 바의 기절 · 지연 글자는 연출이 끝난 뒤에 (12-22)
         }
 
         /// <summary>모든 유닛의 상태 칸 (기절 · 도발 · 표식 · 능력↓)을 지금 값으로.</summary>
@@ -196,7 +224,7 @@ namespace UnicornRogue.Battle
 
         /// <summary>디버프 · 상태 이름인가 (보라색으로 크게).</summary>
         private static bool IsDebuffLabel(string l) =>
-            !string.IsNullOrEmpty(l) && (l.EndsWith("↓") || l == "기절!" || l == "도발" || l == "표식" || l == "연장");
+            !string.IsNullOrEmpty(l) && (l.EndsWith("↓") || l == "기절!" || l == "도발" || l == "표식" || l == "연장" || l == "묶임!" || l == "묶임 연장");
 
         public IEnumerator PlayEvent(BattleEvent e)
         {
@@ -244,6 +272,16 @@ namespace UnicornRogue.Battle
                         if (av.IsAway) awayView = av;
                     }
                     break;
+                case BattleEventType.Support:
+                    // 공격하지 않는 기술: 기술 이름 → 제자리 동작 (회복 · 디버프 제거는 뒤에 따로)
+                    if (awayView != null) yield return ReturnAway();
+                    if (av != null)
+                    {
+                        av.ShowFloat(e.label, skillNameColor, speed, true);
+                        yield return Wait(0.4f);
+                        yield return av.PlayAttack(speed);
+                    }
+                    break;
                 case BattleEventType.Skip:
                     if (av != null) av.ShowFloat("대기", Color.gray, speed);
                     yield return Wait(0.5f);
@@ -254,7 +292,7 @@ namespace UnicornRogue.Battle
                     {
                         bool debuff = IsDebuffLabel(e.label);
                         av.ShowFloat(string.IsNullOrEmpty(e.label) ? "패시브" : e.label, debuff ? debuffColor : passiveColor, speed, debuff);
-                        if (debuff) av.RefreshStatus(); // 걸리는 순간 상태 칸에도
+                        if (debuff || (e.label != null && e.label.EndsWith("해제"))) av.RefreshStatus(); // 걸리는 · 풀리는 순간 상태 칸에도
                     }
                     yield return Wait(IsDebuffLabel(e.label) ? 0.65f : 0.55f);
                     break;
@@ -292,7 +330,45 @@ namespace UnicornRogue.Battle
                 case BattleEventType.Death:
                     if (av != null) yield return av.PlayDeath(speed);
                     break;
+                case BattleEventType.Recruit:
+                    // 회유 성공: 초록 글자 → 그 적이 사라진다 (쓰러짐이 아니라 우리 편으로)
+                    if (av != null)
+                    {
+                        av.ShowFloat(string.IsNullOrEmpty(e.label) ? "회유 성공!" : e.label, new Color(0.45f, 1f, 0.55f), speed, true);
+                        yield return Wait(0.7f);
+                        yield return av.PlayDeath(speed);
+                    }
+                    break;
+                case BattleEventType.Revive:
+                    if (av != null) yield return av.PlayRevive(e.hpAfter, e.maxHpAfter, speed);
+                    break;
+                case BattleEventType.Gimmick:
+                    // 보스 기믹 (GDD 14.5): 예고 = 컷인 (대사) + 띠, 취소 = 띠가 깨지고 대사, 발동 = 띠가 빠지고 컷인
+                    yield return ReturnAway();
+                    switch (e.gimmickPhase)
+                    {
+                        case GimmickPhase.Warn:
+                            if (GimmickCutIn != null) yield return GimmickCutIn(e);
+                            if (GimmickBanner != null) GimmickBanner.Show(e.label, e.hint);
+                            if (av != null) av.ShowFloat(e.label + "!", new Color(1f, 0.35f, 0.45f), speed, true);
+                            yield return Wait(0.6f);
+                            break;
+                        case GimmickPhase.Cancel:
+                            if (GimmickBanner != null) GimmickBanner.Break();
+                            if (av != null) av.ShowFloat(string.IsNullOrEmpty(e.line) ? "취소!" : e.line, new Color(0.6f, 0.85f, 1f), speed, true);
+                            yield return Wait(1.1f);
+                            break;
+                        case GimmickPhase.Fire:
+                            if (GimmickBanner != null) GimmickBanner.Hide();
+                            if (GimmickCutIn != null) yield return GimmickCutIn(e);
+                            break;
+                        default:
+                            if (GimmickBanner != null) GimmickBanner.Hide();
+                            break;
+                    }
+                    break;
                 case BattleEventType.BattleEnd:
+                    if (GimmickBanner != null) GimmickBanner.Hide();
                     yield return ReturnAway();
                     OnBattleEnd?.Invoke(e);
                     break;

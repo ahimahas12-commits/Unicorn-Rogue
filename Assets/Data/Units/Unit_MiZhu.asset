@@ -24,8 +24,10 @@ MonoBehaviour:
   playable: 1
   isLeader: 1
   leaderEffect: {fileID: 11400000, guid: 6666afbfee3fb44d58d89607966b07d0, type: 2}
+  bossGimmick: {fileID: 0}
   breakSlots: 4
   weaknesses: 00000000
+  personality: 2
   preferredRow: 0
   idleFrames:
   - {fileID: -5908238798454654921, guid: 5e531e77e062144a7a0174f7b085368d, type: 3}
@@ -70,4 +72,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 9f75bdf22f36445a4bb15d0ad5655c25, type: 2}
   - {fileID: 0}
   - {fileID: 0}
-  builderVersion: 18
+  builderVersion: 28

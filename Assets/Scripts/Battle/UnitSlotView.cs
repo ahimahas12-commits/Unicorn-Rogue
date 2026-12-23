@@ -67,6 +67,10 @@ namespace UnicornRogue.Battle
         public SpriteRenderer targetArrow;
         [Tooltip("마우스를 올린 대상의 몸 색 (깜빡임)")]
         public Color hoverTint = new Color(1f, 0.45f, 0.4f, 1f);
+        [Tooltip("아군을 고르는 기술 (응급 처치)의 대상 표시 색")]
+        public Color allyTargetColor = new Color(0.35f, 1f, 0.5f, 1f);
+        private bool IsAllyTarget => Unit != null && Unit.team == Team.Ally;
+        private Color TargetColor => IsAllyTarget ? allyTargetColor : targetMarkerColor;
 
         [Header("떠오르는 글자 (패시브 · 디버프 이름) — 겹치면 위로 쌓인다")]
         [Tooltip("floatText 포함, 동시에 떠 있을 수 있는 글자들")]
@@ -88,6 +92,8 @@ namespace UnicornRogue.Battle
         public Text weaknessText;
         [Tooltip("머리 위 무너짐 표시")]
         public Text brokenText;
+        [Tooltip("회유 대상 고르기: 유닛 밑 '회유 45%' / '회유 불가' (GDD 19장)")]
+        public Text persuadeText;
         public Color pipColor = new Color(1f, 0.85f, 0.3f, 1f);
         public Color pipEmptyColor = new Color(0.25f, 0.25f, 0.25f, 0.9f);
         public Color pipBrokenColor = new Color(1f, 0.3f, 0.2f, 1f);
@@ -106,16 +112,26 @@ namespace UnicornRogue.Battle
         public Color previewColor = new Color(1f, 0.15f, 0.1f, 1f);
 
         [Header("상태 칸 (12-18): HP 바 위 색 네모 + 한 글자, 마우스를 올리면 설명 (빌드 스크립트가 연결)")]
+        [Header("PR 모드: 전투 뒤 경험치 막대 (HP 바 밑, 버팀칸 자리) · 레벨업 화살표")]
+        public Transform expRoot;
+        public Transform expFill;
+        public SpriteRenderer levelUpArrow;
+        public float levelUpArrowY = 1.75f;
         public GameObject[] statusChips;
         public Image[] statusChipImages;
         public Text[] statusChipTexts;
         [Tooltip("마우스를 올리면 뜨는 설명 상자 (꺼둔 상태로 둔다)")]
         public GameObject statusTip;
         public Text statusTipText;
+        public Color bindChipColor = new Color(0.88f, 0.54f, 0.24f, 1f);
         public Color stunChipColor = new Color(0.95f, 0.8f, 0.2f, 1f);
         public Color tauntChipColor = new Color(0.9f, 0.3f, 0.25f, 1f);
         public Color markChipColor = new Color(0.7f, 0.4f, 0.95f, 1f);
         public Color downChipColor = new Color(0.3f, 0.55f, 0.95f, 1f);
+        [Tooltip("[방어] 명령 중 (12-21)")]
+        public Color defendChipColor = new Color(0.35f, 0.75f, 0.45f, 1f);
+        [Tooltip("버프 (방어↑ · 회피↑ · 속도↑, 12-22)")]
+        public Color buffChipColor = new Color(0.25f, 0.68f, 0.3f, 1f);
 
         public BattleUnit Unit { get; private set; }
 
@@ -168,6 +184,8 @@ namespace UnicornRogue.Battle
             if (volleyArrows != null) foreach (var va in volleyArrows) if (va != null) va.gameObject.SetActive(false);
             if (turnArrow != null) turnArrow.gameObject.SetActive(false);
             if (targetArrow != null) targetArrow.gameObject.SetActive(false);
+            if (expRoot != null) expRoot.gameObject.SetActive(false);
+            if (levelUpArrow != null) levelUpArrow.gameObject.SetActive(false);
             hoverTinted = false;
             transform.localPosition = rootHome;
 
@@ -201,7 +219,7 @@ namespace UnicornRogue.Battle
             body.color = Color.white;
             body.transform.localPosition = bodyHome;
             if (idle != null && idle.Length > 0) body.sprite = idle[0];
-            nameText.text = (unit.IsLeader ? "★" : "") + unit.data.unitName;
+            nameText.text = (unit.IsLeader ? "★" : "") + unit.data.unitName + LevelTag(unit);
             RefreshHp();
             SetGhost(Unit.maxHp > 0 ? Unit.hp / (float)Unit.maxHp : 0f);
             ClearPreview();
@@ -211,6 +229,69 @@ namespace UnicornRogue.Battle
                 weaknessText.text = WeaknessLabel(unit.data);
             }
             SetBreak(unit.breakSlots, unit.broken);
+        }
+
+        /// <summary>이름 옆 레벨 (부대원 · 적 모두, 12-20)</summary>
+        private static string LevelTag(BattleUnit u)
+        {
+            int lv = u.member != null ? u.member.level : u.level;
+            return $" <size=18><color=#cccccc>Lv{lv}</color></size>";
+        }
+
+        /// <summary>이름 줄 다시 쓰기 (레벨업 뒤)</summary>
+        public void RefreshName()
+        {
+            if (Unit == null || nameText == null) return;
+            nameText.text = (Unit.IsLeader ? "★" : "") + Unit.data.unitName + LevelTag(Unit);
+        }
+
+        // ── 경험치 막대 · 레벨업 화살표 (PR 모드) ──────────────────────────────────
+
+        /// <summary>경험치 막대 켜기 (버팀칸 자리에 뜬다) · 끄기 (버팀칸 다시 보임).</summary>
+        public void ShowExp(bool on, float ratio = 0f)
+        {
+            if (expRoot == null || Unit == null) return;
+            expRoot.gameObject.SetActive(on);
+            if (on)
+            {
+                SetExpFill(ratio);
+                if (breakPips != null) foreach (var bp in breakPips) if (bp != null) bp.gameObject.SetActive(false);
+            }
+            else SetBreak(Unit.breakSlots, Unit.broken);
+        }
+
+        private void SetExpFill(float r)
+        {
+            if (expFill == null) return;
+            var sc = expFill.localScale;
+            sc.x = Mathf.Clamp01(r);
+            expFill.localScale = sc;
+        }
+
+        /// <summary>경험치 막대가 차오른다: from → (꽉 참 → 0) × wraps → to.</summary>
+        public IEnumerator FillExp(float from, int wraps, float to, float seconds)
+        {
+            if (expRoot == null) yield break;
+            // 진행도를 이어진 수 하나로: from → wraps + to (정수를 지날 때마다 한 번 꽉 찼다가 0부터)
+            float start = Mathf.Clamp01(from), end = Mathf.Max(0, wraps) + Mathf.Clamp01(to);
+            if (end < start) end = start;
+            seconds = Mathf.Max(0.05f, seconds);
+            float t = 0f;
+            while (t < seconds)
+            {
+                t += Time.deltaTime;
+                float p = Mathf.Lerp(start, end, Mathf.Clamp01(t / seconds));
+                float v = p - Mathf.Floor(p);
+                SetExpFill(v < 0.001f && p > start ? 1f : v);
+                yield return null;
+            }
+            SetExpFill(Mathf.Clamp01(to));
+        }
+
+        /// <summary>레벨업 화살표 (머리 위 ▲, 위아래로 통통) 켜기 · 끄기.</summary>
+        public void SetLevelUpArrow(bool on)
+        {
+            if (levelUpArrow != null) levelUpArrow.gameObject.SetActive(on && Unit != null);
         }
 
         // ── 무너짐 표시 ──────────────────────────────────
@@ -356,9 +437,13 @@ namespace UnicornRogue.Battle
             previewOn = true;
         }
 
+        /// <summary>지금 예상 피해로 쓰러질 수 있다고 보이는 중인가 (머리 위 해골, 순서 바 카드의 해골도 이것을 따른다).</summary>
+        public bool ShowsKillMark => previewOn && killMark != null && killMark.gameObject.activeSelf;
+
         public void ClearPreview()
         {
             previewOn = false;
+            if (persuadeText != null) persuadeText.gameObject.SetActive(false);
             if (hpPreview != null) hpPreview.gameObject.SetActive(false);
             if (killMark != null) killMark.gameObject.SetActive(false);
         }
@@ -381,6 +466,17 @@ namespace UnicornRogue.Battle
             }
         }
 
+        /// <summary>회유 대상 고르기: 유닛 밑에 확률 (또는 '회유 불가'). ClearPreview로 끈다.</summary>
+        public void ShowPersuade(string text, Color color)
+        {
+            if (persuadeText == null) return;
+            bool on = Unit != null && !dead && Unit.IsAlive && !string.IsNullOrEmpty(text);
+            persuadeText.gameObject.SetActive(on);
+            if (!on) return;
+            persuadeText.text = text;
+            persuadeText.color = color;
+        }
+
         // ── 수동 모드 표시 ──────────────────────────────────
 
         private int targetState; // 0 꺼짐 · 1 고를 수 있음(깜빡임) · 2 마우스를 올림(진하게)
@@ -397,7 +493,11 @@ namespace UnicornRogue.Battle
         {
             targetState = state;
             if (targetMarker != null) targetMarker.gameObject.SetActive(state > 0);
-            if (targetArrow != null) targetArrow.gameObject.SetActive(state >= 2 && !dead);
+            if (targetArrow != null)
+            {
+                targetArrow.gameObject.SetActive(state >= 2 && !dead);
+                if (IsAllyTarget) targetArrow.color = allyTargetColor;
+            }
         }
 
         /// <summary>월드 좌표가 이 칸의 유닛 위인가 (마우스로 대상 고르기).</summary>
@@ -419,14 +519,14 @@ namespace UnicornRogue.Battle
             }
             if (targetMarker != null && targetMarker.gameObject.activeSelf)
             {
-                var c = targetMarkerColor;
+                var c = TargetColor;
                 c.a = targetState >= 2 ? 1f : 0.25f + 0.5f * wave;
                 targetMarker.color = c;
                 float sc = targetState >= 2 ? 1.2f : 1f;
                 targetMarker.transform.localScale = new Vector3(sc, sc, 1f);
                 if (targetGlow != null)
                 {
-                    var g = targetMarkerColor;
+                    var g = TargetColor;
                     g.a = targetState >= 2 ? 0.75f + 0.25f * wave : 0.2f + 0.3f * wave;
                     targetGlow.color = g;
                 }
@@ -447,7 +547,7 @@ namespace UnicornRogue.Battle
             bool hover = targetState >= 2 && !dead && body != null && body.gameObject.activeSelf;
             if (hover)
             {
-                var c = Color.Lerp(Color.white, hoverTint, 0.35f + 0.65f * wave);
+                var c = Color.Lerp(Color.white, IsAllyTarget ? allyTargetColor : hoverTint, 0.35f + 0.65f * wave);
                 c.a = body.color.a;
                 body.color = c;
                 hoverTinted = true;
@@ -474,20 +574,50 @@ namespace UnicornRogue.Battle
             var u = Unit;
             if (u != null && u.IsAlive && !dead)
             {
+                if (u.defending) AddChip(ref n, "수", defendChipColor, $"방어: 받는 피해 −{BattleSimulator.DefendDamageCutPercent}%", 0);
                 if (u.stunned) AddChip(ref n, "기", stunChipColor, "기절: 다음 행동을 건너뛴다", u.stunExtra);
                 if (u.tauntedBy != null && u.tauntedBy.IsAlive)
                     AddChip(ref n, "도", tauntChipColor, $"도발당함: {u.tauntedBy.data.unitName}만 노린다", u.tauntExtra);
                 if (u.marked)
                     AddChip(ref n, "표", markChipColor, $"표식: 이 유닛을 칠 때 명중 +{BattleSimulator.MarkAccuracyBonus}%p, 받는 피해 +{BattleSimulator.MarkDamagePercent}%", u.markExtra);
+                if (u.bound) AddChip(ref n, "묶", bindChipColor, $"묶임: 회피할 수 없고 속도 -{BattleSimulator.BindSpeedDownPercent}%" + (u.PassivesOff ? ", 패시브가 발동하지 않는다" : ""), u.boundExtra);
+                if (u.delayed) AddChip(ref n, "지", stunChipColor, u.actedThisRound ? "지연: 다음 라운드 차례가 맨 뒤로" : "지연: 이번 라운드 차례가 맨 뒤로", 0);
                 if (u.attackDownPercent > 0) AddChip(ref n, "공", downChipColor, $"공격↓ {u.attackDownPercent}%", u.attackDownExtra);
                 if (u.defenseDownPercent > 0) AddChip(ref n, "방", downChipColor, $"방어↓ {u.defenseDownPercent}%", u.defenseDownExtra);
-                if (u.accuracyDown > 0) AddChip(ref n, "명", downChipColor, $"명중↓ {u.accuracyDown}", u.accuracyDownExtra);
+                if (u.accuracyDown > 0) AddChip(ref n, "명", downChipColor, $"명중률 -{u.accuracyDown}%p", u.accuracyDownExtra);
                 if (u.speedDownPercent > 0) AddChip(ref n, "속", downChipColor, $"속도↓ {u.speedDownPercent}%", u.speedDownExtra);
+                if (u.guardBroken) AddChip(ref n, "가", downChipColor, "가드 불가 (다음 행동까지)", 0);
+                // 버프 (초록, 다음 행동까지)
+                if (u.defenseUpPercent > 0) AddChip(ref n, "방", buffChipColor, $"방어↑ {u.defenseUpPercent}% (다음 행동까지)", 0);
+                if (u.evasionUp > 0) AddChip(ref n, "회", buffChipColor, $"회피↑ +{u.evasionUp} (다음 행동까지)", 0);
+                if (u.speedUpPercent > 0) AddChip(ref n, "속", buffChipColor, $"속도↑ {u.speedUpPercent}% (다음 행동까지)", 0);
             }
             if (statusChips != null)
                 for (int i = n; i < statusChips.Length; i++) if (statusChips[i] != null) statusChips[i].SetActive(false);
             if (statusTipText != null) statusTipText.text = string.Join("\n", statusLines);
             if (statusLines.Count == 0 && statusTip != null) statusTip.SetActive(false);
+        }
+
+        /// <summary>
+        /// 지금 HP 바 위에 떠 있는 상태 네모 (한 글자 + 색)를 다른 칸에 그대로 옮겨 그린다 (명령 칸 위 아군 정보, 12-20).
+        /// 남는 칸은 끈다.
+        /// </summary>
+        public void CopyChipsTo(GameObject[] roots, Image[] images, Text[] texts)
+        {
+            if (roots == null) return;
+            int k = 0;
+            if (statusChips != null)
+                for (int i = 0; i < statusChips.Length && k < roots.Length; i++)
+                {
+                    if (statusChips[i] == null || !statusChips[i].activeSelf) continue;
+                    if (roots[k] != null) roots[k].SetActive(true);
+                    if (images != null && k < images.Length && images[k] != null && statusChipImages != null && i < statusChipImages.Length && statusChipImages[i] != null)
+                        images[k].color = statusChipImages[i].color;
+                    if (texts != null && k < texts.Length && texts[k] != null && statusChipTexts != null && i < statusChipTexts.Length && statusChipTexts[i] != null)
+                        texts[k].text = statusChipTexts[i].text;
+                    k++;
+                }
+            for (; k < roots.Length; k++) if (roots[k] != null) roots[k].SetActive(false);
         }
 
         /// <summary>걸린 상태를 짧은 색 글자 한 줄로 (명령 칸 왼쪽 등). 없으면 "".</summary>
@@ -496,9 +626,12 @@ namespace UnicornRogue.Battle
             if (u == null || !u.IsAlive) return "";
             var list = new List<string>();
             if (u.broken) list.Add("<color=#ff8040>무너짐</color>");
+            if (u.defending) list.Add("<color=#7dd87d>방어</color>");
             if (u.stunned) list.Add("<color=#f2cc33>기절</color>");
             if (u.tauntedBy != null && u.tauntedBy.IsAlive) list.Add("<color=#e6504a>도발당함</color>");
             if (u.marked) list.Add("<color=#b366f2>표식</color>");
+            if (u.bound) list.Add("<color=#e08a3c>묶임</color>");
+            if (u.delayed) list.Add("<color=#f2cc33>지연</color>");
             if (u.attackDownPercent > 0) list.Add("<color=#4d8cf2>공격↓</color>");
             if (u.defenseDownPercent > 0) list.Add("<color=#4d8cf2>방어↓</color>");
             if (u.accuracyDown > 0) list.Add("<color=#4d8cf2>명중↓</color>");
@@ -539,6 +672,8 @@ namespace UnicornRogue.Battle
             UpdateMarkers();
             UpdatePreview();
             UpdateStatusTip();
+            if (levelUpArrow != null && levelUpArrow.gameObject.activeSelf)
+                levelUpArrow.transform.localPosition = new Vector3(0f, levelUpArrowY + 0.12f * Mathf.Abs(Mathf.Sin(Time.time * 6f)), 0f);
             if (brokenText != null && brokenText.gameObject.activeSelf) // 무너짐 표시: 머리 위에서 살짝 흔들림
                 brokenText.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 8f * Mathf.Sin(Time.time * 6f));
             var frames = walking ? walk : idle;
@@ -619,6 +754,19 @@ namespace UnicornRogue.Battle
                 yield return MoveTo(dest, jump, speed);
             }
             yield return AttackUntilHit(speed);
+        }
+
+        /// <summary>회유: 기병처럼 대상 앞까지 달려가 멈춘다 (공격하지 않음). ReturnHome으로 돌아온다.</summary>
+        public IEnumerator DashTo(UnitSlotView target, float speed)
+        {
+            if (Unit == null || target == null || target == this) yield break;
+            Vector3 dir = faceLeft ? Vector3.left : Vector3.right;
+            Vector3 dest = target.transform.position - dir * strikeGap;
+            dest.z = transform.position.z;
+            awayJump = false;
+            away = true;
+            RaiseOrder();
+            yield return MoveTo(dest, false, speed);
         }
 
         /// <summary>공격 그림을 타격 프레임까지 재생하고 돌아온다 (나머지 프레임은 뒤에서 이어서). → 바로 피격이 재생된다.</summary>
@@ -933,6 +1081,32 @@ namespace UnicornRogue.Battle
         }
 
         /// <summary>쓰러짐 — 그림이 사라지고 이름 · HP 바도 지운다.</summary>
+        /// <summary>쓰러졌던 유닛이 되살아남 (유순 '성문을 열어라'): 다시 나타나고 HP 바를 채운다.</summary>
+        public IEnumerator PlayRevive(int hp, int maxHp, float speed)
+        {
+            dead = false;
+            body.gameObject.SetActive(true);
+            hpRoot.gameObject.SetActive(true);
+            nameText.gameObject.SetActive(true);
+            var c = body.color;
+            c.a = 0f;
+            body.color = c;
+            RefreshHp(hp, maxHp);
+            RefreshStatus();
+            ShowFloat("부활!", new Color(0.75f, 0.55f, 1f), speed);
+            float t = 0f;
+            float dur = 0.4f / speed;
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                c.a = Mathf.Clamp01(t / dur);
+                body.color = c;
+                yield return null;
+            }
+            c.a = 1f;
+            body.color = c;
+        }
+
         public IEnumerator PlayDeath(float speed)
         {
             dead = true;

@@ -392,4 +392,4 @@ MonoBehaviour:
       weight: 2
     minUnits: 4
     maxUnits: 4
-  builderVersion: 6
+  builderVersion: 8

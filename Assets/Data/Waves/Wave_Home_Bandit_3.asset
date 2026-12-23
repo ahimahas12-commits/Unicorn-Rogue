@@ -24,8 +24,8 @@ MonoBehaviour:
     isBoss: 0
     candidates:
     - name: "\uC0B0\uC801 \uBB34\uB9AC"
-      appearText: "\uB204\uB7F0 \uB450\uAC74\uC744 \uB450\uB978 \uC0B0\uC801\uB4E4\uC774
-        \uB9C8\uC744 \uAE38\uBAA9\uC744 \uB9C9\uC544\uC120\uB2E4!"
+      appearText: "\uD5D8\uC0C1\uAD82\uC740 \uC0B0\uC801\uB4E4\uC774 \uB9C8\uC744
+        \uAE38\uBAA9\uC744 \uB9C9\uC544\uC120\uB2E4!"
       slots:
       - unit: {fileID: 0}
         activeIndex: 0
@@ -641,4 +641,4 @@ MonoBehaviour:
       weight: 1
     minUnits: 6
     maxUnits: 6
-  builderVersion: 3
+  builderVersion: 4

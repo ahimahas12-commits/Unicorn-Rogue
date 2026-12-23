@@ -13,10 +13,9 @@ MonoBehaviour:
   m_Name: Active_XiahouDun_Breakthrough
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uC815\uBA74 \uB3CC\uD30C"
-  description: "\uB300\uB3C4\uB97C \uD718\uB450\uB974\uBA70 \uC801 \uD558\uB098\uC5D0\uAC8C
-    \uC815\uBA74\uC73C\uB85C \uBD80\uB52A\uCE5C\uB2E4.\n\uAC15\uD0C0: \uC57D\uC810\uC73C\uB85C
-    \uB9DE\uD788\uBA74 \uBC84\uD300\uCE78 \u22122.\n\uBA85\uC911 \uBC30\uC728 -(\uC18C)
-    \xB7 \uACF5\uACA9 \uBC30\uC728 +(\uC18C)"
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4.\n\uAC15\uD0C0:
+    \uC57D\uC810\uC73C\uB85C \uB9DE\uD788\uBA74 \uBC84\uD300\uCE78 \u22122.\n\uBA85\uC911
+    \uBC30\uC728 -(\uC18C) \xB7 \uACF5\uACA9 \uBC30\uC728 +(\uC18C)"
   usableRow: 0
   targetRule: 0
   physicalPower: 130
@@ -37,6 +36,7 @@ MonoBehaviour:
   powerPerTeamGuard: 0
   powerPerTeamGuardMax: 0
   stunChance: 0
+  delayChance: 0
   powerVsActedBonus: 0
   powerVsNotActedBonus: 0
   defenseIgnorePercent: 0
@@ -44,15 +44,38 @@ MonoBehaviour:
   critBonus: 0
   powerVsStatusBonus: 0
   accuracyDownOnHit: 0
+  accuracyDownChance: 100
   markChance: 0
   powerVsAttackedBonus: 0
   extendDebuffChance: 0
   speedDownOnHit: 0
+  attackDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
   moraleOnKill: 0
   moraleOnHit: 0
   firstActionMoraleBonus: 0
   powerWhenLowHpBonus: 0
+  evasionUpAfterAttack: 0
+  defenseUpAfterAttack: 0
+  guardBreakChance: 0
+  powerVsStrongerBonus: 0
+  powerPerSameUnitInRow: 0
+  rowGuardUpChance: 0
+  powerVsSlowerBonus: 0
+  powerVsLastBreakSlot: 0
+  followUpClass: 0
+  followUpPower: 60
   selfGuardUpChance: 0
-  builderVersion: 18
+  healLowestAllyPercent: 0
+  allyEvasionUp: 0
+  bindChance: 0
+  speedDownOnBind: 0
+  powerVsBoundBonus: 0
+  powerVsDebuffedBonus: 0
+  extendBind: 0
+  targetsAlly: 0
+  healTargetBySelfHpPercent: 0
+  cleanseCount: 0
+  healLowestBySelfHpPercent: 0
+  builderVersion: 28

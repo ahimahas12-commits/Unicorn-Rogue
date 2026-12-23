@@ -71,6 +71,9 @@ namespace UnicornRogue
     public static class TraitTable
     {
         // 능력치 번호 (패시브 자신 능력치 · 리더 효과와 같은 순서)
+        /// <summary>글 속에서 특성 이름을 강조하는 색 (편성 특성 칸의 보라를 어두운 대화창에서 읽히게 밝힌 색, 12-23)</summary>
+        public const string TextColorHex = "#B8A0FF";
+
         public const int HP = 0, ATK = 1, DEF = 2, ACC = 3, EVA = 4, CRIT = 5, SPD = 6;
 
         // ── 상황 · 위치 특성 수치 (전투 규칙에서 쓴다) ──
@@ -164,8 +167,16 @@ namespace UnicornRogue
             return byId.TryGetValue(id, out var info) ? info : null;
         }
 
-        /// <summary>레벨에 따른 특성 개수: 처음 1개 + Lv15 + Lv30.</summary>
-        public static int CountForLevel(int level) => 1 + (level >= 15 ? 1 : 0) + (level >= 30 ? 1 : 0);
+        /// <summary>특성을 하나씩 얻는 레벨 (12-23: Lv1에는 없음).</summary>
+        public static readonly int[] LearnLevels = { 5, 10, 15 };
+
+        /// <summary>레벨에 따른 특성 개수.</summary>
+        public static int CountForLevel(int level)
+        {
+            int n = 0;
+            foreach (int lv in LearnLevels) if (level >= lv) n++;
+            return n;
+        }
 
         public const int MaxTraits = 3;
 

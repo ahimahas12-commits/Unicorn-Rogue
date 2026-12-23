@@ -30,7 +30,9 @@ namespace UnicornRogue
         public int counterAccuracyMultiplier = 100;
 
         [Header("피해 배율")]
-        [Tooltip("이 클래스 타입을 공격할 때만 적용")]
+        [Tooltip("가드: HP가 절반 이상일 때만 (텃세)")]
+        public bool requireHpAboveHalf;
+        [Tooltip("이 클래스 타입을 공격할 때만 적용 (SelfAttackedByClass 반격이면 이 클래스에게 공격받을 때)")]
         public ClassType targetClass = ClassType.Infantry;
         public float damageMultiplier = 2f;
 
@@ -43,6 +45,8 @@ namespace UnicornRogue
         public ClassType allyClass = ClassType.Cavalry;
         [Tooltip("AttackUpWhenHit: 쌓이는 공격 상승의 최대치 (%)")]
         public int maxValue;
+        [Tooltip("EvasionVsSlower의 단점: 나보다 속도가 높은 적에게 맞으면 받는 피해 +% (잔상, 12-22)")]
+        public int damageFromFasterPercent;
         [Tooltip("AttackPerRowAlly: 같은 열 아군 1명마다 자신 방어 ±% (단점이면 음수)")]
         public int rowDefensePercent;
 

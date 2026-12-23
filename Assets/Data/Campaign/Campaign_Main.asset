@@ -22,15 +22,44 @@ MonoBehaviour:
     color: {r: 0.78, g: 0.25, b: 0.2, a: 1}
     mapPosition: {x: 840, y: 360}
     occupationGoal: 3
+    bookClass: 2
     stages:
     - normalWave: {fileID: 11400000, guid: b98619dd832554e3fa8a51dda5edbe73, type: 2}
       bossWave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
     - normalWave: {fileID: 11400000, guid: d1498b4c0f9d143e894e86eecf46bd29, type: 2}
       bossWave: {fileID: 11400000, guid: 12c374e0efb874e6ab1d9205a7663641, type: 2}
+  - factionName: "\uC720\uC7A5\uAD70"
+    rulerName: "\uC720\uC7A5"
+    regionName: "\uC775\uC8FC"
+    color: {r: 0.3, g: 0.6, b: 0.35, a: 1}
+    mapPosition: {x: 220, y: 380}
+    occupationGoal: 3
+    bookClass: 1
+    stages:
+    - normalWave: {fileID: 11400000, guid: e79c5859f60b84adb94bd993c6055eeb, type: 2}
+      bossWave: {fileID: 11400000, guid: b340c2196235b4944b178d7d411da9c2, type: 2}
+    - normalWave: {fileID: 11400000, guid: 05af30a0e332d4169a940f8ebf8fbaea, type: 2}
+      bossWave: {fileID: 11400000, guid: dadb0954d75cc49d08fb6547e517cd90, type: 2}
   homeWaves:
   - {fileID: 11400000, guid: 0fc6e6673d6b6498bb36f4a90fa1976d, type: 2}
   - {fileID: 11400000, guid: 582c2ef23e889466abb43d73429b4ee1, type: 2}
   - {fileID: 11400000, guid: 55bd20732156546b3b6f198fdc8004f6, type: 2}
-  clearText: "\uC870\uC870\uAD70\uC744 \uBA78\uB9DD\uC2DC\uCF30\uB2E4!\n\uCC9C\uD558\uAC00
+  prStories:
+  - storyName: "\uC720\uBE44 \uD3B8"
+    faction: 0
+    stages:
+    - stageName: "\uC0B0\uC801 \uD1A0\uBC8C"
+      wave: {fileID: 11400000, guid: 67bd7d3cf261d45bfa1e3b1a5be4075b, type: 2}
+      allyCount: 4
+    - stageName: "\uD615\uB0A8 4\uAD70"
+      wave: {fileID: 11400000, guid: f2f3580252a7a4620a4d0378bc715f8a, type: 2}
+      allyCount: 5
+    - stageName: "\uC720\uC7A5\uAD70 1\uB2E8\uACC4"
+      wave: {fileID: 11400000, guid: 1682d1c4afbd248018d1e9049827834d, type: 2}
+      allyCount: 5
+    - stageName: "\uC720\uC7A5\uAD70 2\uB2E8\uACC4"
+      wave: {fileID: 11400000, guid: b5d5e3a28a0e249fca608011bc5c77f3, type: 2}
+      allyCount: 6
+  clearText: "\uBAA8\uB4E0 \uC801 \uC138\uB825\uC744 \uBA78\uB9DD\uC2DC\uCF30\uB2E4!\n\uCC9C\uD558\uAC00
     \uC6B0\uB9AC \uC190\uC5D0 \uB4E4\uC5B4\uC654\uB2E4. (\uAC8C\uC784 \uD074\uB9AC\uC5B4)"
-  builderVersion: 6
+  builderVersion: 8

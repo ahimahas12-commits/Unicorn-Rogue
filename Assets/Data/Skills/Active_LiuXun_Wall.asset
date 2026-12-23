@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8515d357a5f9418095b91fc6fc5dac4, type: 3}
+  m_Name: Active_LiuXun_Wall
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
+  skillName: "\uC131\uBCBD \uC0AC\uACA9"
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uC804\uC5F4
+    \xB7 \uD6C4\uC5F4 \uC5B4\uB514\uC11C\uB098 \uC4F8 \uC218 \uC788\uB2E4. \uCE58\uBA85
+    +15%p.\n\uACF5\uACA9 \uBC30\uC728 -(\uC18C)"
+  usableRow: 0
+  targetRule: 0
+  physicalPower: 90
+  accuracyMultiplier: 100
+  heavyBreak: 0
+  hitCount: 1
+  firstStrikePowerBonus: 0
+  firstStrikeAccuracyBonus: 0
+  vsClass: 0
+  vsClassDamageMultiplier: 1
+  vsClassExtraHitChance: 0
+  healOnKillPercent: 0
+  taunt: 0
+  tauntChance: 100
+  hitsWholeRow: 0
+  wholeRowBackFirst: 0
+  hitsLine: 0
+  powerPerTeamGuard: 0
+  powerPerTeamGuardMax: 0
+  stunChance: 0
+  delayChance: 0
+  powerVsActedBonus: 0
+  powerVsNotActedBonus: 0
+  defenseIgnorePercent: 0
+  unguardable: 0
+  critBonus: 15
+  powerVsStatusBonus: 0
+  accuracyDownOnHit: 0
+  accuracyDownChance: 100
+  markChance: 0
+  powerVsAttackedBonus: 0
+  extendDebuffChance: 0
+  speedDownOnHit: 0
+  attackDownOnHit: 0
+  extraActionOnKill: 0
+  attackUpPerTargetHit: 0
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  evasionUpAfterAttack: 0
+  defenseUpAfterAttack: 0
+  guardBreakChance: 0
+  powerVsStrongerBonus: 0
+  powerPerSameUnitInRow: 0
+  rowGuardUpChance: 0
+  powerVsSlowerBonus: 0
+  powerVsLastBreakSlot: 0
+  followUpClass: 0
+  followUpPower: 60
+  selfGuardUpChance: 0
+  healLowestAllyPercent: 0
+  allyEvasionUp: 0
+  bindChance: 0
+  speedDownOnBind: 0
+  powerVsBoundBonus: 0
+  powerVsDebuffedBonus: 0
+  extendBind: 0
+  targetsAlly: 0
+  healTargetBySelfHpPercent: 0
+  cleanseCount: 0
+  healLowestBySelfHpPercent: 0
+  builderVersion: 28

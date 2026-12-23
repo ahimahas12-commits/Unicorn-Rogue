@@ -103,10 +103,13 @@ namespace UnicornRogue
         [Range(1, 6)] public int maxUnits = 4;
 
         /// <summary>이번 전투에 나올 적 부대를 새로 만든다 (원본 데이터는 바꾸지 않음).</summary>
-        public EnemyFormation Generate(System.Random rng)
+        public EnemyFormation Generate(System.Random rng) => Generate(rng, null);
+
+        /// <summary>forceAwakened: true/false = 각성 편성을 쓸지 정함 (PR 모드), null = 메인 화면 테스트 스위치.</summary>
+        public EnemyFormation Generate(System.Random rng, bool? forceAwakened)
         {
             var baseF = candidates != null && candidates.Length > 0 ? candidates[rng.Next(candidates.Length)] : null;
-            bool awakened = baseF != null && BossAwakening.TestAwakened && baseF.HasAwakened;
+            bool awakened = baseF != null && (forceAwakened ?? BossAwakening.TestAwakened) && baseF.HasAwakened;
             var src = baseF == null ? null : awakened ? baseF.awakenedSlots : baseF.slots;
             var f = new EnemyFormation
             {

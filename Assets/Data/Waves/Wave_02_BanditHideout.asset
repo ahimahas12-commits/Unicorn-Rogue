@@ -12,11 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f18a338e192c4091b9e14903e8e3106, type: 3}
   m_Name: Wave_02_BanditHideout
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.WaveData
-  waveName: "\uD669\uAC74 \uC794\uB2F9 \uC18C\uD0D5"
-  introText: "\uD669\uAC74\uC758 \uB09C\uC740 \uB05D\uB0AC\uC9C0\uB9CC, \uD769\uC5B4\uC9C4
-    \uC794\uB2F9\uC774 \uC0B0\uC18D \uC740\uC2E0\uCC98\uC5D0 \uBAA8\uC5EC \uB9C8\uC744\uC744
-    \uD138\uACE0 \uC788\uB2E4.\n\uC740\uC2E0\uCC98\uB85C \uAC00\uB294 \uC0B0\uAE38\uC5D0
-    \uB4E4\uC5B4\uC120\uB2E4."
+  waveName: "\uC0B0\uC801 \uC740\uC2E0\uCC98 \uC18C\uD0D5"
+  introText: "\uB5A0\uB3CC\uB358 \uC0B0\uC801\uB4E4\uC774 \uC0B0\uC18D \uC740\uC2E0\uCC98\uC5D0
+    \uBAA8\uC5EC \uB9C8\uC744\uC744 \uD138\uACE0 \uC788\uB2E4.\n\uC740\uC2E0\uCC98\uB85C
+    \uAC00\uB294 \uC0B0\uAE38\uC5D0 \uB4E4\uC5B4\uC120\uB2E4."
   clearText: "\uC0B0\uC801\uB450\uBAA9\uC744 \uC4F0\uB7EC\uB728\uB9AC\uACE0 \uC740\uC2E0\uCC98\uB97C
     \uC18C\uD0D5\uD588\uB2E4!\n\uB9C8\uC744\uC5D0 \uD3C9\uD654\uAC00 \uB3CC\uC544\uC628\uB2E4\u2026
     (\uC6E8\uC774\uBE0C \uD074\uB9AC\uC5B4)"
@@ -26,8 +25,8 @@ MonoBehaviour:
     isBoss: 0
     candidates:
     - name: "\uC0B0\uAE38 \uC21C\uCC30\uC870"
-      appearText: "\uB204\uB7F0 \uB450\uAC74\uC744 \uB450\uB978 \uD669\uAC74\uC801\uB4E4\uC774
-        \uAE38\uC744 \uB9C9\uC544\uC120\uB2E4!"
+      appearText: "\uD5D8\uC0C1\uAD82\uC740 \uC0B0\uC801\uB4E4\uC774 \uAE38\uC744
+        \uB9C9\uC544\uC120\uB2E4!"
       slots:
       - unit: {fileID: 0}
         activeIndex: 0
@@ -140,7 +139,7 @@ MonoBehaviour:
     isBoss: 0
     candidates:
     - name: "\uC57D\uD0C8\uB300"
-      appearText: "\uB9C8\uC744\uC744 \uD138\uACE0 \uB3CC\uC544\uAC00\uB358 \uD669\uAC74\uC801
+      appearText: "\uB9C8\uC744\uC744 \uD138\uACE0 \uB3CC\uC544\uAC00\uB358 \uC0B0\uC801
         \uBB34\uB9AC\uC640 \uB9C8\uC8FC\uCCE4\uB2E4!"
       slots:
       - unit: {fileID: 0}
@@ -604,4 +603,4 @@ MonoBehaviour:
       weight: 1
     minUnits: 6
     maxUnits: 6
-  builderVersion: 3
+  builderVersion: 4

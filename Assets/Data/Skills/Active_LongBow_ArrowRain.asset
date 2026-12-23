@@ -14,8 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uD654\uC0B4\uBE44"
   description: "\uC801 \uD6C4\uC5F4 \uC804\uC6D0\uC744 \uACF5\uACA9\uD55C\uB2E4.
-    \uB9DE\uC740 \uC801\uC740 \uB2E4\uC74C \uD589\uB3D9\uC774 \uB05D\uB0A0 \uB54C\uAE4C\uC9C0
-    \uBA85\uC911 -20.\n\uACF5\uACA9 \uBC30\uC728 --(\uC911)"
+    \uB9DE\uC740 \uC801\uC740 50% \uD655\uB960\uB85C \uB2E4\uC74C \uD589\uB3D9\uC774
+    \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uBA85\uC911\uB960 -35%p.\n\uACF5\uACA9 \uBC30\uC728
+    --(\uC911)"
   usableRow: 2
   targetRule: 0
   physicalPower: 60
@@ -36,22 +37,41 @@ MonoBehaviour:
   powerPerTeamGuard: 0
   powerPerTeamGuardMax: 0
   stunChance: 0
+  delayChance: 0
   powerVsActedBonus: 0
   powerVsNotActedBonus: 0
   defenseIgnorePercent: 0
   unguardable: 0
   critBonus: 0
   powerVsStatusBonus: 0
-  accuracyDownOnHit: 20
+  accuracyDownOnHit: 35
+  accuracyDownChance: 50
   markChance: 0
   powerVsAttackedBonus: 0
   extendDebuffChance: 0
   speedDownOnHit: 0
+  attackDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
   moraleOnKill: 0
   moraleOnHit: 0
   firstActionMoraleBonus: 0
   powerWhenLowHpBonus: 0
+  evasionUpAfterAttack: 0
+  defenseUpAfterAttack: 0
+  guardBreakChance: 0
+  powerVsStrongerBonus: 0
+  powerPerSameUnitInRow: 0
+  rowGuardUpChance: 0
+  powerVsSlowerBonus: 0
+  powerVsLastBreakSlot: 0
+  followUpClass: 0
+  followUpPower: 60
   selfGuardUpChance: 0
-  builderVersion: 18
+  healLowestAllyPercent: 0
+  allyEvasionUp: 0
+  targetsAlly: 0
+  healTargetBySelfHpPercent: 0
+  cleanseCount: 0
+  healLowestBySelfHpPercent: 0
+  builderVersion: 28

@@ -13,11 +13,14 @@ namespace UnicornRogue.MainMenu
         public Text levelText;
         public Image selectFrame;
         public GameObject removeButton;
+        [Tooltip("아직 열지 않은 칸 글 (공적 상점에서 늘림)")]
+        public Text lockedText;
 
-        public void Bind(SquadMember member, bool selected)
+        public void Bind(SquadMember member, bool selected, bool locked = false)
         {
             bool has = member != null && member.data != null;
             content.SetActive(has);
+            if (lockedText != null) lockedText.gameObject.SetActive(!has && locked);
             selectFrame.enabled = has && selected;
             removeButton.SetActive(has && selected);
             if (!has) return;

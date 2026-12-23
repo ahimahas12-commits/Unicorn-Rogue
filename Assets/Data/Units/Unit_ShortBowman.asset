@@ -18,14 +18,16 @@ MonoBehaviour:
   classTypes: 4
   weaponType: 2
   description: "\uAC00\uC7A5 \uAE30\uBCF8\uC801\uC778 \uAD81\uBCD1. \uD6C4\uC5F4\uC5D0\uC11C
-    \uC801 \uD6C4\uC5F4\uC744 \uB178\uB9AC\uACE0, \uC804\uC5F4 \uC544\uAD70\uC774
-    \uACF5\uACA9\uBC1B\uC744 \uB54C\uB9C8\uB2E4 \uD654\uC0B4\uB85C \uBC18\uACA9\uD574
-    \uC804\uC5F4\uC744 \uC9C0\uCF1C\uC900\uB2E4. HP\uC640 \uBC29\uC5B4\uAC00 \uB0AE\uB2E4."
+    \uC801 \uD6C4\uC5F4\uC744 \uB178\uB9AC\uACE0, \uC804\uC5F4 \uC544\uAD70\uACFC
+    \uD638\uD761\uC744 \uB9DE\uCDB0 \uAC19\uC740 \uC801\uC5D0\uAC8C \uD654\uC0B4\uC744
+    \uC774\uC5B4 \uC3DC\uB2E4. HP\uC640 \uBC29\uC5B4\uAC00 \uB0AE\uB2E4."
   playable: 1
   isLeader: 0
   leaderEffect: {fileID: 0}
+  bossGimmick: {fileID: 0}
   breakSlots: 3
   weaknesses: 00000000
+  personality: 6
   preferredRow: 0
   idleFrames:
   - {fileID: 5420657165879536120, guid: d79570516a34247bd8f5d0db8d624f2c, type: 3}
@@ -73,4 +75,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7670ea9286671477084fa9eb437cc6a0, type: 2}
   - {fileID: 11400000, guid: d675c9aa4b709455e8aff6db06dbf870, type: 2}
   - {fileID: 11400000, guid: 87edd989feaa14cbfa157118af33fb7d, type: 2}
-  builderVersion: 18
+  builderVersion: 28

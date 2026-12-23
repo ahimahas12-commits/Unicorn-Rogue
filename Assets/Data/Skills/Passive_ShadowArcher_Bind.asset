@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_ShadowArcher_Bind
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uC794\uC0C1"
+  description: "\uB098\uBCF4\uB2E4 \uC18D\uB3C4\uAC00 \uB0AE\uC740 \uC801\uC5D0\uAC8C
+    \uACF5\uACA9\uBC1B\uC73C\uBA74 \uD68C\uD53C +30. (\uD56D\uC0C1 \uC801\uC6A9)\n\uB2E8\uC810:
+    \uB098\uBCF4\uB2E4 \uC18D\uB3C4\uAC00 \uB192\uC740 \uC801\uC5D0\uAC8C \uB9DE\uC73C\uBA74
+    \uBC1B\uB294 \uD53C\uD574 +20%"
+  usableRow: 0
+  trigger: 3
+  chance: 100
+  effect: 41
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  requireHpAboveHalf: 0
+  targetClass: 1
+  damageMultiplier: 2
+  value: 30
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  damageFromFasterPercent: 20
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 28

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 665842763781842ecbb43fa9e87142ad, type: 3}
+  m_Name: Gimmick_ChenYing
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.BossGimmickData
+  gimmickName: "\uC0AC\uB0E5\uAC10 \uC9C0\uBAA9"
+  description: "\uBCF4\uB77C \uC120\uC758 \uC544\uAD70 \uD558\uB098\uC5D0\uAC8C \uBE44\uCC28\uB97C
+    \uD798\uAECF \uB358\uC838 \uD070 \uD53C\uD574\uB97C \uC8FC\uACE0 \uBB36\uB294\uB2E4.
+    \uC9C0\uBAA9\uB41C \uC720\uB2DB\uC774 [\uBC29\uC5B4] \uC911\uC774\uBA74 \uD53C\uD574\uAC00
+    \uC904\uACE0 \uBB36\uC774\uC9C0 \uC54A\uB294\uB2E4."
+  type: 4
+  cancel: 0
+  cancelHint: "\uC9C4\uC751 \uBB34\uB108\uB728\uB9AC\uAE30 \xB7 \uC9C0\uBAA9\uB41C
+    \uC720\uB2DB\uC740 [\uBC29\uC5B4]\uB85C \uBC84\uD2F0\uAE30"
+  warnLine: "\uC800\uB188\uC774 \uC624\uB298\uC758 \uC0AC\uB0E5\uAC10\uC774\uB2E4.
+    \uB193\uCE58\uC9C0 \uB9C8\uB77C!"
+  fireLine: "\uBE44\uCC28\uB97C \uBC1B\uC544\uB77C!"
+  cancelLine: "\uCCC7, \uC0AC\uB0E5\uAC10\uC774 \uB364\uBCBC\uB4E4\uB2E4\uB2C8...!"
+  skill: {fileID: 11400000, guid: fd7207e8dea3049fc8b7ac2f64680aa1, type: 2}
+  follower: {fileID: 0}
+  targets: 1
+  awakenedTargets: 2
+  awakenedCounterBonus: 30
+  reviveHpPercent: 50
+  awakenedReviveHpPercent: 70
+  firstWarnRound: 2
+  restRounds: 2
+  builderVersion: 28

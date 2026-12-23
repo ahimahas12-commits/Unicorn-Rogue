@@ -7,11 +7,12 @@ using UnicornRogue;
 /// [Tools > Unicorn Rogue > 2. 웨이브 데이터 만들기]
 ///
 /// Assets/Data/Waves/Wave_01_Xinye.asset — "조조의 신야 침공" (208년) 5전투 웨이브를 만든다.
-/// Assets/Data/Waves/Wave_02_BanditHideout.asset — "황건 잔당 소탕" 5전투 웨이브 (황건적 · 은신처 척후병, 보스 산적두목).
+/// Assets/Data/Waves/Wave_02_BanditHideout.asset — "산적 은신처 소탕" 5전투 웨이브 (탈영병 · 은신처 척후병, 보스 산적두목).
 ///   (위 두 웨이브는 예전 시나리오. 지금은 메인 화면에서 고를 수 없고 보관만 한다. 웨이브 씬 testWave로는 쓸 수 있다)
 /// Assets/Data/Campaign/Campaign_Main.asset — 천하 지도 구성: 내 지역 신야 + 적 세력 조조군(허창) 1개.
-///   내 지역을 누르면 '영토 내 산적 토벌' (Wave_Home_Bandit_1~3, 5전투, 황건적 · 은신처 척후병 · 산적두목만, 반복 가능, 이길 때마다 단계 +1, 3단계 유지).
+///   내 지역을 누르면 '영토 내 산적 토벌' (Wave_Home_Bandit_1~3, 5전투, 탈영병 · 은신처 척후병 · 산적두목만, 반복 가능, 이길 때마다 단계 +1, 3단계 유지).
 ///   조조군 웨이브 4개 (Wave_Cao_*): 1단계 일반 3전투 · 1단계 보스 · 2단계 일반 3전투 · 2단계 보스.
+/// Assets/Data/Waves/Wave_PR_Shu_1~4.asset — PR 유비 편 20전투 (12-23). Campaign_Main의 prStories에 순서대로 연결.
 ///   · 전투마다 나올 수 있는 병과 목록과 인원수를 정하고, 칸마다 병과를 무작위로 뽑는다 (보스만 고정 자리).
 ///   · 5번째 = 보스: 조인 부대 / 조홍 부대 중 하나.
 ///   · 배경: Assets/Art/Backgrounds/Plains_Loop.png (가로로 이어지는 그림)
@@ -32,19 +33,30 @@ public static class URWaveDataBuilder
     public const string CaoS1BossPath = WaveDir + "/Wave_Cao_S1_Boss.asset";
     public const string CaoS2NormalPath = WaveDir + "/Wave_Cao_S2_Normal.asset";
     public const string CaoS2BossPath = WaveDir + "/Wave_Cao_S2_Boss.asset";
+    public const string LiuS1NormalPath = WaveDir + "/Wave_Liu_S1_Normal.asset";
+    public const string LiuS1BossPath = WaveDir + "/Wave_Liu_S1_Boss.asset";
+    public const string LiuS2NormalPath = WaveDir + "/Wave_Liu_S2_Normal.asset";
+    public const string LiuS2BossPath = WaveDir + "/Wave_Liu_S2_Boss.asset";
     /// <summary>내 영토 산적 토벌 (지도에서 내 지역을 누르면 나오는 짧은 웨이브, 반복 가능)</summary>
     public static readonly string[] HomeBanditPaths =
     {
         WaveDir + "/Wave_Home_Bandit_1.asset", WaveDir + "/Wave_Home_Bandit_2.asset", WaveDir + "/Wave_Home_Bandit_3.asset",
     };
+    /// <summary>PR 유비 편 4단계 웨이브 (12-23): 산적 → 형남 4군 → 유장군 1단계 → 유장군 2단계</summary>
+    public static readonly string[] PrShuPaths =
+    {
+        WaveDir + "/Wave_PR_Shu_1.asset", WaveDir + "/Wave_PR_Shu_2.asset", WaveDir + "/Wave_PR_Shu_3.asset", WaveDir + "/Wave_PR_Shu_4.asset",
+    };
+    /// <summary>PR 이야기 웨이브 버전 (올리면 이 웨이브들만 다시 덮어쓴다)</summary>
+    public const int PrDataVersion = 4; // 12-23: 형남 무작위 자리에 산적
     /// <summary>산적 토벌 웨이브 버전 (올리면 이 웨이브들만 다시 덮어쓴다)</summary>
-    public const int HomeDataVersion = 3;
+    public const int HomeDataVersion = 4;
     /// <summary>천하 지도 · 조조군 웨이브 버전 (올리면 이것들만 다시 덮어쓴다)</summary>
-    public const int CampaignDataVersion = 6;
+    public const int CampaignDataVersion = 8;
     public const string BackgroundPath = "Assets/Art/Backgrounds/Plains_Loop.png";
     public const int DataVersion = 3;
-    /// <summary>황건 잔당 소탕 웨이브만의 버전 (올리면 이 웨이브만 다시 덮어쓴다)</summary>
-    public const int BanditDataVersion = 3;
+    /// <summary>산적 은신처 소탕 웨이브만의 버전 (올리면 이 웨이브만 다시 덮어쓴다)</summary>
+    public const int BanditDataVersion = 4;
     /// <summary>배경 높이 = 화면 높이 (카메라 크기 6 → 12 유닛)</summary>
     private const float BackgroundWorldHeight = 12f;
 
@@ -79,7 +91,7 @@ public static class URWaveDataBuilder
 
             // 진형 칸: 0~2 = 전열 (위→아래), 3~5 = 후열 (위→아래)
             // 무작위 병과: 자리는 스킬에 맞춰 자동 (추격기병 = 전열, 장궁병 = 후열).
-            // 추격기병 패시브 1 = 보병 사냥, 장궁병 2 = 엄호 사격 (0 = 군수 보급, 1 = 방패 뒤 사격). 숫자 = 잘 나오는 정도
+            // 추격기병 패시브 1 = 보병 사냥, 장궁병 2 = 연계 사격 (0 = 군수 보급, 1 = 방패 뒤 사격). 숫자 = 잘 나오는 정도
             RandomUnitEntry[] xinyePool(bool withQingzhou) => withQingzhou
                 ? new[] { R(pursuit, 1, 3), R(qingzhou, 0, 2), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 2, 2) }
                 : new[] { R(pursuit, 1, 3), R(infantry, 0, 2), R(spear, 0, 2), R(bow, 2, 2) };
@@ -119,7 +131,7 @@ public static class URWaveDataBuilder
         Debug.Log("[URWaveDataBuilder] 웨이브 · 천하 지도 데이터 준비 완료 — 다음: 3. 메인 화면 씬, 4. 전투 씬, 5. 천하 지도 씬");
     }
 
-    /// <summary>"황건 잔당 소탕": 황건적 · 은신처 척후병 위주, 보스 = 산적두목.</summary>
+    /// <summary>"산적 은신처 소탕": 탈영병 · 은신처 척후병 위주, 보스 = 산적두목.</summary>
     private static void BuildBanditWave(Sprite bg)
     {
         var wave = AssetDatabase.LoadAssetAtPath<WaveData>(Wave02Path);
@@ -138,7 +150,7 @@ public static class URWaveDataBuilder
             var ronin = U("Unit_Ronin");
             if (turban == null || scout == null || chief == null || ronin == null)
             {
-                Debug.LogError("[URWaveDataBuilder] 황건적 · 은신처 척후병 · 산적두목 · 낭인 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
+                Debug.LogError("[URWaveDataBuilder] 탈영병 · 은신처 척후병 · 산적두목 · 낭인 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
                 return;
             }
 
@@ -146,16 +158,16 @@ public static class URWaveDataBuilder
             // 숫자 = 잘 나오는 정도 (낭인은 드물게)
             var pool12 = new[] { R(turban, -1, 3), R(scout, -1, 2) };
             var pool34 = new[] { R(turban, -1, 3), R(scout, -1, 2), R(ronin, 0, 1) };
-            wave.waveName = "황건 잔당 소탕";
-            wave.introText = "황건의 난은 끝났지만, 흩어진 잔당이 산속 은신처에 모여 마을을 털고 있다.\n은신처로 가는 산길에 들어선다.";
+            wave.waveName = "산적 은신처 소탕";
+            wave.introText = "떠돌던 산적들이 산속 은신처에 모여 마을을 털고 있다.\n은신처로 가는 산길에 들어선다.";
             wave.clearText = "산적두목을 쓰러뜨리고 은신처를 소탕했다!\n마을에 평화가 돌아온다… (웨이브 클리어)";
             wave.battles = new[]
             {
                 Battle("전투 1", false, 2, 3, pool12,
-                    F("산길 순찰조", "누런 두건을 두른 황건적들이 길을 막아선다!"),
+                    F("산길 순찰조", "험상궂은 산적들이 길을 막아선다!"),
                     F("길목 감시조", "수풀 속에서 척후병이 활을 겨누고 있다!")),
                 Battle("전투 2", false, 3, 4, pool12,
-                    F("약탈대", "마을을 털고 돌아가던 황건적 무리와 마주쳤다!"),
+                    F("약탈대", "마을을 털고 돌아가던 산적 무리와 마주쳤다!"),
                     F("매복조", "바위 뒤에 숨어 있던 척후병들이 화살을 날린다!")),
                 Battle("전투 3", false, 4, 5, pool34,
                     F("은신처 외곽 경비", "은신처 외곽을 지키는 산적 무리가 나타났다!"),
@@ -172,7 +184,7 @@ public static class URWaveDataBuilder
             };
             wave.builderVersion = BanditDataVersion;
         }
-        else Debug.Log("[URWaveDataBuilder] 황건 잔당 소탕 웨이브가 이미 최신이라 적 구성은 그대로 둡니다.");
+        else Debug.Log("[URWaveDataBuilder] 산적 은신처 소탕 웨이브가 이미 최신이라 적 구성은 그대로 둡니다.");
 
         if (wave.background == null) wave.background = bg;
         EditorUtility.SetDirty(wave);
@@ -183,7 +195,7 @@ public static class URWaveDataBuilder
     // ─────────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 내 영토 산적 토벌 1~3단계: 5전투 (잡병 4번 → 산적두목). 황건적 · 은신처 척후병 · 산적두목만 나온다.
+    /// 내 영토 산적 토벌 1~3단계: 5전투 (잡병 4번 → 산적두목). 탈영병 · 은신처 척후병 · 산적두목만 나온다.
     /// 뒤 전투일수록 · 단계가 오를수록 적이 많아지고 스킬이 섞인다 (보스전 두목 포함 3명 → 4명 → 6명).
     /// </summary>
     private static WaveData[] BuildHomeWaves(Sprite bg)
@@ -193,11 +205,11 @@ public static class URWaveDataBuilder
         var chief = U("Unit_BanditChief");
         if (turban == null || scout == null || chief == null)
         {
-            Debug.LogError("[URWaveDataBuilder] 황건적 · 은신처 척후병 · 산적두목 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
+            Debug.LogError("[URWaveDataBuilder] 탈영병 · 은신처 척후병 · 산적두목 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
             return null;
         }
-        // 액티브 번호: 황건적 0 몰려 베기 · 1 모래 뿌리기 / 척후병 0 표식 사격 · 1 발목 사격 · 2 연막 뿌리기
-        // 패시브 번호: 황건적 1 인해전술 · 0 모래 바람 / 척후병 0 숨어 쏘기 / 두목 0 광폭
+        // 액티브 번호: 탈영병 0 몰려 베기 · 1 모래 뿌리기 / 척후병 0 표식 사격 · 1 발목 사격 · 2 연막 뿌리기
+        // 패시브 번호: 탈영병 1 인해전술 · 0 모래 바람 / 척후병 0 숨어 쏘기 / 두목 0 광폭
         // 척후병 스킬은 후열 전용이라 자동으로 후열. 숫자 = 잘 나오는 정도
         var basic = new[] { RA(turban, 0, 1, 3), RA(scout, 0, 0, 2) };
         var mixed = new[] { RA(turban, 0, 1, 3), RA(turban, 1, 0, 1), RA(scout, 0, 0, 2), RA(scout, 1, 0, 1) };
@@ -229,12 +241,12 @@ public static class URWaveDataBuilder
         {
             wave.waveName = $"영토 내 산적 토벌 {level}단계";
             wave.introText = level == 1
-                ? "우리 영토 안 산골 마을에 황건 잔당이 숨어들어 백성을 괴롭히고 있다는 소식이다.\n산적을 몰아내러 간다."
+                ? "우리 영토 안 산골 마을에 산적 떼가 숨어들어 백성을 괴롭히고 있다는 소식이다.\n산적을 몰아내러 간다."
                 : "쫓겨났던 산적들이 더 큰 무리를 지어 다시 영토 안으로 숨어들었다.\n산적을 몰아내러 간다.";
             wave.clearText = "산적두목을 쓰러뜨리고 영토 안의 산적을 몰아냈다!";
             var normals = new[]
             {
-                new[] { F("산적 무리", "누런 두건을 두른 산적들이 마을 길목을 막아선다!"),
+                new[] { F("산적 무리", "험상궂은 산적들이 마을 길목을 막아선다!"),
                         F("숲속 매복", "수풀 속에서 척후병이 활을 겨누고 있다!") },
                 new[] { F("약탈 무리", "마을을 털던 산적들이 무기를 들고 달려든다!"),
                         F("고갯길 매복", "고갯길 바위 뒤에서 산적들이 튀어나온다!") },
@@ -353,6 +365,94 @@ public static class URWaveDataBuilder
                     EP(pursuit, 0, 1).Elite(), EP(zhangLiao, 0, 1, 2), EP(pursuit, 0, 1).Elite(),
                     EP(crossbow, 1, 2).Elite(), EP(tiger, 1), EP(crossbow, 1, 2).Elite())));
 
+        // ───────── 유장군 (12-19, GDD 16.4~16.6: 지연 + 회피, 유비 시작 기준 가장 쉬운 세력) ─────────
+        var banshun = U("Unit_Banshun");
+        var dongzhou = U("Unit_Dongzhou");
+        var shadow = U("Unit_ShadowArcher");
+        var mtAxe = U("Unit_MountainAxe");
+        var zhangRen = U("Unit_ZhangRen");
+        var yanYan = U("Unit_YanYan");
+        var huangQuan = U("Unit_HuangQuan");
+        var liuXun = U("Unit_LiuXun");
+        if (liuXun == null || banshun == null || dongzhou == null || shadow == null || mtAxe == null || zhangRen == null || yanYan == null || huangQuan == null)
+        {
+            Debug.LogError("[URWaveDataBuilder] 유장군 유닛 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
+            return;
+        }
+        if (U("Unit_ChenYing") == null || U("Unit_NetHunter") == null || U("Unit_GuiyangCavalry") == null)
+        {
+            Debug.LogError("[URWaveDataBuilder] 형남 유닛 데이터가 없습니다. 먼저 1. 유닛 데이터 만들기를 실행하세요.");
+            return;
+        }
+        // 1단계: 공용 병사 절반 + 판순병 · 동주병 · 그림자 사수 (도끼병 없음). 2단계: 유장군 위주 + 산악 도끼병
+        var lpool1 = new[] { R(banshun, 0, 2), R(dongzhou, 0, 2), R(shadow, 0, 2), R(infantry, 0, 2), R(spear, 0, 1), R(bow, 2, 2) };
+        var lpool2 = new[] { R(banshun, 0, 3), R(dongzhou, 0, 3), R(shadow, 0, 3), R(mtAxe, 0, 2), R(infantry, 0, 1), R(bow, 2, 1) };
+
+        var l1Normal = CampaignWave(LiuS1NormalPath, bg, "유장군 토벌 · 1단계",
+            "익주로 들어가는 험한 산길.\n유장군이 길목마다 숨어 기다리고 있다.",
+            "익주 입구의 산길을 뚫었다!",
+            Battle("전투 1", false, 3, 3, lpool1,
+                F("산길 수비대", "산길을 지키던 유장군이 바위 뒤에서 나타났다!"),
+                F("판순병 무리", "나무 방패를 든 판순병들이 산비탈을 뛰어 내려온다!")),
+            Battle("전투 2", false, 3, 4, lpool1,
+                F("동주병 방진", "창을 나란히 세운 동주병이 길을 막아섰다!"),
+                F("숲속 사수대", "숲속 어딘가에서 화살이 날아온다!")),
+            Battle("전투 3", false, 4, 4, lpool1,
+                F("관문 앞 진지", "관문 앞에 유장군이 진을 치고 있다!"),
+                F("혼성 매복대", "판순병과 사수들이 함께 매복해 있었다!")));
+
+        var l1Boss = CampaignWave(LiuS1BossPath, bg, "유장군 장수",
+            "유장군의 장수가 직접 군을 이끌고 나왔다.\n이 싸움을 이기면 성도로 가는 길이 열린다.",
+            "유장군의 장수를 물리쳤다!",
+            Battle("보스: 유장군 장수", true, 5, 6, lpool1,
+                // 장임 '낙봉파 매복' (GDD 16.4~16.6, 기믹 14.5): 그림자 사수를 먼저
+                Boss(F("장임 부대", "장임: \"이 산길은 너희의 무덤이 될 것이다. 사수들, 자리를 지켜라.\"",
+                        EP(banshun, 0), EP(zhangRen, 0, 1), EP(banshun, 0),
+                        EP(shadow, 0), null, EP(shadow, 0)),
+                    "장임(각성): \"이번엔 둘을 노린다. 화살을 아끼지 마라!\"",
+                    EP(banshun, 0, 1).Elite(), EP(zhangRen, 0, 1, 2), EP(banshun, 0, 1).Elite(),
+                    EP(shadow, 0), EP(shadow, 0, 1).Elite(), EP(shadow, 0)),
+                // 엄안 '항복하는 장군은 없다': 빠른 노장, 예고 라운드 안에 무너뜨리기
+                Boss(F("엄안 부대", "엄안: \"늙었다고 얕보지 마라. 파군은 이 엄안이 지킨다!\"",
+                        EP(dongzhou, 0), EP(yanYan, 0, 1), EP(banshun, 0),
+                        EP(shadow, 0), null, EP(shadow, 0)),
+                    "엄안(각성): \"몇 번을 와도 같다. 이 늙은이는 물러서지 않는다!\"",
+                    EP(dongzhou, 0, 2).Elite(), EP(yanYan, 0, 1, 2), EP(dongzhou, 0, 2).Elite(),
+                    EP(shadow, 0), EP(shadow, 0, 1).Elite(), EP(shadow, 0))));
+
+        var l2Normal = CampaignWave(LiuS2NormalPath, bg, "유장군 토벌 · 2단계",
+            "성도가 가까워졌다.\n산을 아는 유장군 정예가 길목을 막는다.",
+            "성도로 가는 마지막 관문을 넘었다!",
+            Battle("전투 1", false, 4, 4, lpool2,
+                F("성도 외곽 수비대", "성도 외곽을 지키는 유장군 정예가 나타났다!"),
+                F("산악 도끼부대", "큰 도끼를 멘 산사람들이 길을 막아섰다!")),
+            Battle("전투 2", false, 4, 5, lpool2,
+                F("동주병 본대", "동주병 본대가 창벽을 세웠다!"),
+                F("그림자 사수대", "어디서 쏘는지도 모를 화살이 쏟아진다!")),
+            Battle("전투 3", false, 5, 5, lpool2,
+                F("관문 수비대", "관문 위아래로 유장군이 겹겹이 늘어섰다!"),
+                F("혼성 정예대", "도끼병과 판순병이 함께 밀려온다!")));
+
+        // 2단계 보스: 황권 또는 유순
+        var l2Boss = CampaignWave(LiuS2BossPath, bg, "성도 결전",
+            "성도 앞 마지막 관문. 유장군의 책사가 기다리고 있다.\n이기면 유장군은 무너진다.",
+            "성도를 함락했다!",
+            Battle("보스: 성도 수비", true, 5, 6, lpool2,
+                // 황권 '관문 역습': 전열이 있으면 버팀칸 피해 절반 → 관통 돌격 · 사기 붕괴
+                Boss(F("황권 부대", "황권: \"이 관문은 쉽게 열리지 않는다. 열릴 때는 너희가 무너질 때다.\"",
+                        EP(dongzhou, 0), EP(mtAxe, 0), EP(dongzhou, 0),
+                        EP(shadow, 0), EP(huangQuan, 0, 1), null),
+                    "황권(각성): \"계책은 이미 다 세워 두었다. 관문 위의 사수들도 함께 친다.\"",
+                    EP(dongzhou, 0, 2).Elite(), EP(mtAxe, 0, 2).Elite(), EP(dongzhou, 0, 2).Elite(),
+                    EP(shadow, 0), EP(huangQuan, 0, 1, 2), EP(shadow, 0)),
+                // 유순 '성문을 열어라': 쓰러진 호위가 되살아나 곧바로 공격 → 예고 동안 유순을 무너뜨리기
+                Boss(F("유순 부대", "유순: \"낙성은 1년을 버텼다. 너희가 몇 번을 쓰러뜨려도 우리는 다시 일어선다.\"",
+                        EP(dongzhou, 0), EP(banshun, 0), EP(dongzhou, 0),
+                        EP(shadow, 0), EP(liuXun, 0, 1), null),
+                    "유순(각성): \"성문 안의 병사들이 모두 깨어 있다. 몇 번이든 다시 일어선다!\"",
+                    EP(dongzhou, 0, 2), EP(mtAxe, 0, 2), EP(banshun, 0, 1).Elite(),
+                    EP(shadow, 0), EP(liuXun, 0, 1, 2), EP(shadow, 0, 1).Elite())));
+
         var campaign = AssetDatabase.LoadAssetAtPath<CampaignData>(CampaignPath);
         bool create = campaign == null;
         if (create)
@@ -366,7 +466,7 @@ public static class URWaveDataBuilder
             campaign.playerRegionName = "신야";
             campaign.playerColor = new Color(0.25f, 0.45f, 0.85f);
             campaign.playerMapPosition = new Vector2(520f, 640f);
-            campaign.clearText = "조조군을 멸망시켰다!\n천하가 우리 손에 들어왔다. (게임 클리어)";
+            campaign.clearText = "모든 적 세력을 멸망시켰다!\n천하가 우리 손에 들어왔다. (게임 클리어)";
             campaign.factions = new[]
             {
                 new CampaignFaction
@@ -381,6 +481,19 @@ public static class URWaveDataBuilder
                         new CampaignStage { normalWave = s2Normal, bossWave = s2Boss },
                     },
                 },
+                new CampaignFaction
+                {
+                    factionName = "유장군", rulerName = "유장", regionName = "익주",
+                    color = new Color(0.3f, 0.6f, 0.35f),
+                    mapPosition = new Vector2(220f, 380f),
+                    occupationGoal = 3,
+                    bookClass = ClassType.Infantry,
+                    stages = new[]
+                    {
+                        new CampaignStage { normalWave = l1Normal, bossWave = l1Boss },
+                        new CampaignStage { normalWave = l2Normal, bossWave = l2Boss },
+                    },
+                },
             };
             campaign.builderVersion = CampaignDataVersion;
         }
@@ -388,7 +501,119 @@ public static class URWaveDataBuilder
         // 내 영토 산적 토벌 1~3단계
         if (homes != null && (campaign.homeWaves == null || campaign.homeWaves.Length != homes.Length || campaign.homeWaves.Any(w => w == null)))
             campaign.homeWaves = homes;
+        // PR 이야기 (단계 순서만 연결하므로 늘 새로 넣는다)
+        if (homes != null)
+            campaign.prStories = new[] { BuildShuStory(bg, homes[0], l1Boss, l2Boss) };
         EditorUtility.SetDirty(campaign);
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // PR 유비 편 (12-23, GDD 19장): 신야에서 쫓겨 익주로 들어가기까지 20전투
+    // ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// 한 단계 = 일반 전투 4번 + 보스 1번 (보스는 천하 지도 보스 웨이브의 것을 그대로).
+    /// 일반 전투마다 그 세력다운 핵심 조합 (3~4명)이 꼭 나오고, 남은 자리는 pool에서 무작위. 뒤로 갈수록 인원이 는다.
+    /// </summary>
+    private static PrStory BuildShuStory(Sprite bg, WaveData bandit, WaveData liuBoss1, WaveData liuBoss2)
+    {
+        var hunter = U("Unit_NetHunter");
+        var rider = U("Unit_GuiyangCavalry");
+        var chenYing = U("Unit_ChenYing");
+        var infantry = U("Unit_LightInfantry");
+        var spear = U("Unit_ScoutCavalry");
+        var bow = U("Unit_ShortBowman");
+        var grunt = U("Unit_YellowTurban");
+        var scout = U("Unit_HideoutScout");
+        var banshun = U("Unit_Banshun");
+        var dongzhou = U("Unit_Dongzhou");
+        var shadow = U("Unit_ShadowArcher");
+        var axe = U("Unit_MountainAxe");
+        EnemyUnitEntry N(UnitData u) => E(u, -1); // 일반 적: 패시브는 레벨로 열린다
+
+        // 형남 4군 (12-23, GDD 16.7): 그물 사냥꾼이 묶고, 계양 기병이 몰아친다
+        // 남은 자리에는 산적도 섞인다 (12-23): 척후병 표식 + 사냥감 노리기, 산적 구간에서 놓친 유닛을 회유할 기회
+        var jnPool = new[] { R(hunter, -1, 2), R(rider, -1, 2), R(infantry, -1, 2), R(grunt, -1, 1), R(scout, -1, 1) };
+        EnemyFormation jnNet() => F("그물 매복", "보병이 길을 막은 사이, 숲에서 그물 달린 화살이 날아온다!", N(infantry), null, N(infantry), null, N(hunter));
+        EnemyFormation jnDrive() => F("계양 몰이꾼", "계양 기병들이 밧줄을 휘두르며 양쪽에서 몰아온다!", N(rider), null, N(rider), null, N(hunter));
+        EnemyFormation jnWood() => F("숲속 사냥꾼들", "나무 사이로 그물을 든 사냥꾼들이 이쪽을 노린다!", null, N(rider), null, N(hunter), null, N(hunter));
+        var jingnan = PrWave(PrShuPaths[1], bg,
+            "조조의 대군이 신야로 밀려온다. 유비는 백성을 이끌고 남쪽으로 물러났다.\n양양성은 끝내 문을 열어 주지 않았다. 머물 땅을 찾아 형남 4군으로 향한다.",
+            "형남 4군을 손에 넣었다!\n이제 서쪽, 익주로 향한다.", null,
+            Battle("전투 1", false, 4, 4, jnPool, jnNet(), jnDrive()),
+            Battle("전투 2", false, 4, 4, jnPool, jnDrive(), jnWood()),
+            Battle("전투 3", false, 5, 5, jnPool, jnNet(), jnWood()),
+            Battle("전투 4", false, 5, 5, jnPool, jnNet(), jnDrive(), jnWood()),
+            Battle("보스: 계양의 장수", true, 6, 6, jnPool,
+                // 진응 '사냥감 지목': 고정 편성. 사냥꾼이 묶고 기병과 진응이 몰아친다 → 후열 사냥꾼부터, 지목되면 [방어]
+                Boss(F("진응 부대", "진응: \"조범 태수의 명이다. 이 비차로 네놈들을 사냥해 주마!\"",
+                        EP(infantry, 0), EP(chenYing, 0, 1), EP(rider, 1),
+                        EP(hunter, 0), null, EP(hunter, 1)),
+                    "진응(각성): \"이번엔 둘을 한꺼번에 잡는다. 그물을 펼쳐라!\"",
+                    EP(rider, 0, 1).Elite(), EP(chenYing, 0, 1, 2), EP(rider, 0, 1).Elite(),
+                    EP(hunter, 0), EP(hunter, 0, 2).Elite(), EP(hunter, 1))));
+
+        var liuPool1 = new[] { R(banshun, -1, 2), R(dongzhou, -1, 2), R(shadow, -1, 2), R(infantry, -1, 1), R(spear, -1, 1), R(bow, -1, 1) };
+        EnemyFormation liuWall() => F("동주병 창벽", "동주병이 창벽을 세우고, 어디선가 화살이 날아온다!", N(dongzhou), null, N(dongzhou), null, N(shadow));
+        EnemyFormation liuDodge() => F("판순병 유격대", "판순병들이 바위 사이를 날듯이 뛰어 내려온다!", N(banshun), null, N(banshun), null, N(shadow));
+        EnemyFormation liuAmbush() => F("숲속 사수대", "경보병 하나가 앞을 막고, 숲속에서 화살이 쏟아진다!", null, N(infantry), null, N(shadow), null, N(shadow));
+        var liu1 = PrWave(PrShuPaths[2], bg,
+            "익주로 들어가는 험한 산길.\n유장군이 길목마다 숨어 기다리고 있다.",
+            "익주 입구의 산길을 뚫었다!\n성도가 멀리 보이기 시작한다.", liuBoss1,
+            Battle("전투 1", false, 5, 5, liuPool1, liuWall(), liuDodge()),
+            Battle("전투 2", false, 5, 5, liuPool1, liuDodge(), liuAmbush()),
+            Battle("전투 3", false, 5, 5, liuPool1, liuWall(), liuAmbush()),
+            Battle("전투 4", false, 5, 5, liuPool1, liuWall(), liuDodge(), liuAmbush()));
+
+        var liuPool2 = new[] { R(banshun, -1, 3), R(dongzhou, -1, 3), R(shadow, -1, 3), R(axe, -1, 2), R(bow, -1, 1) };
+        EnemyFormation liuAxe() => F("산악 도끼부대", "큰 도끼를 멘 산사람들이 길을 막아섰다!", N(axe), null, N(axe), null, N(shadow));
+        EnemyFormation liuGuard() => F("성도 수비대", "창벽 뒤에 사수들이 줄지어 섰다. 성도의 정예다!", N(dongzhou), null, N(dongzhou), N(shadow), null, N(shadow));
+        EnemyFormation liuMixed() => F("혼성 정예대", "도끼병과 판순병이 함께 밀려온다!", N(banshun), null, N(axe), null, N(shadow));
+        var liu2 = PrWave(PrShuPaths[3], bg,
+            "성도가 가까워졌다.\n산을 아는 유장군 정예가 마지막 길목을 막는다.",
+            "성도를 손에 넣었다!\n떠돌던 유비군이 마침내 자리를 잡았다.", liuBoss2,
+            Battle("전투 1", false, 5, 5, liuPool2, liuAxe(), liuGuard()),
+            Battle("전투 2", false, 5, 5, liuPool2, liuMixed(), liuAxe()),
+            Battle("전투 3", false, 6, 6, liuPool2, liuGuard(), liuMixed()),
+            Battle("전투 4", false, 6, 6, liuPool2, liuAxe(), liuGuard(), liuMixed()));
+
+        var first = PrWave(PrShuPaths[0], bg,
+            "유비가 머무는 신야. 산적 떼가 산골 마을을 괴롭히고 있다는 소식이다.\n산적을 몰아내러 간다.",
+            "산적두목을 쓰러뜨리고 신야를 지켰다!\n그런데 북쪽에서 흙먼지가 피어오른다…", bandit, bandit.battles.Where(b => !b.isBoss).ToArray());
+        return new PrStory
+        {
+            storyName = "유비 편", faction = Faction.Shu,
+            stages = new[]
+            {
+                new PrStage { stageName = "산적 토벌", wave = first, allyCount = 4 },
+                new PrStage { stageName = "형남 4군", wave = jingnan, allyCount = 5 },
+                new PrStage { stageName = "유장군 1단계", wave = liu1, allyCount = 5 },
+                new PrStage { stageName = "유장군 2단계", wave = liu2, allyCount = 6 },
+            },
+        };
+    }
+
+    /// <summary>PR 단계 웨이브 하나 = 일반 전투들 + bossSource의 보스 전투 (null이면 battles에 보스까지 들어 있음). 버전이 최신이면 구성은 그대로 둔다.</summary>
+    private static WaveData PrWave(string path, Sprite bg, string intro, string clear, WaveData bossSource, params WaveBattle[] normals)
+    {
+        var wave = AssetDatabase.LoadAssetAtPath<WaveData>(path);
+        bool create = wave == null;
+        if (create)
+        {
+            wave = ScriptableObject.CreateInstance<WaveData>();
+            AssetDatabase.CreateAsset(wave, path);
+        }
+        if (create || wave.builderVersion < PrDataVersion)
+        {
+            wave.waveName = "PR 유비 편";
+            wave.introText = intro;
+            wave.clearText = clear;
+            wave.battles = bossSource == null ? normals : normals.Concat(bossSource.battles.Where(b => b.isBoss).Take(1)).ToArray();
+            wave.builderVersion = PrDataVersion;
+        }
+        if (wave.background == null) wave.background = bg;
+        EditorUtility.SetDirty(wave);
+        return wave;
     }
 
     /// <summary>천하 지도용 웨이브 하나. 이미 있고 버전이 최신이면 구성은 그대로 둔다.</summary>

@@ -20,8 +20,11 @@ namespace UnicornRogue.MainMenu
         public Text descText;
         public Color nameColor = Color.white;
         public Color descColor = Color.white;
-        public Color lockedNameColor = new Color(0.32f, 0.32f, 0.35f);
-        public Color lockedDescColor = new Color(0.24f, 0.24f, 0.27f);
+        [Header("잠긴 기술 (12-22): 이름 · 설명을 어둡게 보여주고 오른쪽 위에 자물쇠 + 작은 조건 글")]
+        public GameObject lockRoot;
+        public Text lockText;
+        [Range(0f, 1f)] public float lockedDim = 0.4f;
+        public Color lockedTextColor = new Color(0.58f, 0.58f, 0.62f);
 
         [Header("액티브 = 라디오 버튼 / 패시브 = ON · OFF")]
         public bool isPassive;
@@ -36,7 +39,8 @@ namespace UnicornRogue.MainMenu
 
         /// <param name="skillName">없으면 null</param>
         /// <param name="equipped">액티브 = 장착 중, 패시브 = 켜짐</param>
-        public void Set(string skillName, string description, bool learned, int learnLevel, bool equipped)
+        /// <param name="need">잠겼을 때 자물쇠 밑 작은 글 (예: "숙련 1")</param>
+        public void Set(string skillName, string description, bool learned, string need, bool equipped)
         {
             if (!isPassive) equipped = true; // 액티브: 배운 기술은 모두 쓴다
             bool has = !string.IsNullOrEmpty(skillName);
@@ -44,8 +48,10 @@ namespace UnicornRogue.MainMenu
             bool dim = usable && !equipped;
             button.interactable = usable;
             highlight.enabled = usable && equipped && isPassive;
-            nameBg.color = !usable ? lockedNameColor : dim ? Dim(nameColor) : nameColor;
-            descBg.color = !usable ? lockedDescColor : dim ? Dim(descColor) : descColor;
+            nameBg.color = !usable ? Mul(nameColor, lockedDim) : dim ? Dim(nameColor) : nameColor;
+            descBg.color = !usable ? Mul(descColor, lockedDim) : dim ? Dim(descColor) : descColor;
+            if (lockRoot != null) lockRoot.SetActive(!learned);
+            if (lockText != null) lockText.text = need;
 
             if (radio != null) radio.SetActive(false);
             if (radioDot != null) radioDot.enabled = equipped;
@@ -58,24 +64,20 @@ namespace UnicornRogue.MainMenu
 
             if (!has)
             {
-                nameText.text = learned ? "-" : $"Lv.{learnLevel} 습득";
+                nameText.text = "-";
                 descText.text = "";
-            }
-            else if (!learned)
-            {
-                nameText.text = $"{skillName}  (Lv.{learnLevel} 습득)";
-                descText.text = description;
             }
             else
             {
                 nameText.text = skillName;
                 descText.text = description;
             }
-            var textColor = !usable ? new Color(0.65f, 0.65f, 0.68f) : dim ? new Color(0.6f, 0.6f, 0.64f) : Color.white;
+            var textColor = !usable ? lockedTextColor : dim ? new Color(0.6f, 0.6f, 0.64f) : Color.white;
             nameText.color = textColor;
             descText.color = textColor;
         }
 
-        private Color Dim(Color c) => new Color(c.r * dimFactor, c.g * dimFactor, c.b * dimFactor, c.a);
+        private Color Dim(Color c) => Mul(c, dimFactor);
+        private static Color Mul(Color c, float f) => new Color(c.r * f, c.g * f, c.b * f, c.a);
     }
 }

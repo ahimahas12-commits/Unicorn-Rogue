@@ -15,22 +15,37 @@ namespace UnicornRogue.MainMenu
         public Image background;
         public Text label;
         public Color learnedColor = Color.white;
-        public Color lockedColor = new Color(0.35f, 0.35f, 0.38f);
+        [Header("잠긴 기술 (12-22): 이름은 어둡게 · 오른쪽에 자물쇠 + 작은 조건 글")]
+        public Text lockedLabel;
+        public GameObject lockRoot;
+        public Text lockText;
+        [Range(0f, 1f)] public float lockedDim = 0.4f;
+        public Color lockedTextColor = new Color(0.58f, 0.58f, 0.62f);
 
         private string tooltip;
 
         /// <param name="skillName">스킬 이름 (없으면 null)</param>
         /// <param name="description">설명창에 보일 글 (없으면 null)</param>
-        public void Set(string skillName, string description, bool learned, int learnLevel)
+        /// <param name="need">자물쇠 밑 작은 글 (예: "숙련 1")</param>
+        /// <param name="needLong">설명창에 보일 조건 (예: "숙련도 1단계에 습득")</param>
+        public void Set(string skillName, string description, bool learned, string need, string needLong)
         {
             bool hasSkill = !string.IsNullOrEmpty(skillName);
-            background.color = learned && hasSkill ? learnedColor : lockedColor;
+            bool open = learned && hasSkill;
+            background.color = open ? learnedColor : Dim(learnedColor);
+            label.gameObject.SetActive(learned);
+            if (lockedLabel != null) lockedLabel.gameObject.SetActive(!learned);
+            if (lockRoot != null) lockRoot.SetActive(!learned);
 
             if (!learned)
             {
-                label.text = $"Lv.{learnLevel} 습득";
-                label.color = new Color(0.7f, 0.7f, 0.7f);
-                tooltip = hasSkill ? $"{skillName}  (Lv.{learnLevel}에 습득)\n{description}" : null;
+                if (lockedLabel != null)
+                {
+                    lockedLabel.text = hasSkill ? skillName : "-";
+                    lockedLabel.color = lockedTextColor;
+                }
+                if (lockText != null) lockText.text = need;
+                tooltip = hasSkill ? $"{skillName}  <color=#aaaaaa>({needLong})</color>\n{description}" : null;
             }
             else
             {
@@ -39,6 +54,21 @@ namespace UnicornRogue.MainMenu
                 tooltip = hasSkill ? $"{skillName}\n{description}" : null;
             }
         }
+
+        /// <summary>잠긴 기술 조건: 아군 = 숙련도 단계, 적 (숙련도 없음) = 레벨.</summary>
+        public static string NeedShort(bool active, int i, bool byLevel)
+        {
+            if (byLevel) return $"Lv.{(active ? UnitData.ActiveLearnLevels : UnitData.PassiveLearnLevels)[i]}";
+            return $"숙련 {(active ? UnitData.ActiveMasterySteps : UnitData.PassiveMasterySteps)[i]}";
+        }
+
+        public static string NeedLong(bool active, int i, bool byLevel)
+        {
+            if (byLevel) return $"Lv.{(active ? UnitData.ActiveLearnLevels : UnitData.PassiveLearnLevels)[i]}에 습득";
+            return $"숙련도 {(active ? UnitData.ActiveMasterySteps : UnitData.PassiveMasterySteps)[i]}단계에 습득";
+        }
+
+        private Color Dim(Color c) => new Color(c.r * lockedDim, c.g * lockedDim, c.b * lockedDim, c.a);
 
         public void OnPointerEnter(PointerEventData eventData)
         {

@@ -4,6 +4,9 @@ namespace UnicornRogue.Battle
 {
     public enum Team { Ally, Enemy }
 
+    /// <summary>디버프 종류 (무너짐은 디버프가 아님).</summary>
+    public enum DebuffKind { Stun, Taunt, Mark, Delay, AccuracyDown, DefenseDown, SpeedDown, AttackDown, GuardBreak, Bind }
+
     /// <summary>전투 중의 유닛 한 명 (현재 HP, 위치, 장착 스킬 등).</summary>
     public class BattleUnit
     {
@@ -23,8 +26,12 @@ namespace UnicornRogue.Battle
         public int baseMaxHp;
         public int maxHp;
         public int hp;
+        /// <summary>회유되어 전장에서 빠졌다 (쓰러진 게 아님, 되살아나지 않음)</summary>
+        public bool recruited;
         /// <summary>광폭 같은 '맞을수록 공격 상승' 패시브로 쌓인 공격 +% (다음 공격 후 0)</summary>
         public int attackUpPercent;
+        /// <summary>이번 전투 내내 공격 +% (탁주 아이템, 12-21)</summary>
+        public int itemAttackPercent;
         /// <summary>도발한 적 (다음 행동 1번은 이 유닛만 노림). 그 행동을 하면 풀린다.</summary>
         public BattleUnit tauntedBy;
         /// <summary>기절: 다음 행동 1번을 건너뛴다.</summary>
@@ -45,6 +52,36 @@ namespace UnicornRogue.Battle
         public bool marked;
         /// <summary>몰매: 표식이 걸린 동안 맞은 횟수 (표식이 풀리면 0).</summary>
         public int markHits;
+        /// <summary>속도 상승 % (날랜 몸). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        public int speedUpPercent;
+        /// <summary>바위 뒤로: 이번 행동이 끝나면 걸 회피 상승</summary>
+        public int pendingEvasionUp;
+        /// <summary>방어 상승 % (베고 막기). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        public int defenseUpPercent;
+        public int pendingDefenseUp;
+        /// <summary>가드 불가 (방패 꿰기). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        public bool guardBroken;
+        /// <summary>마지막으로 공격한 적 · 그 라운드 (농성 반격 같은 '스스로 대상을 고르는 효과'가 쓴다, 12-22)</summary>
+        public BattleUnit lastAttackTarget;
+        public int lastAttackRound = -1;
+        /// <summary>관문 (황권): 절반만 받은 버팀칸 피해의 나머지 (0.5가 두 번 쌓이면 1칸)</summary>
+        public float breakCarry;
+        /// <summary>낙성 농성 (리더 효과): HP 1로 버티기를 이미 썼나</summary>
+        public bool lastStandUsed;
+        /// <summary>지연 (GDD 14.4): 차례가 라운드 맨 뒤로 밀린다 (이미 움직였으면 다음 라운드 맨 뒤). 이 유닛이 행동하면 풀린다.</summary>
+        public bool delayed;
+        /// <summary>이 라운드까지는 지연에 다시 걸리지 않는다.</summary>
+        public int delayImmuneUntilRound;
+        /// <summary>묶임 (형남, 12-23): 다음 행동이 끝날 때까지 회피 0 · 속도 -10% · 패시브가 발동하지 않음 (보스는 패시브 유지).</summary>
+        public bool bound;
+        /// <summary>묶임이 행동 1번 더 이어지나 (몰아붙이기)</summary>
+        public int boundExtra;
+        /// <summary>이 라운드까지는 다시 묶이지 않는다.</summary>
+        public int boundImmuneUntilRound;
+        /// <summary>추격 본능: 이번 행동이 끝나면 걸 속도 상승 %</summary>
+        public int pendingSpeedUp;
+        /// <summary>묶여서 패시브가 발동하지 않는 상태인가. 적 보스(리더)는 묶여도 패시브가 그대로다. (능력치 ±는 묶여도 그대로)</summary>
+        public bool PassivesOff => bound && !(team == Team.Enemy && IsLeader);
         /// <summary>이번 라운드에 공격받았나 (몰려 베기).</summary>
         public bool attackedThisRound;
 
@@ -76,6 +113,8 @@ namespace UnicornRogue.Battle
         public int extraActionRound;
         /// <summary>방패 세우기: 다음 행동까지 가드 확률 +%p</summary>
         public int guardUpChance;
+        /// <summary>[방어] 명령 (12-21): 차례를 넘기고 다음 행동까지 받는 피해 −50%</summary>
+        public bool defending;
         /// <summary>적 전용: 이 전투에서 쓸 수 있는 액티브 (웨이브 데이터의 보스별 제한). 비어 있으면 배울 수 있는 것 전부.</summary>
         public List<ActiveSkillData> enemyActives;
 
@@ -85,6 +124,76 @@ namespace UnicornRogue.Battle
             marked = false;
             markHits = 0;
             markExtra = 0;
+        }
+
+        // ── 디버프 걸린 순서 · 제거 (의무병, 12-22) ──
+
+        /// <summary>지금 걸려 있는 디버프 (먼저 걸린 것부터). BattleSimulator가 일이 하나 일어날 때마다 SyncDebuffs로 맞춘다.</summary>
+        public readonly List<DebuffKind> debuffOrder = new List<DebuffKind>();
+        /// <summary>긴급 구조 (패시브)를 이번 전투에서 이미 썼나</summary>
+        public bool emergencyHealUsed;
+
+        private static readonly DebuffKind[] AllDebuffs = (DebuffKind[])System.Enum.GetValues(typeof(DebuffKind));
+
+        public bool HasDebuff(DebuffKind k)
+        {
+            switch (k)
+            {
+                case DebuffKind.Stun:         return stunned;
+                case DebuffKind.Taunt:        return tauntedBy != null && tauntedBy.IsAlive;
+                case DebuffKind.Mark:         return marked;
+                case DebuffKind.Delay:        return delayed;
+                case DebuffKind.AccuracyDown: return accuracyDown > 0;
+                case DebuffKind.DefenseDown:  return defenseDownPercent > 0;
+                case DebuffKind.SpeedDown:    return speedDownPercent > 0;
+                case DebuffKind.AttackDown:   return attackDownPercent > 0;
+                case DebuffKind.Bind:         return bound;
+                default:                      return guardBroken;
+            }
+        }
+
+        /// <summary>풀린 디버프는 빼고 새로 걸린 디버프는 뒤에 붙인다.</summary>
+        public void SyncDebuffs()
+        {
+            for (int i = debuffOrder.Count - 1; i >= 0; i--)
+                if (!HasDebuff(debuffOrder[i])) debuffOrder.RemoveAt(i);
+            foreach (var k in AllDebuffs)
+                if (HasDebuff(k) && !debuffOrder.Contains(k)) debuffOrder.Add(k);
+        }
+
+        public void RemoveDebuff(DebuffKind k)
+        {
+            switch (k)
+            {
+                case DebuffKind.Stun:         stunned = false; stunExtra = 0; break;
+                case DebuffKind.Taunt:        tauntedBy = null; tauntExtra = 0; break;
+                case DebuffKind.Mark:         ClearMark(); break;
+                case DebuffKind.Delay:        delayed = false; break;
+                case DebuffKind.AccuracyDown: accuracyDown = 0; accuracyDownExtra = 0; break;
+                case DebuffKind.DefenseDown:  defenseDownPercent = 0; defenseDownExtra = 0; break;
+                case DebuffKind.SpeedDown:    speedDownPercent = 0; speedDownExtra = 0; break;
+                case DebuffKind.AttackDown:   attackDownPercent = 0; attackDownExtra = 0; break;
+                case DebuffKind.Bind:         bound = false; boundExtra = 0; break;
+                default:                      guardBroken = false; break;
+            }
+            debuffOrder.Remove(k);
+        }
+
+        public static string DebuffName(DebuffKind k)
+        {
+            switch (k)
+            {
+                case DebuffKind.Stun:         return "기절";
+                case DebuffKind.Taunt:        return "도발";
+                case DebuffKind.Mark:         return "표식";
+                case DebuffKind.Delay:        return "지연";
+                case DebuffKind.AccuracyDown: return "명중↓";
+                case DebuffKind.DefenseDown:  return "방어↓";
+                case DebuffKind.SpeedDown:    return "속도↓";
+                case DebuffKind.AttackDown:   return "공격↓";
+                case DebuffKind.Bind:         return "묶임";
+                default:                      return "가드 불가";
+            }
         }
 
         /// <summary>기절 · 도발에 걸려 있나.</summary>
@@ -101,6 +210,35 @@ namespace UnicornRogue.Battle
 
         public bool HasTrait(TraitId id) => traits.Contains(id);
 
+        /// <summary>공헌 점수 (PR 모드 경험치 나누기): 처치 3 · 무너뜨림 2 · 치명타 1 · 준 피해 · 받아 낸 피해 · 회복. BattleSimulator가 센다.</summary>
+        public float contribution;
+        /// <summary>쓰러뜨린 적 수</summary>
+        public int kills;
+        /// <summary>마지막으로 이 유닛을 때린 적 (처치 공헌 계산용)</summary>
+        public BattleUnit lastHitBy;
+        /// <summary>수동 모드에서 이 유닛이 지난번에 고른 대상 (12-21). 살아 있고 노릴 수 있으면 다음 차례 커서가 먼저 간다.</summary>
+        public BattleUnit lastManualTarget;
+
+        /// <summary>적 레벨 (PR 모드, 12-19). 1이면 데이터 능력치 그대로. 부대원은 member.level을 쓴다.</summary>
+        public int level = 1;
+
+        /// <summary>특성 · 레벨업 성장 · 적 레벨처럼 능력치를 바꾸는 것이 있나</summary>
+        public bool HasStatMods => traits.Count > 0 || member != null || level > 1;
+
+        /// <summary>
+        /// 적 레벨을 정한다 (PR 모드). 레벨업 1번의 평균 성장만큼 오른다:
+        /// HP +3%, 공격 · 방어 · 속도 +0.67%, 명중 · 회피 +0.67, 치명 +0.33 (부대원은 이 중 2개가 무작위로 오름). HP는 가득 찬 상태로.
+        /// </summary>
+        public void SetEnemyLevel(int lv)
+        {
+            if (member != null) return;
+            level = UnityEngine.Mathf.Clamp(lv, 1, SquadMember.MaxEnemyLevel);
+            float hpF = 1f + SquadMember.LevelHpPercent * (level - 1) / 100f;
+            baseMaxHp = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(UnityEngine.Mathf.Max(1, data.stats.hp) * hpF * SelfFactor(0)));
+            maxHp = baseMaxHp;
+            hp = maxHp;
+        }
+
         /// <summary>특성의 자신 능력치 (항상 + 지금 열의 위치 특성). stat 순서는 SelfFactor와 같다.</summary>
         public void TraitStat(int stat, out int percent, out int flat)
         {
@@ -110,6 +248,13 @@ namespace UnicornRogue.Battle
             {
                 percent += member.growthPercent[stat];
                 flat += member.growthFlat[stat];
+            }
+            // 적 레벨 (PR 모드): 레벨업 평균 성장
+            if (member == null && level > 1)
+            {
+                int ups = level - 1;
+                // 레벨업 평균 (실제 수치, 12-21). SquadMember.SetEnemyGrowth와 같게
+                if (stat != TraitTable.HP) flat += UnityEngine.Mathf.RoundToInt(ups * SquadMember.AverageGainPerLevel(stat));
             }
         }
 
@@ -139,6 +284,8 @@ namespace UnicornRogue.Battle
             maxHp = baseMaxHp;
             hp = hpRatio <= 0f ? 0 : UnityEngine.Mathf.Clamp(UnityEngine.Mathf.RoundToInt(maxHp * hpRatio), 1, maxHp);
             breakMax = UnityEngine.Mathf.Max(1, data.breakSlots > 0 ? data.breakSlots : (data.isLeader ? 4 : 3));
+            foreach (var p in this.passives)
+                if (p.effect == PassiveEffect.BreakSlotUp) breakMax += UnityEngine.Mathf.Max(0, p.value); // 버팀목
             breakSlots = breakMax;
         }
     }

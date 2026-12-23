@@ -36,11 +36,18 @@ namespace UnicornRogue
         public bool isLeader;
         public LeaderEffectData leaderEffect;
 
+        [Header("보스 기믹 (GDD 14.5, 적 보스로 나올 때만)")]
+        public BossGimmickData bossGimmick;
+
         [Header("무너짐 (GDD 14.2)")]
         [Tooltip("버팀칸 수 (일반 3 · 리더 4 · 보스 5). 0이면 빌드 스크립트가 채운다")]
         public int breakSlots;
         [Tooltip("약점 무기 (이 무기로 맞으면 버팀칸 −1)")]
         public WeaponType[] weaknesses;
+
+        [Header("회유 (GDD 19장)")]
+        [Tooltip("성격: 회유 대화에서 묻는 질문 묶음 (1번 메뉴가 채움)")]
+        public Personality personality;
 
         [Tooltip("적 무작위 배치 때 서는 열 (Any = 기술의 열 제한을 따름, 기술이 어디서나면 전열부터)")]
         public RowRestriction preferredRow = RowRestriction.Any;
@@ -63,15 +70,19 @@ namespace UnicornRogue
         public PassiveSkillData passiveSkill;
 
         [Header("배울 수 있는 스킬 (각 3개)")]
-        [Tooltip("Lv.1 / 10 / 20 에 배운다")]
+        [Tooltip("숙련도 0 / 2 / 4 단계에 열린다 (적은 Lv.1 / 8 / 15)")]
         public ActiveSkillData[] learnableActives = new ActiveSkillData[3];
-        [Tooltip("Lv.5 / 15 / 25 에 배운다")]
+        [Tooltip("숙련도 1 / 3 / 5 단계에 열린다 (적은 Lv.4 / 12 / 18)")]
         public PassiveSkillData[] learnablePassives = new PassiveSkillData[3];
 
-        /// <summary>액티브 1·2·3번째를 배우는 레벨.</summary>
-        public static readonly int[] ActiveLearnLevels = { 1, 10, 20 };
-        /// <summary>패시브 1·2·3번째를 배우는 레벨.</summary>
-        public static readonly int[] PassiveLearnLevels = { 5, 15, 25 };
+        /// <summary>액티브 1·2·3번째를 배우는 레벨 (12-22부터 적만 — 아군은 숙련도로만 연다).</summary>
+        public static readonly int[] ActiveLearnLevels = { 1, 8, 15 };
+        /// <summary>패시브 1·2·3번째를 배우는 레벨 (적만).</summary>
+        public static readonly int[] PassiveLearnLevels = { 4, 12, 18 };
+        /// <summary>액티브 1·2·3번째에 필요한 숙련도 단계 (12-22: 아군은 숙련도만 채우면 레벨과 상관없이 열림)</summary>
+        public static readonly int[] ActiveMasterySteps = { 0, 2, 4 };
+        /// <summary>패시브 1·2·3번째에 필요한 숙련도 단계</summary>
+        public static readonly int[] PassiveMasterySteps = { 1, 3, 5 };
 
         [HideInInspector] public int builderVersion;
 

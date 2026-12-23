@@ -118,8 +118,31 @@ namespace UnicornRogue.Battle
             fx.hasPendingPoint = false;
             fx.pendingAttacker = go ? attacker : null;
             fx.pendingTarget = go ? target : null;
-            if (go) fx.FocusOn(attacker.transform.position, target.transform.position);
+            fx.pendingHoldOnly = false;
+            if (!go) return;
+            // 궁병 (제자리에서 쏨) 치명타 · 약점: 처음부터 깊게 한 번만 줌인 (보통 줌 → 깊은 줌 2번처럼 보이지 않게, 12-20)
+            if (fx.pendingBig && ShootsInPlace(attacker)) fx.FocusBig(attacker.transform.position, target.transform.position);
+            else fx.FocusOn(attacker.transform.position, target.transform.position);
         }
+
+        /// <summary>제자리에서 쏘는 공격자 (궁병): 다가가지 않으니 줌을 두 단계로 나눌 필요가 없다.</summary>
+        private static bool ShootsInPlace(UnitSlotView attacker) =>
+            attacker != null && attacker.Unit != null && attacker.Unit.HasClass(ClassType.Archer);
+
+        /// <summary>처음부터 깊게 줌인 (궁병 치명타 · 약점). 타격 직전(WindUp)에는 다시 당기지 않고 그 자세로 잠깐 멈추기만.</summary>
+        private void FocusBig(Vector3 a, Vector3 b)
+        {
+            Vector3 off = (a + b) * 0.5f - homePos;
+            off.z = 0f;
+            focused = true;
+            focusedBig = true;
+            pendingBig = false;
+            pendingHoldOnly = true;
+            StartZoom(off * zoomFollow, zoomSize, startZoomSeconds * ZoomScale);
+        }
+
+        /// <summary>이미 깊게 줌인해 둠 → WindUp에서는 멈추기만 (FocusBig)</summary>
+        private bool pendingHoldOnly;
 
         /// <summary>공격자 · 대상 가운데로 보통 깊이 줌인 (공격 시작 때).</summary>
         private void FocusOn(Vector3 a, Vector3 b)
@@ -138,6 +161,7 @@ namespace UnicornRogue.Battle
             if (fx == null) return;
             fx.pendingAttacker = fx.pendingTarget = null;
             fx.hasPendingPoint = false;
+            fx.pendingHoldOnly = false;
             if (!fx.focused && fx.zoomFactor >= 1f) return;
             fx.focused = fx.focusedBig = false;
             fx.StartZoom(Vector3.zero, 1f, fx.releaseSeconds * Mathf.Max(0.3f, ZoomScale));
@@ -158,7 +182,9 @@ namespace UnicornRogue.Battle
             fx.hasPendingPoint = true;
             fx.pendingAttacker = attacker;
             fx.pendingBig = big;
-            fx.FocusOn(attacker.transform.position, fx.pendingPoint);
+            fx.pendingHoldOnly = false;
+            if (big && ShootsInPlace(attacker)) fx.FocusBig(attacker.transform.position, fx.pendingPoint); // 일제 사격도 한 번만
+            else fx.FocusOn(attacker.transform.position, fx.pendingPoint);
         }
 
         /// <summary>
@@ -173,13 +199,16 @@ namespace UnicornRogue.Battle
             bool usePoint = fx.hasPendingPoint;
             Vector3 point = fx.pendingPoint;
             bool big = fx.pendingBig;
+            bool holdOnly = fx.pendingHoldOnly;
             fx.pendingAttacker = fx.pendingTarget = null;
             fx.hasPendingPoint = false;
+            fx.pendingHoldOnly = false;
             if ((target == null && !usePoint) || ZoomScale <= 0f) yield break;
             if (!big)
             {
                 // 보통 공격: 이미 공격 시작 때 줌인해 있다. 타격 직전 자세로 아주 짧게만
-                yield return new WaitForSecondsRealtime(fx.normalHoldSeconds * ZoomScale);
+                // (궁병 치명타 · 약점은 이미 깊게 줌인해 있다 → 쏘기 직전 조금 더 길게 멈춤)
+                yield return new WaitForSecondsRealtime((holdOnly ? fx.windUpHoldSeconds : fx.normalHoldSeconds) * ZoomScale);
                 yield break;
             }
             // 치명타 · 약점: 맞기 직전 한 번 더 깊이 (지금 자리 = 근접은 다가간 뒤)
@@ -201,13 +230,16 @@ namespace UnicornRogue.Battle
             if (fx == null || Scale <= 0f) yield break;
             speed = Mathf.Max(0.1f, speed);
             bool big = fx.focused && fx.focusedBig && !e.isCounter;
+            // 약점 (치명타 아님): 깊은 줌 없이 "약점!" 글자 + 조금 긴 멈춤만 (12-20)
+            bool weakOnly = !big && !e.isCounter && e.weakness && !e.critical;
             if (big && target != null)
             {
                 if (e.critical) target.ShowFloat("치명!", fx.critColor, speed, true);
-                else if (e.weakness && e.actor != null) target.ShowFloat("약점! " + UnitTextUtil.WeaponChip(e.actor.data.weaponType), fx.weakColor, speed, true);
                 fx.Shake(fx.bigHitShake, 0.15f * Scale);
             }
-            yield return fx.Stop((big ? fx.bigHitStopSeconds : fx.hitStopSeconds) * Scale / speed);
+            if ((big || weakOnly) && target != null && e.weakness && !e.critical && e.actor != null)
+                target.ShowFloat("약점! " + UnitTextUtil.WeaponChip(e.actor.data.weaponType), fx.weakColor, speed, true);
+            yield return fx.Stop((big || weakOnly ? fx.bigHitStopSeconds : fx.hitStopSeconds) * Scale / speed);
             // 원래 화면으로는 결과(피해 숫자 · 디버프 · 사기)가 다 나온 뒤 Release에서
         }
 
@@ -249,7 +281,7 @@ namespace UnicornRogue.Battle
                 if (e.type == BattleEventType.Act) return false;
                 if (e.actor != act.actor || e.target != act.target) continue;
                 if (e.type == BattleEventType.Miss) return false;
-                if (e.type == BattleEventType.Hit) return !e.isCounter && (e.critical || e.weakness);
+                if (e.type == BattleEventType.Hit) return !e.isCounter && e.critical; // 한 번 더 깊은 줌은 치명타만 (12-20)
             }
             return false;
         }

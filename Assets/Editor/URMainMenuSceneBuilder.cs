@@ -16,8 +16,8 @@ using UnicornRogue.MainMenu;
 ///
 /// Assets/Scenes/MainMenu.unity 를 (다시) 만든다. 1920x1080 기준.
 ///   · 왼쪽 1/3  : 유닛 상세 (코스트 · 이름 · Lv · 경험치 / 그림 · 능력치 / 스킬 · 상세 탭 / 스킬 설명창)
-///   · 가운데 1/2: 유닛 목록 — 리더 / 일반 유닛으로 나눈 그림 칸. 클릭하면 애니메이션 + "추가" 버튼 (리더를 먼저 골라야 일반 유닛 추가 가능)
-///   · 오른쪽 1/6: 고른 유닛 (출진 6 + 대기 4), 클릭하면 "해제" 버튼 + "편성" 버튼
+///   · 가운데 1/2: 유닛 목록 — 리더 (잠긴 장수는 실루엣 + 조건) / 일반 유닛(이 세력에서 쓸 수 있는 것) / 테스트 유닛(나머지) 세 묶음, 위아래 스크롤. 클릭하면 애니메이션 + "추가" 버튼 (리더를 먼저 골라야 일반 유닛 추가 가능)
+///   · 오른쪽 1/6: 고른 유닛 (출진 6 + 대기 4), 클릭하면 "해제" 버튼 + [캠페인] [PR] 버튼
 ///   · 편성 패널 (처음엔 꺼짐): 출진 6칸(사선 + 마름모 바닥) · 대기 4칸, 드래그로 자리 바꾸기, 정보 · 스킬 장착
 /// 유닛 목록 칸은 씬을 만들 때 정해진다 → 유닛을 추가하면 이 메뉴를 다시 실행.
 /// 능력치 아이콘: Assets/Art/Icons/Stats (없는 능력치는 보라색 네모).
@@ -30,6 +30,7 @@ public static class URMainMenuSceneBuilder
     private const string WhitePath = "Assets/Art/UI/UR_White.png";
     private const string IconDir   = "Assets/Art/Icons/Stats";
     private const string FloorPath = "Assets/Art/UI/UR_FloorTile.png";
+    private const string LockPath  = "Assets/Art/UI/UR_Lock.png";
 
     // UnitDetailView.StatOrder 순서와 같아야 한다. null = 아이콘 없음(보라색 네모)
     private static readonly string[] StatIconFiles =
@@ -48,7 +49,7 @@ public static class URMainMenuSceneBuilder
     public const bool ShowAllUnits = true;
 
     private static Font font;
-    private static Sprite white, rounded;
+    private static Sprite white, rounded, lockSprite;
     private static Camera mainCam;
 
     [MenuItem("Tools/Unicorn Rogue/3. 메인 화면 씬 만들기", priority = 4)]
@@ -80,17 +81,37 @@ public static class URMainMenuSceneBuilder
         // 예전 목록 순서는 지키고, 새로 생긴 유닛은 뒤에 붙인다 (ShowAllUnits가 꺼져 있으면 적 전용 유닛은 빼고)
         var all = LoadAllUnits();
         var kept = (oldUnits ?? new UnitData[0]).Where(u => u != null && (ShowAllUnits || u.playable)).ToList();
-        controller.units = kept.Concat(all.Where(u => !kept.Contains(u))).ToArray();
+        // 플레이할 수 있는 장수는 열리는 순서대로 맨 앞 (곽준 → 미축 → 조운, 12-23)
+        int LeaderOrder(UnitData u)
+        {
+            int i = System.Array.FindIndex(MetaProgress.Leaders, l => l.leader == u.name);
+            return i >= 0 ? i : int.MaxValue;
+        }
+        controller.units = kept.Concat(all.Where(u => !kept.Contains(u))).OrderBy(LeaderOrder).ToArray();
         controller.campaign = AssetDatabase.LoadAssetAtPath<CampaignData>(URWaveDataBuilder.CampaignPath);
         if (controller.campaign == null) Debug.LogWarning("[URMainMenuSceneBuilder] 천하 지도 데이터가 없습니다. 2번 메뉴를 먼저 실행하면 Start가 동작합니다.");
+        // 테스트 시작 부대 (12-19): 전열 경보병 · 곽준, 후열 장궁병 2
+        UnitData U(string f) => AssetDatabase.LoadAssetAtPath<UnitData>($"{URUnitDataBuilder.UnitDir}/{f}.asset");
+        controller.startSquad = new UnitData[SquadState.TotalSlots];
+        controller.startSquad[0] = U("Unit_LightInfantry");
+        controller.startSquad[1] = U("Unit_GuoJun");
+        controller.startSquad[3] = U("Unit_ShortBowman");
+        controller.startSquad[4] = U("Unit_ShortBowman");
         controller.previewLevel = 1; // 12-15: 모든 유닛은 레벨 1 · 경험치 0에서 시작
         controller.previewExp = 0f;
 
         var root = BuildCanvas();
         controller.detailView = BuildDetail(root);
+        BuildMasteryButton((RectTransform)controller.detailView.transform, controller); // 상세 탭 줄 오른쪽 [숙련도 N/5]
         BuildUnitList(root, controller);
         BuildSquadList(root, controller);
         controller.formationView = BuildFormation(root); // 맨 위에 덮이도록 마지막에
+        controller.masteryPanel = BuildMasteryPanel(root); // 숙련도 창
+        controller.unlockPopup = BuildUnlockPopup(root); // 해금 알림 (편성 창보다도 위)
+        controller.shopPanel = BuildShopPanel(root); // 공적 상점 (12-23)
+        controller.stagePanel = BuildStagePanel(root); // [PR] 구간 고르기 (12-23)
+        BuildTestPanel(root, controller); // 테스트 스위치 창 (12-23)
+        controller.runSummaryPanel = BuildRunSummaryPanel(root); // 지난 한 판 요약 (12-21, 해금 알림보다 먼저 뜸)
         // 키보드: 메인 화면 전체가 한 범위 (처음 커서 = 목록 첫 유닛), 편성 창이 열리면 그 창으로
         var firstCell = controller.listCells != null && controller.listCells.Length > 0 && controller.listCells[0] != null
             ? controller.listCells[0].GetComponent<Button>() : null;
@@ -139,6 +160,7 @@ public static class URMainMenuSceneBuilder
             imp.mipmapEnabled = false;
             imp.SaveAndReimport();
         }
+        lockSprite = LockSprite();
     }
 
     private static Sprite LoadIcon(string file)
@@ -294,6 +316,14 @@ public static class URMainMenuSceneBuilder
         v.tooltipText.lineSpacing = 1.2f;
         tip.gameObject.SetActive(false);
 
+        // ── 잠긴 장수: 탭 · 스킬 자리를 덮는 칸 (자물쇠 + 여는 조건, 12-23) ──
+        var cover = Box(panel, "LockedCover", 16, 524, 560, 492, InnerColor, true);
+        v.lockedRoot = cover.gameObject;
+        LockMark(cover, 230, 130, 100, 84, 24, out _).SetActive(true);
+        v.lockedText = Label(cover, "Text", "", 30, TextAnchor.MiddleCenter, Color.white, 20, 250, 520, 60);
+        v.lockedText.supportRichText = true;
+        cover.gameObject.SetActive(false);
+
         detailPanel.gameObject.SetActive(false);
         v.skillTabImage.color = v.tabOnColor;
         v.detailTabImage.color = v.tabOffColor;
@@ -319,6 +349,14 @@ public static class URMainMenuSceneBuilder
         slot.background = rt.GetComponent<Image>(); // 마우스 감지를 위해 raycastTarget 켜둠
         slot.learnedColor = color;
         slot.label = Label(rt, "Label", "-", 26, TextAnchor.MiddleCenter, Color.white, 0, 0, 272, 68);
+        // 잠긴 기술 (12-22): 이름은 어둡게 왼쪽 · 오른쪽에 자물쇠 + "숙련 N"
+        slot.lockedLabel = Label(rt, "LockedLabel", "-", 24, TextAnchor.MiddleCenter, new Color(0.58f, 0.58f, 0.62f), 6, 0, 204, 68);
+        slot.lockedLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+        slot.lockedLabel.resizeTextForBestFit = true;
+        slot.lockedLabel.resizeTextMinSize = 16;
+        slot.lockedLabel.resizeTextMaxSize = 24;
+        slot.lockedLabel.gameObject.SetActive(false);
+        slot.lockRoot = LockMark(rt, 212, 9, 52, 26, 16, out slot.lockText);
         return slot;
     }
 
@@ -331,72 +369,437 @@ public static class URMainMenuSceneBuilder
     private const float CellStepX = 124f;
     private const float CellStepY = 164f;
 
+    private const float ListViewHeight = 952f;
+    /// <summary>목록 위 재화 줄 높이 (스크롤 목록은 이 아래부터)</summary>
+    private const float ListTop = 60f;
+
+    /// <summary>
+    /// 가운데 유닛 목록: 위아래로 스크롤되는 세 묶음 (리더 / 일반 유닛 / 테스트 유닛) + 아래 [공적 상점] [테스트] 버튼.
+    /// 유닛마다 칸을 두 개 만든다: 리더·일반 칸(listCells)과 테스트 칸(testCells).
+    /// 게임 중에는 해금 여부에 따라 둘 중 하나만 보이고, 격자가 빈칸을 알아서 당긴다.
+    /// </summary>
     private static void BuildUnitList(RectTransform root, MainMenuController c)
     {
         var panel = Box(root, "UnitList", 640, 24, 936, 1032, InnerColor, true);
         int count = c.units != null ? c.units.Length : 0;
         c.listCells = new UnitListCell[count];
+        c.testCells = new UnitListCell[count];
 
-        // 리더 → 일반 유닛 순서. 각 묶음 안에서는 세력 · 코스트 순
-        float y = 16;
-        for (int section = 0; section < 2; section++)
-        {
-            bool leaders = section == 0;
-            var indices = Enumerable.Range(0, count).Where(i => c.units[i] != null && c.units[i].isLeader == leaders)
-                .OrderBy(i => c.units[i].faction).ThenBy(i => i).ToList();
-            string key = leaders ? "Leaders" : "Units";
+        // 스크롤 영역
+        // 맨 위: 가진 재화 한 줄 (12-21) → 그 아래부터 스크롤 목록
+        var cur = Box(panel, "CurrencyBar", 16, 10, 904, 44, new Color(0f, 0f, 0f, 0.35f), true);
+        cur.GetComponent<Image>().raycastTarget = false;
+        c.currencyText = Label(cur, "Text", "", 24, TextAnchor.MiddleCenter, Color.white, 0, 0, 904, 44);
+        c.currencyText.supportRichText = true;
+        c.currencyText.raycastTarget = false;
+        var viewport = Box(panel, "ListViewport", 0, ListTop, 908, ListViewHeight - ListTop, new Color(0f, 0f, 0f, 0f), false);
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var contentGo = new GameObject("Content", typeof(RectTransform));
+        var content = (RectTransform)contentGo.transform;
+        content.SetParent(viewport, false);
+        content.anchorMin = new Vector2(0f, 1f);
+        content.anchorMax = new Vector2(1f, 1f);
+        content.pivot = new Vector2(0.5f, 1f);
+        content.anchoredPosition = Vector2.zero;
+        content.sizeDelta = Vector2.zero;
+        var vlg = contentGo.AddComponent<VerticalLayoutGroup>();
+        vlg.padding = new RectOffset(28, 0, 16, 24);
+        vlg.spacing = 12f;
+        vlg.childAlignment = TextAnchor.UpperLeft;
+        vlg.childControlWidth = false;
+        vlg.childControlHeight = true;
+        vlg.childForceExpandWidth = false;
+        vlg.childForceExpandHeight = false;
+        var fitter = contentGo.AddComponent<ContentSizeFitter>();
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-            Label(panel, "Header_" + key, leaders ? "리더  (먼저 1명 선택)" : "일반 유닛", 30, TextAnchor.MiddleLeft,
-                new Color(1f, 0.85f, 0.45f), 28, y, 500, 40);
-            if (!leaders)
-                c.unitHintText = Label(panel, "UnitHint", "리더를 먼저 고르세요", 24, TextAnchor.MiddleRight,
-                    new Color(1f, 0.55f, 0.45f), 400, y, 508, 40);
-            Box(panel, "HeaderLine_" + key, 28, y + 44, 880, 2, new Color(1f, 1f, 1f, 0.15f), false).GetComponent<Image>().raycastTarget = false;
-            y += 58;
+        // 스크롤 막대 (오른쪽)
+        var bar = Box(panel, "Scrollbar", 912, ListTop + 12, 12, ListViewHeight - ListTop - 24, new Color(1f, 1f, 1f, 0.08f), true);
+        var slide = Box(bar, "SlidingArea", 0, 0, 12, ListViewHeight - ListTop - 24, Color.clear, false);
+        slide.GetComponent<Image>().raycastTarget = false;
+        slide.anchorMin = Vector2.zero; slide.anchorMax = Vector2.one; slide.offsetMin = slide.offsetMax = Vector2.zero;
+        var handle = Box(slide, "Handle", 0, 0, 12, 60, new Color(1f, 1f, 1f, 0.35f), true);
+        handle.anchorMin = Vector2.zero; handle.anchorMax = Vector2.one; handle.offsetMin = handle.offsetMax = Vector2.zero;
+        var sb = bar.gameObject.AddComponent<Scrollbar>();
+        sb.handleRect = handle;
+        sb.targetGraphic = handle.GetComponent<Image>();
+        sb.direction = Scrollbar.Direction.BottomToTop;
+        var sbNav = sb.navigation; sbNav.mode = Navigation.Mode.None; sb.navigation = sbNav; // 키보드 커서가 막대로 가지 않게
 
-            for (int k = 0; k < indices.Count; k++)
-            {
-                int i = indices[k];
-                float x = 28 + (k % ListColumns) * CellStepX;
-                float cy = y + (k / ListColumns) * CellStepY;
-                c.listCells[i] = ListCell(panel, c, i, x, cy);
-            }
-            int rows = indices.Count == 0 ? 1 : (indices.Count - 1) / ListColumns + 1;
-            y += rows * CellStepY + 12;
-        }
+        var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.content = content;
+        scroll.viewport = viewport;
+        scroll.horizontal = false;
+        scroll.vertical = true;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 40f;
+        scroll.verticalScrollbar = sb;
+        scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+        viewport.gameObject.AddComponent<ScrollFollowSelected>().scroll = scroll;
 
-        // 테스트 스위치 (오른쪽 아래): 모든 스킬 열기
-        var test = Box(panel, "SkillTestButton", 596, 964, 320, 52, new Color(0.25f, 0.55f, 0.3f), true);
-        var testBtn = test.gameObject.AddComponent<Button>();
-        testBtn.targetGraphic = test.GetComponent<Image>();
-        UnityEventTools.AddPersistentListener(testBtn.onClick, new UnityAction(c.OnClickSkillTest));
-        c.skillTestText = Label(test, "Label", "테스트: 스킬 전부 열림  ON", 22, TextAnchor.MiddleCenter, Color.white, 0, 0, 320, 52);
-        c.skillTestButton = testBtn;
+        // 세 묶음: 리더 → 일반 유닛 → 테스트 유닛 (테스트 묶음 안에서는 리더 먼저). 각 묶음 안에서는 세력 · 목록 순
+        var leaders = Enumerable.Range(0, count).Where(i => c.units[i] != null && c.units[i].isLeader)
+            .OrderBy(i => c.units[i].faction).ThenBy(i => i).ToList();
+        var normals = Enumerable.Range(0, count).Where(i => c.units[i] != null && !c.units[i].isLeader)
+            .OrderBy(i => c.units[i].faction).ThenBy(i => i).ToList();
 
-        // 테스트 스위치 (스킬 스위치 바로 위): 한 판을 시작할 때 특성 3개 모두
-        var traitTest = Box(panel, "TraitTestButton", 596, 904, 320, 52, new Color(0.25f, 0.55f, 0.3f), true);
-        var traitBtn = traitTest.gameObject.AddComponent<Button>();
-        traitBtn.targetGraphic = traitTest.GetComponent<Image>();
-        UnityEventTools.AddPersistentListener(traitBtn.onClick, new UnityAction(c.OnClickTraitTest));
-        c.traitTestText = Label(traitTest, "Label", "테스트: 특성 전부 열림  ON", 22, TextAnchor.MiddleCenter, Color.white, 0, 0, 320, 52);
-        c.traitTestButton = traitBtn;
+        var leaderGrid = Section(content, "Leaders", "리더  (먼저 1명 선택)", null);
+        foreach (int i in leaders) c.listCells[i] = GridCell(leaderGrid, c, i, "");
 
-        // 테스트 스위치 (특성 스위치 바로 위): 보스전을 각성 편성으로
-        var bossTest = Box(panel, "BossTestButton", 596, 844, 320, 52, new Color(0.32f, 0.33f, 0.4f), true);
-        var bossBtn = bossTest.gameObject.AddComponent<Button>();
-        bossBtn.targetGraphic = bossTest.GetComponent<Image>();
-        UnityEventTools.AddPersistentListener(bossBtn.onClick, new UnityAction(c.OnClickBossTest));
-        c.bossTestText = Label(bossTest, "Label", "테스트: 보스 각성  OFF", 22, TextAnchor.MiddleCenter, Color.white, 0, 0, 320, 52);
-        c.bossTestButton = bossBtn;
+        var unitGrid = Section(content, "Units", "일반 유닛", c);
+        foreach (int i in normals) c.listCells[i] = GridCell(unitGrid, c, i, "");
+
+        var testGrid = Section(content, "Tests", "테스트 유닛  (아직 해금 안 함 · 시험용)", null);
+        foreach (int i in leaders.Concat(normals)) c.testCells[i] = GridCell(testGrid, c, i, "Test_");
+
+        // 목록 아래: [공적 상점] (열린 뒤에만 보임) · [테스트] (스위치 창, 12-23)
+        c.shopButton = TextButton(panel, "ShopButton", "공적 상점", 24, 966, 260, 52, MasteryButtonColor, c.OnClickShop, out _);
+        TextButton(panel, "TestButton", "테스트", 752, 966, 160, 52, new Color(0.32f, 0.33f, 0.4f), c.OnClickTestOpen, out _);
     }
 
-    private static UnitListCell ListCell(RectTransform parent, MainMenuController c, int index, float x, float y)
+    /// <summary>글자 버튼 하나 (왼쪽 위 기준 자리).</summary>
+    private static Button TextButton(RectTransform parent, string name, string label, float x, float y, float w, float h, Color color,
+        UnityAction onClick, out Text text)
+    {
+        var rt = Box(parent, name, x, y, w, h, color, true);
+        var btn = rt.gameObject.AddComponent<Button>();
+        btn.targetGraphic = rt.GetComponent<Image>();
+        var cb = btn.colors;
+        cb.disabledColor = new Color(0.45f, 0.45f, 0.48f, 1f);
+        btn.colors = cb;
+        UnityEventTools.AddPersistentListener(btn.onClick, onClick);
+        text = Label(rt, "Label", label, 24, TextAnchor.MiddleCenter, Color.white, 0, 0, w, h);
+        return btn;
+    }
+
+    /// <summary>테스트 창 (12-23): 메인 화면에 있던 테스트 스위치를 모은 곳. 실제 게임에는 없는 기능만.</summary>
+    private static void BuildTestPanel(RectTransform root, MainMenuController c)
+    {
+        var dim = Box(root, "TestPanel", 0, 0, 1920, 1080, new Color(0f, 0f, 0f, 0.65f), false); // 뒤 클릭 막기
+        const float w = 960f, h = 560f, bw = 420f, bh = 64f, x0 = 40f, x1 = 500f, y0 = 110f, step = 84f;
+        var win = Box(dim, "Window", (1920 - w) / 2f, (1080 - h) / 2f, w, h, PanelColor, true);
+        Label(win, "Title", "테스트", 36, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f), 0, 24, w, 54);
+        var off = new Color(0.32f, 0.33f, 0.4f);
+        c.skillTestButton = TextButton(win, "SkillTestButton", "스킬 전부 열림", x0, y0, bw, bh, off, c.OnClickSkillTest, out c.skillTestText);
+        c.traitTestButton = TextButton(win, "TraitTestButton", "특성 전부 열림", x1, y0, bw, bh, off, c.OnClickTraitTest, out c.traitTestText);
+        c.bossTestButton = TextButton(win, "BossTestButton", "보스 각성", x0, y0 + step, bw, bh, off, c.OnClickBossTest, out c.bossTestText);
+        TextButton(win, "GiveTestButton", "공적 +50 · 병법서 5권씩", x1, y0 + step, bw, bh, off, c.OnClickTestGive, out _);
+        c.clearTestButton = TextButton(win, "ClearTestButton", "클리어한 것으로", x0, y0 + step * 2f, bw, bh, off, c.OnClickTestClear, out c.clearTestText);
+        TextButton(win, "MapTestButton", "예전 천하 지도 열기", x1, y0 + step * 2f, bw, bh, off, c.OnClickTestMap, out _);
+        c.resetTestButton = TextButton(win, "ResetTestButton", "모두 초기화", x0, y0 + step * 3f, bw, bh, off, c.OnClickResetTest, out c.resetTestText);
+        c.bossStepTestButton = TextButton(win, "BossStepTestButton", "보스 이긴 횟수", x1, y0 + step * 3f, bw, bh, off, c.OnClickBossStepTest, out c.bossStepTestText);
+        TextButton(win, "CloseButton", "닫기", (w - 220f) / 2f, h - 92f, 220f, 60f, new Color(0.4f, 0.4f, 0.45f), c.OnClickTestClose, out _);
+        URBuildUtil.AddKeyboardScope(dim.gameObject, c.skillTestButton, c.OnClickTestClose);
+        c.testPanel = dim.gameObject;
+        dim.gameObject.SetActive(false);
+    }
+
+    /// <summary>[PR] 구간 고르기 창 (12-23, GDD 19장): 단계 버튼 4개 + [닫기].</summary>
+    private static StagePickPanel BuildStagePanel(RectTransform root)
+    {
+        var dim = Box(root, "StagePickPanel", 0, 0, 1920, 1080, new Color(0f, 0f, 0f, 0.65f), false); // 뒤 클릭 막기
+        var p = dim.gameObject.AddComponent<StagePickPanel>();
+        const float w = 860f, h = 610f, rowW = w - 80f;
+        var win = Box(dim, "Window", (1920 - w) / 2f, (1080 - h) / 2f, w, h, PanelColor, true);
+        p.titleText = Label(win, "Title", "", 36, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f), 0, 24, w, 54);
+        p.titleText.supportRichText = true;
+        for (int i = 0; i < StagePickPanel.MaxStages; i++)
+        {
+            var row = Box(win, "Stage" + i, 40, 104 + i * 94, rowW, 80, new Color(0.3f, 0.32f, 0.45f), true);
+            var btn = row.gameObject.AddComponent<Button>();
+            btn.targetGraphic = row.GetComponent<Image>();
+            UnityEventTools.AddIntPersistentListener(btn.onClick, new UnityAction<int>(p.OnClickStage), i);
+            p.stageButtons[i] = btn;
+            p.nameTexts[i] = Label(row, "Name", "", 28, TextAnchor.MiddleLeft, Color.white, 24, 0, 420, 80);
+            p.nameTexts[i].supportRichText = true;
+            p.infoTexts[i] = Label(row, "Info", "", 24, TextAnchor.MiddleRight, new Color(1f, 0.85f, 0.45f), 440, 0, rowW - 464f, 80);
+        }
+        p.closeButton = TextButton(win, "CloseButton", "닫기", (w - 220f) / 2f, h - 92f, 220f, 60f, new Color(0.4f, 0.4f, 0.45f), p.OnClickClose, out _);
+        URBuildUtil.AddKeyboardScope(dim.gameObject, p.stageButtons[0], p.OnClickClose);
+        dim.gameObject.SetActive(false);
+        return p;
+    }
+
+    /// <summary>공적 상점 창 (12-23, GDD 21장): 병법서 3종 · 시작 인원 · 대기 칸 · 가방 칸 줄 + [사기], [닫기].</summary>
+    private static ShopPanel BuildShopPanel(RectTransform root)
+    {
+        var dim = Box(root, "ShopPanel", 0, 0, 1920, 1080, new Color(0f, 0f, 0f, 0.65f), false); // 뒤 클릭 막기
+        var p = dim.gameObject.AddComponent<ShopPanel>();
+        const float w = 960f, h = 810f, rowW = w - 80f;
+        var win = Box(dim, "Window", (1920 - w) / 2f, (1080 - h) / 2f, w, h, PanelColor, true);
+        Label(win, "Title", "공적 상점", 36, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f), 0, 20, w, 54);
+        p.meritText = Label(win, "Merit", "", 26, TextAnchor.MiddleCenter, Color.white, 0, 76, w, 36);
+        p.meritText.supportRichText = true;
+        for (int i = 0; i < p.buyButtons.Length; i++)
+        {
+            var row = Box(win, "Row" + i, 40, 130 + i * 88, rowW, 76, InnerColor, true);
+            row.GetComponent<Image>().raycastTarget = false;
+            p.nameTexts[i] = Label(row, "Name", "", 26, TextAnchor.MiddleLeft, Color.white, 24, 0, 500, 76);
+            p.nameTexts[i].supportRichText = true;
+            p.priceTexts[i] = Label(row, "Price", "", 26, TextAnchor.MiddleRight, new Color(1f, 0.85f, 0.45f), 520, 0, 180, 76);
+            var b = Box(row, "BuyButton", rowW - 156f, 12, 140, 52, new Color(0.3f, 0.6f, 0.35f), true);
+            var btn = b.gameObject.AddComponent<Button>();
+            btn.targetGraphic = b.GetComponent<Image>();
+            var cb = btn.colors;
+            cb.disabledColor = new Color(0.45f, 0.45f, 0.48f, 1f);
+            btn.colors = cb;
+            UnityEventTools.AddIntPersistentListener(btn.onClick, new UnityAction<int>(p.OnClickBuy), i);
+            Label(b, "Label", "사기", 24, TextAnchor.MiddleCenter, Color.white, 0, 0, 140, 52);
+            p.buyButtons[i] = btn;
+        }
+        p.messageText = Label(win, "Message", "", 24, TextAnchor.MiddleCenter, Color.white, 0, 662, w, 40);
+        p.messageText.supportRichText = true;
+        p.closeButton = TextButton(win, "CloseButton", "닫기", (w - 220f) / 2f, h - 92f, 220f, 60f, new Color(0.4f, 0.4f, 0.45f), p.OnClickClose, out _);
+        URBuildUtil.AddKeyboardScope(dim.gameObject, p.buyButtons[0], p.OnClickClose);
+        dim.gameObject.SetActive(false);
+        return p;
+    }
+
+    /// <summary>목록의 한 묶음: 제목 줄 + 7칸 격자. 격자를 돌려준다. hintFor != null 이면 제목 오른쪽에 "리더를 먼저 고르세요".</summary>
+    private static RectTransform Section(RectTransform content, string key, string title, MainMenuController hintFor)
+    {
+        var head = new GameObject("Header_" + key, typeof(RectTransform), typeof(LayoutElement));
+        var headRt = (RectTransform)head.transform;
+        headRt.SetParent(content, false);
+        headRt.anchorMin = headRt.anchorMax = new Vector2(0f, 1f);
+        headRt.pivot = new Vector2(0f, 1f);
+        headRt.sizeDelta = new Vector2(856, 46);
+        head.GetComponent<LayoutElement>().preferredHeight = 46;
+        Label(headRt, "Title", title, 30, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.45f), 0, 0, 600, 40);
+        if (hintFor != null)
+            hintFor.unitHintText = Label(headRt, "UnitHint", "리더를 먼저 고르세요", 24, TextAnchor.MiddleRight,
+                new Color(1f, 0.55f, 0.45f), 356, 0, 500, 40);
+        Box(headRt, "Line", 0, 44, 856, 2, new Color(1f, 1f, 1f, 0.15f), false).GetComponent<Image>().raycastTarget = false;
+
+        var grid = new GameObject("Grid_" + key, typeof(RectTransform), typeof(GridLayoutGroup));
+        var gridRt = (RectTransform)grid.transform;
+        gridRt.SetParent(content, false);
+        gridRt.anchorMin = gridRt.anchorMax = new Vector2(0f, 1f);
+        gridRt.pivot = new Vector2(0f, 1f);
+        gridRt.sizeDelta = new Vector2(856, CellStepY);
+        var g = grid.GetComponent<GridLayoutGroup>();
+        g.cellSize = new Vector2(CellSize, CellStepY);
+        g.spacing = new Vector2(CellStepX - CellSize, 0f);
+        g.startCorner = GridLayoutGroup.Corner.UpperLeft;
+        g.startAxis = GridLayoutGroup.Axis.Horizontal;
+        g.childAlignment = TextAnchor.UpperLeft;
+        g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        g.constraintCount = ListColumns;
+        return gridRt;
+    }
+
+    /// <summary>격자 한 칸 (격자가 위치를 잡는 빈 칸) 안에 유닛 칸을 만든다.</summary>
+    private static UnitListCell GridCell(RectTransform grid, MainMenuController c, int index, string prefix)
+    {
+        var slot = new GameObject("Slot_" + prefix + index, typeof(RectTransform));
+        var slotRt = (RectTransform)slot.transform;
+        slotRt.SetParent(grid, false);
+        var cell = ListCell(slotRt, c, index, 0, 0, prefix.Length > 0);
+        cell.slotRoot = slot;
+        return cell;
+    }
+
+    /// <summary>[숙련도 N/5] · 목록 칸 [수련] 버튼 색</summary>
+    private static readonly Color MasteryButtonColor = new Color(0.55f, 0.42f, 0.2f);
+
+    /// <summary>유닛 상세 탭 줄 오른쪽: [숙련도 N/5] (누르면 숙련도 창)</summary>
+    private static void BuildMasteryButton(RectTransform detail, MainMenuController c)
+    {
+        var rt = Box(detail, "MasteryButton", 376, 530, 200, 50, MasteryButtonColor, true);
+        var btn = rt.gameObject.AddComponent<Button>();
+        btn.targetGraphic = rt.GetComponent<Image>();
+        UnityEventTools.AddPersistentListener(btn.onClick, new UnityAction(c.OnClickMastery));
+        c.masteryButtonText = Label(rt, "Label", "숙련도 0/5", 24, TextAnchor.MiddleCenter, Color.white, 0, 0, 200, 50);
+        c.masteryButton = btn;
+    }
+
+    /// <summary>숙련도 창 (GDD 21장 ③): 1~5단계 줄 · 가진 병법서 · [올리기] · [닫기].</summary>
+    private static MasteryPanel BuildMasteryPanel(RectTransform root)
+    {
+        var dim = Box(root, "MasteryPanel", 0, 0, 1920, 1080, new Color(0f, 0f, 0f, 0.65f), false); // 뒤 클릭 막기
+        var p = dim.gameObject.AddComponent<MasteryPanel>();
+        const float w = 980f, h = 774f;
+        var win = Box(dim, "Window", (1920 - w) / 2f, (1080 - h) / 2f, w, h, PanelColor, true);
+        p.titleText = Label(win, "Title", "숙련도", 36, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f), 0, 20, w, 54);
+        p.titleText.supportRichText = true;
+        Label(win, "Help", "병법서로 한 단계씩 올린다. 단계를 채우면 그 기술이 바로 열린다.", 22, TextAnchor.MiddleCenter,
+            new Color(0.75f, 0.77f, 0.82f), 0, 76, w, 30);
+
+        // 1~5단계 줄 (12-21): 왼쪽 = 단계 · 열리는 것, 오른쪽 끝 = 필요한 병법서 (오른쪽 정렬). 다음 단계만 노란 테두리
+        const float rowW = w - 80f, costW = 200f;
+        p.stepTexts = new Text[MetaProgress.MaxMastery];
+        p.stepBacks = new Image[MetaProgress.MaxMastery];
+        p.stepCostTexts = new Text[MetaProgress.MaxMastery];
+        p.stepOutlines = new Outline[MetaProgress.MaxMastery];
+        p.stepSelectOutlines = new Outline[MetaProgress.MaxMastery];
+        p.stepButtons = new Button[MetaProgress.MaxMastery];
+        for (int i = 0; i < MetaProgress.MaxMastery; i++)
+        {
+            var row = Box(win, "Step" + (i + 1), 40, 124 + i * 66, rowW, 56, InnerColor, true);
+            p.stepBacks[i] = row.GetComponent<Image>();
+            p.stepBacks[i].raycastTarget = false;
+            var ol = row.gameObject.AddComponent<Outline>();
+            ol.effectColor = new Color(1f, 0.82f, 0.35f, 1f);
+            ol.effectDistance = new Vector2(3f, -3f);
+            ol.useGraphicAlpha = false;
+            ol.enabled = false;
+            p.stepOutlines[i] = ol;
+            // 누르면 그 단계 기술 설명 (12-21). 색은 MasteryPanel이 정하므로 버튼 색 바꿈은 끈다
+            var sel = row.gameObject.AddComponent<Outline>();
+            sel.effectColor = new Color(1f, 1f, 1f, 0.95f);
+            sel.effectDistance = new Vector2(3f, -3f);
+            sel.useGraphicAlpha = false;
+            sel.enabled = false;
+            p.stepSelectOutlines[i] = sel;
+            p.stepBacks[i].raycastTarget = true;
+            var stepBtn = row.gameObject.AddComponent<Button>();
+            stepBtn.targetGraphic = p.stepBacks[i];
+            stepBtn.transition = Selectable.Transition.None;
+            UnityEventTools.AddIntPersistentListener(stepBtn.onClick, new UnityAction<int>(p.OnClickStep), i + 1);
+            p.stepButtons[i] = stepBtn;
+            p.stepTexts[i] = Label(row, "Label", "", 24, TextAnchor.MiddleLeft, Color.white, 20, 0, rowW - costW - 40, 56);
+            p.stepTexts[i].supportRichText = true;
+            p.stepCostTexts[i] = Label(row, "Cost", "", 24, TextAnchor.MiddleRight, Color.white, rowW - costW - 20, 0, costW, 56);
+        }
+
+        // 단계 줄 아래: 다음 단계에서 열리는 기술 설명 (12-21)
+        var detail = Box(win, "Detail", 40, 462, rowW, 150, new Color(0.09f, 0.1f, 0.13f), true);
+        detail.GetComponent<Image>().raycastTarget = false;
+        p.detailTitle = Label(detail, "Title", "", 26, TextAnchor.MiddleLeft, new Color(1f, 0.85f, 0.45f), 20, 8, rowW - 40, 36);
+        p.detailTitle.supportRichText = true;
+        p.detailText = Label(detail, "Text", "", 22, TextAnchor.UpperLeft, new Color(0.85f, 0.87f, 0.9f), 20, 50, rowW - 40, 92);
+        p.detailText.supportRichText = true;
+        p.detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        p.detailText.lineSpacing = 1.1f;
+
+        p.bookText = Label(win, "Books", "", 26, TextAnchor.MiddleLeft, Color.white, 40, 626, 400, 40);
+        p.bookText.supportRichText = true;
+        p.messageText = Label(win, "Message", "", 24, TextAnchor.MiddleRight, Color.white, 440, 626, w - 480, 40);
+        p.messageText.supportRichText = true;
+
+        Button PanelButton(string name, string label, float x, float bw, Color color, UnityAction onClick, out Text text)
+        {
+            var b = Box(win, name, x, h - 96, bw, 64, color, true);
+            var btn = b.gameObject.AddComponent<Button>();
+            btn.targetGraphic = b.GetComponent<Image>();
+            var cb = btn.colors;
+            cb.disabledColor = new Color(0.45f, 0.45f, 0.48f, 1f);
+            btn.colors = cb;
+            UnityEventTools.AddPersistentListener(btn.onClick, onClick);
+            text = Label(b, "Label", label, 26, TextAnchor.MiddleCenter, Color.white, 0, 0, bw, 64);
+            return btn;
+        }
+        p.raiseButton = PanelButton("RaiseButton", "올리기", (w - 340f) / 2f, 340f, new Color(0.3f, 0.6f, 0.35f), p.OnClickRaise, out p.raiseLabel);
+        p.closeButton = PanelButton("CloseButton", "닫기", w - 220f, 180f, new Color(0.4f, 0.4f, 0.45f), p.OnClickClose, out _);
+
+        URBuildUtil.AddKeyboardScope(dim.gameObject, p.raiseButton, p.OnClickClose);
+        dim.gameObject.SetActive(false);
+        return p;
+    }
+
+    /// <summary>해금 알림 창 (GDD 21장): 화면을 어둡게 + 가운데 창 (돌아가는 빛 · 유닛 그림 · "OO를 해금하였습니다" · [확인]).</summary>
+    private static UnlockPopup BuildUnlockPopup(RectTransform root)
+    {
+        var dim = Box(root, "UnlockPopup", 0, 0, 1920, 1080, new Color(0f, 0f, 0f, 0.7f), false); // 뒤 클릭 막기
+        var popup = dim.gameObject.AddComponent<UnlockPopup>();
+        const float w = 720f, h = 640f;
+        var win = Box(dim, "Window", (1920 - w) / 2f, (1080 - h) / 2f, w, h, PanelColor, true);
+        popup.titleText = Label(win, "Title", "새 유닛 해금!", 40, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f), 0, 24, w, 56);
+
+        // 돌아가는 빛 (가운데 기준으로 돈다)
+        var glowGo = new GameObject("Glow", typeof(RectTransform));
+        var glow = (RectTransform)glowGo.transform;
+        glow.SetParent(win, false);
+        glow.anchorMin = glow.anchorMax = new Vector2(0f, 1f);
+        glow.pivot = new Vector2(0.5f, 0.5f);
+        glow.anchoredPosition = new Vector2(w / 2f, -250f);
+        glow.sizeDelta = new Vector2(420f, 420f);
+        for (int k = 0; k < 4; k++)
+        {
+            var ray = new GameObject("Ray" + k, typeof(RectTransform), typeof(Image));
+            var rr = (RectTransform)ray.transform;
+            rr.SetParent(glow, false);
+            rr.anchorMin = rr.anchorMax = rr.pivot = new Vector2(0.5f, 0.5f);
+            rr.sizeDelta = new Vector2(440f, 34f);
+            rr.localRotation = Quaternion.Euler(0f, 0f, k * 45f);
+            var ri = ray.GetComponent<Image>();
+            ri.color = new Color(1f, 0.85f, 0.35f, 0.28f);
+            ri.raycastTarget = false;
+        }
+        var disk = new GameObject("Disk", typeof(RectTransform), typeof(Image));
+        var dr = (RectTransform)disk.transform;
+        dr.SetParent(win, false);
+        dr.anchorMin = dr.anchorMax = new Vector2(0f, 1f);
+        dr.pivot = new Vector2(0.5f, 0.5f);
+        dr.anchoredPosition = new Vector2(w / 2f, -250f);
+        dr.sizeDelta = new Vector2(260f, 260f);
+        var di = disk.GetComponent<Image>();
+        di.sprite = rounded;
+        di.type = Image.Type.Sliced;
+        di.raycastTarget = false;
+        popup.glow = glow;
+        popup.glowImage = di;
+
+        // 유닛 그림 (칸 안에 확대)
+        const float ps = 240f;
+        popup.anim = Portrait(win, (w - ps) / 2f, 250f - ps / 2f, ps, null);
+
+        popup.messageText = Label(win, "Message", "", 34, TextAnchor.MiddleCenter, Color.white, 0, 410, w, 80);
+        popup.messageText.supportRichText = true;
+        popup.countText = Label(win, "Count", "", 22, TextAnchor.MiddleCenter, new Color(0.7f, 0.72f, 0.78f), 0, 494, w, 30);
+
+        var ok = Box(win, "OkButton", (w - 240f) / 2f, h - 100f, 240, 64, new Color(0.3f, 0.6f, 0.35f), true);
+        var okBtn = ok.gameObject.AddComponent<Button>();
+        okBtn.targetGraphic = ok.GetComponent<Image>();
+        UnityEventTools.AddPersistentListener(okBtn.onClick, new UnityAction(popup.OnClickOk));
+        Label(ok, "Label", "확인", 28, TextAnchor.MiddleCenter, Color.white, 0, 0, 240, 64);
+        popup.okButton = okBtn;
+
+        URBuildUtil.AddKeyboardScope(dim.gameObject, okBtn, null);
+        dim.gameObject.SetActive(false);
+        return popup;
+    }
+
+    /// <summary>지난 한 판 요약 창 (12-21): 화면을 어둡게 + 가운데 창 (제목 · 결과 한 줄 · 얻은 것 · [확인]).</summary>
+    private static RunSummaryPanel BuildRunSummaryPanel(RectTransform root)
+    {
+        var dim = Box(root, "RunSummaryPanel", 0, 0, 1920, 1080, new Color(0f, 0f, 0f, 0.7f), false); // 뒤 클릭 막기
+        var p = dim.gameObject.AddComponent<RunSummaryPanel>();
+        const float w = 900f, h = 560f;
+        var win = Box(dim, "Window", (1920 - w) / 2f, (1080 - h) / 2f, w, h, PanelColor, true);
+        p.titleText = Label(win, "Title", "지난 출정 결과", 40, TextAnchor.MiddleCenter, new Color(1f, 0.85f, 0.45f), 0, 24, w, 56);
+        p.resultText = Label(win, "Result", "", 30, TextAnchor.MiddleCenter, Color.white, 0, 96, w, 44);
+        p.resultText.supportRichText = true;
+        p.bodyText = Label(win, "Body", "", 28, TextAnchor.UpperLeft, Color.white, 80, 170, w - 160, 260);
+        p.bodyText.supportRichText = true;
+        p.bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        p.bodyText.lineSpacing = 1.3f;
+
+        var ok = Box(win, "OkButton", (w - 240f) / 2f, h - 100f, 240, 64, new Color(0.3f, 0.6f, 0.35f), true);
+        var okBtn = ok.gameObject.AddComponent<Button>();
+        okBtn.targetGraphic = ok.GetComponent<Image>();
+        UnityEventTools.AddPersistentListener(okBtn.onClick, new UnityAction(p.OnClickOk));
+        Label(ok, "Label", "확인", 28, TextAnchor.MiddleCenter, Color.white, 0, 0, 240, 64);
+        p.okButton = okBtn;
+        // 12-22: 메인 화면이 먼저 보이고 잠깐 뒤에 창이 튀어나온다 (그동안 뒤 버튼은 막힘)
+        p.dim = dim.GetComponent<Image>();
+        win.pivot = new Vector2(0.5f, 0.5f); // 가운데 기준으로 커지게
+        win.anchoredPosition += new Vector2(w / 2f, -h / 2f);
+        p.window = win;
+        p.windowGroup = win.gameObject.AddComponent<CanvasGroup>();
+
+        URBuildUtil.AddKeyboardScope(dim.gameObject, okBtn, null);
+        dim.gameObject.SetActive(false);
+        return p;
+    }
+
+    private static UnitListCell ListCell(RectTransform parent, MainMenuController c, int index, float x, float y, bool test)
     {
         var data = c.units[index];
         var rt = Box(parent, "Unit_" + index + "_" + data.unitName, x, y, CellSize, CellSize, new Color(0.22f, 0.23f, 0.3f), true);
         var btn = rt.gameObject.AddComponent<Button>();
         btn.targetGraphic = rt.GetComponent<Image>();
-        UnityEventTools.AddIntPersistentListener(btn.onClick, c.OnClickListUnit, index);
+        UnityEventTools.AddIntPersistentListener(btn.onClick, test ? new UnityAction<int>(c.OnClickTestUnit) : c.OnClickListUnit, index);
 
         var cell = rt.gameObject.AddComponent<UnitListCell>();
         var sel = Box(rt, "SelectFrame", -4, -4, CellSize + 8, CellSize + 8, new Color(1f, 0.85f, 0.3f), true);
@@ -411,13 +814,31 @@ public static class URMainMenuSceneBuilder
 
         cell.anim = Portrait(rt, 6, 6, CellSize - 12, data);
 
-        var add = Box(rt, "AddButton", 0, CellSize + 6, CellSize, 38, new Color(0.3f, 0.7f, 0.35f), true);
+        // [추가] · [수련] (숙련도 창, 숙련도 버튼과 같은 색) 같은 폭 = 칸 폭의 2/3, 두 버튼을 칸 가운데에 맞춤 (12-21).
+        // 고른 칸에만 보이고, 양옆 이웃 칸 아래 빈자리로 조금씩 넘어간다 (목록 왼쪽 여백 28이라 잘리지 않음)
+        const float addW = CellSize * 2f / 3f, btnGap = 4f;
+        const float masteryW = addW;
+        const float pairX = (CellSize - (addW + btnGap + masteryW)) / 2f;
+        var add = Box(rt, "AddButton", pairX, CellSize + 6, addW, 38, new Color(0.3f, 0.7f, 0.35f), true);
         var addBtn = add.gameObject.AddComponent<Button>();
         addBtn.targetGraphic = add.GetComponent<Image>();
         UnityEventTools.AddPersistentListener(addBtn.onClick, new UnityAction(c.OnClickAdd));
-        Label(add, "Label", "추가", 24, TextAnchor.MiddleCenter, Color.white, 0, 0, CellSize, 38);
+        Label(add, "Label", "추가", 24, TextAnchor.MiddleCenter, Color.white, 0, 0, addW, 38);
         add.gameObject.SetActive(false);
         cell.addButton = addBtn;
+        var mas = Box(rt, "MasteryButton", pairX + addW + btnGap, CellSize + 6, masteryW, 38, MasteryButtonColor, true);
+        var masBtn = mas.gameObject.AddComponent<Button>();
+        masBtn.targetGraphic = mas.GetComponent<Image>();
+        UnityEventTools.AddPersistentListener(masBtn.onClick, new UnityAction(c.OnClickListMastery));
+        Label(mas, "Label", "수련", 24, TextAnchor.MiddleCenter, Color.white, 0, 0, masteryW, 38);
+        mas.gameObject.SetActive(false);
+        cell.masteryButton = masBtn;
+        // 잠긴 장수: 칸 아래 여는 조건 (12-23)
+        if (!test && data.isLeader)
+        {
+            cell.lockText = Label(rt, "LockText", "", 17, TextAnchor.UpperCenter, new Color(1f, 0.82f, 0.45f), (CellSize - CellStepX) / 2f, CellSize + 8, CellStepX, 30);
+            cell.lockText.gameObject.SetActive(false);
+        }
         return cell;
     }
 
@@ -457,15 +878,16 @@ public static class URMainMenuSceneBuilder
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 오른쪽: 고른 유닛 (출진 6 + 대기 4) + 편성 버튼 (화면 x 1600~1920)
+    // 오른쪽: 고른 유닛 (출진 6 + 대기 4) + [캠페인] [PR] 버튼 (화면 x 1600~1920)
     // ─────────────────────────────────────────────────────────────
 
     private static void BuildSquadList(RectTransform root, MainMenuController c)
     {
         var panel = Box(root, "SquadList", 1600, 24, 296, 900, InnerColor, true);
         var titleColor = new Color(1f, 0.85f, 0.45f);
-        c.battleCountText = Label(panel, "BattleTitle", "출진  0 / 6", 24, TextAnchor.MiddleLeft, titleColor, 12, 8, 272, 32);
-        c.reserveCountText = Label(panel, "ReserveTitle", "대기  0 / 4", 24, TextAnchor.MiddleLeft, titleColor, 12, 532, 272, 32);
+        c.battleCountText = Label(panel, "BattleTitle", "시작 부대  0 / 4", 24, TextAnchor.MiddleLeft, titleColor, 12, 8, 272, 32);
+        c.reserveCountText = Label(panel, "ReserveTitle", "대기 2칸", 24, TextAnchor.MiddleLeft, titleColor, 12, 532, 272, 32);
+        c.reserveCountText.supportRichText = true;
         Box(panel, "Divider", 8, 524, 280, 2, new Color(1f, 1f, 1f, 0.2f), false).GetComponent<Image>().raycastTarget = false;
 
         c.squadRows = new SquadRowView[SquadState.TotalSlots];
@@ -475,13 +897,20 @@ public static class URMainMenuSceneBuilder
             c.squadRows[r] = SquadRow(panel, c, r, 8, y);
         }
 
-        var formation = Box(root, "FormationButton", 1600, 936, 296, 120, new Color(0.85f, 0.45f, 0.2f), true);
-        var btn = formation.gameObject.AddComponent<Button>();
-        btn.targetGraphic = formation.GetComponent<Image>();
-        btn.interactable = false;
-        UnityEventTools.AddPersistentListener(btn.onClick, new UnityAction(c.OnClickFormation));
-        Label(formation, "Label", "편성", 44, TextAnchor.MiddleCenter, Color.white, 0, 0, 296, 120);
-        c.formationButton = btn;
+        // [캠페인] (미축으로 클리어하면 열림, 아직 동작 없음) · [PR] (이야기 전투) — 예전 [편성] 자리를 반씩
+        Button ModeButton(string name, string label, float x, Color color, int size, UnityAction call, out Text text)
+        {
+            var rt = Box(root, name, x, 936, 140, 120, color, true);
+            var b = rt.gameObject.AddComponent<Button>();
+            b.targetGraphic = rt.GetComponent<Image>();
+            b.interactable = false;
+            UnityEventTools.AddPersistentListener(b.onClick, call);
+            text = Label(rt, "Label", label, size, TextAnchor.MiddleCenter, Color.white, 0, 0, 140, 120);
+            text.supportRichText = true;
+            return b;
+        }
+        c.campaignButton = ModeButton("CampaignButton", "캠페인", 1600, new Color(0.85f, 0.45f, 0.2f), 32, c.OnClickCampaign, out c.campaignButtonText);
+        c.prButton = ModeButton("PrButton", "PR", 1756, new Color(0.55f, 0.3f, 0.7f), 44, c.OnClickPr, out _);
     }
 
     private static SquadRowView SquadRow(RectTransform parent, MainMenuController c, int row, float x, float y)
@@ -520,6 +949,9 @@ public static class URMainMenuSceneBuilder
         view.removeButton = remove.gameObject;
 
         content.gameObject.SetActive(false);
+        view.lockedText = Label(rt, "Locked", "잠긴 칸", 20, TextAnchor.MiddleCenter, new Color(0.45f, 0.46f, 0.52f), 0, 0, 280, 76);
+        view.lockedText.raycastTarget = false;
+        view.lockedText.gameObject.SetActive(false);
         return view;
     }
 
@@ -877,6 +1309,9 @@ public static class URMainMenuSceneBuilder
         card.descText.resizeTextForBestFit = true;
         card.descText.resizeTextMinSize = 14;
         card.descText.resizeTextMaxSize = 20;
+        // 잠긴 기술 (12-22): 이름 막대 오른쪽에 자물쇠 + 그 밑 "숙련 N" (설명은 어둡게 그대로 보인다)
+        card.lockRoot = LockMark(rt, w - 66, 2, 56, 18, 14, out card.lockText);
+        card.lockRoot.transform.SetAsLastSibling();
         return card;
     }
 
@@ -886,6 +1321,72 @@ public static class URMainMenuSceneBuilder
         var outer = Box(parent, name, x, y, w, h, PanelColor, true);
         outer.GetComponent<Image>().raycastTarget = false;
         return outer;
+    }
+
+    /// <summary>잠긴 기술의 자물쇠 (10×12 픽셀, 없으면 만든다). 흰색 몸통 · 어두운 테두리, Image 색으로 칠한다.</summary>
+    private static Sprite LockSprite()
+    {
+        if (!File.Exists(LockPath))
+        {
+            string[] rows =
+            {
+                "...SSSS...",
+                "..S....S..",
+                "..S....S..",
+                "..S....S..",
+                "##########",
+                "#WWWWWWWW#",
+                "#WWW##WWW#",
+                "#WWW##WWW#",
+                "#WWWW#WWW#",
+                "#WWWWWWWW#",
+                "#WWWWWWWW#",
+                "##########",
+            };
+            const int W = 10, H = 12;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false);
+            var px = new Color32[W * H];
+            for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++)
+            {
+                char c = rows[H - 1 - y][x]; // 그림은 위에서부터, 텍스처는 아래에서부터
+                px[y * W + x] = c == 'W' || c == 'S' ? new Color32(255, 255, 255, 255)
+                    : c == '#' ? new Color32(40, 40, 46, 255) : new Color32(0, 0, 0, 0);
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            URBuildUtil.EnsureFolder(Path.GetDirectoryName(LockPath).Replace('\\', '/'));
+            File.WriteAllBytes(LockPath, tex.EncodeToPNG());
+            Object.DestroyImmediate(tex);
+            AssetDatabase.ImportAsset(LockPath);
+        }
+        var imp = (TextureImporter)AssetImporter.GetAtPath(LockPath);
+        if (imp.textureType != TextureImporterType.Sprite)
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.filterMode = FilterMode.Point;
+            imp.alphaIsTransparency = true;
+            imp.mipmapEnabled = false;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(LockPath);
+    }
+
+    /// <summary>자물쇠 + 그 밑 작은 조건 글 (잠긴 기술 칸 · 카드 오른쪽).</summary>
+    private static GameObject LockMark(RectTransform parent, float x, float y, float w, float iconH, int textSize, out Text text)
+    {
+        var root = Box(parent, "Lock", x, y, w, iconH + textSize + 4, Color.clear, false);
+        root.GetComponent<Image>().raycastTarget = false;
+        float iconW = iconH * 10f / 12f;
+        var icon = Box(root, "Icon", (w - iconW) / 2f, 0, iconW, iconH, new Color(0.75f, 0.75f, 0.8f), false);
+        var img = icon.GetComponent<Image>();
+        img.sprite = lockSprite;
+        img.raycastTarget = false;
+        text = Label(root, "Need", "", textSize, TextAnchor.UpperCenter, new Color(0.75f, 0.75f, 0.8f), -10, iconH + 2, w + 20, textSize + 4);
+        root.gameObject.SetActive(false);
+        return root.gameObject;
     }
 
     /// <summary>마름모 바닥 그림 (없으면 만든다). 흰색이라 Image 색으로 칠한다.</summary>

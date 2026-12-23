@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 76adc5f81497049119ca12c6d91866f6, type: 3}
+  m_Name: Unit_ShadowArcher
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.UnitData
+  unitName: "\uADF8\uB9BC\uC790 \uC0AC\uC218"
+  faction: 3
+  cost: 3
+  classTypes: 4
+  weaponType: 2
+  description: "\uCD09\uC758 \uD5D8\uD55C \uC0B0\uAE38 \uACF3\uACF3\uC5D0 \uC228\uC5B4
+    \uC788\uB294 \uB0A0\uC318 \uC0AC\uC218. \uC7A5\uAD81\uBCD1\uBCF4\uB2E4 \uD55C\uBC1C
+    \uBE60\uB974\uACE0 \uD654\uC0B4\uB3C4 \uB9E4\uC12D\uB2E4. \uB2E4\uB9AC\uB97C
+    \uC3D8\uC544 \uC801\uC758 \uCC28\uB840\uB97C \uB2A6\uCD94\uACE0, \uC790\uAE30\uBCF4\uB2E4
+    \uAD7C\uB72C \uC801\uC758 \uAE09\uC18C\uB97C \uB178\uB9AC\uBA70, \uAD7C\uB72C
+    \uC801\uC758 \uACF5\uACA9\uC740 \uAC00\uBCCD\uAC8C \uD53C\uD55C\uB2E4. \uB300\uC2E0
+    \uD55C \uBC88 \uB9DE\uC73C\uBA74 \uD06C\uAC8C \uB2E4\uCE5C\uB2E4. \uAC80\uC5D0
+    \uC57D\uD558\uB2E4."
+  playable: 0
+  isLeader: 0
+  leaderEffect: {fileID: 0}
+  bossGimmick: {fileID: 0}
+  breakSlots: 3
+  weaknesses: 00000000
+  personality: 5
+  preferredRow: 2
+  idleFrames:
+  - {fileID: 5420657165879536120, guid: d79570516a34247bd8f5d0db8d624f2c, type: 3}
+  - {fileID: 1175301634001196307, guid: d79570516a34247bd8f5d0db8d624f2c, type: 3}
+  - {fileID: 997072306785370747, guid: d79570516a34247bd8f5d0db8d624f2c, type: 3}
+  - {fileID: -8867738644707455821, guid: d79570516a34247bd8f5d0db8d624f2c, type: 3}
+  - {fileID: -8814955541233353855, guid: d79570516a34247bd8f5d0db8d624f2c, type: 3}
+  - {fileID: 7477372730292897668, guid: d79570516a34247bd8f5d0db8d624f2c, type: 3}
+  attackFrames:
+  - {fileID: -4969225072168162266, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: -3815940653392281268, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: -2159089512590075460, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: 21099746009664023, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: -3892745761945488508, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: 2613844047449293589, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: -3563666022125821102, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: -6253380771555142468, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  - {fileID: -2542026682434453248, guid: ae4716aeee12745dbbef64c862e266b4, type: 3}
+  walkFrames:
+  - {fileID: -2653111961922523269, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  - {fileID: 1276110046553554427, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  - {fileID: 6671316223615255954, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  - {fileID: -7131107602637537101, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  - {fileID: 7057910378636255025, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  - {fileID: -326703531548617110, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  - {fileID: 7613746122174925275, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  - {fileID: -8952287864160925007, guid: 7c6543f501887489eb93fc4d852c9d0f, type: 3}
+  frameRate: 10
+  attackHitFrame: -1
+  stats:
+    hp: 60
+    attack: 42
+    defense: 3
+    accuracy: 128
+    evasion: 40
+    critRate: 6
+    speed: 15
+  activeSkill: {fileID: 11400000, guid: dac00d9b8728b4250a3f3ca197e87e2a, type: 2}
+  passiveSkill: {fileID: 11400000, guid: f28d9e5421d0d4086a730072fcdfd525, type: 2}
+  learnableActives:
+  - {fileID: 11400000, guid: dac00d9b8728b4250a3f3ca197e87e2a, type: 2}
+  - {fileID: 11400000, guid: b3f119f056ac54f8a837fabc04ce1a3c, type: 2}
+  - {fileID: 11400000, guid: a1557e6a6391645489552dec651d94f5, type: 2}
+  learnablePassives:
+  - {fileID: 11400000, guid: fbcbaeeff3d0a4847a483ad1995d1a72, type: 2}
+  - {fileID: 11400000, guid: f28d9e5421d0d4086a730072fcdfd525, type: 2}
+  - {fileID: 11400000, guid: 71a431b152a6a4893aeb9c64b56cbcb5, type: 2}
+  builderVersion: 28

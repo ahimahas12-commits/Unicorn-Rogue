@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 597d5d40acd52420a8957a34846ad59c, type: 3}
+  m_Name: Leader_LiuXun
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.LeaderEffectData
+  effectName: "\uB099\uC131 \uB18D\uC131"
+  description: "\uC544\uAD70\uC774 \uC4F0\uB7EC\uC9C8 \uB54C 30% \uD655\uB960\uB85C
+    HP 1\uB85C \uBC84\uD2F4\uB2E4. (\uC720\uB2DB\uB9C8\uB2E4 \uC804\uD22C\uB2F9 1\uBC88,
+    \uB9AC\uB354 \uC790\uC2E0\uC740 \uC81C\uC678)"
+  type: 14
+  percent: 30
+  allyClass: 0
+  targetClass: 0
+  fromRound: 1
+  toRound: 3
+  maxUnits: 3
+  minUnits: 5
+  maxPercent: 50
+  builderVersion: 28

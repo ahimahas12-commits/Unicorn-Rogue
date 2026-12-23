@@ -17,16 +17,18 @@ MonoBehaviour:
   cost: 5
   classTypes: 1
   weaponType: 3
-  description: "\uD669\uAC74 \uC794\uB2F9\uC744 \uB04C\uC5B4\uBAA8\uC544 \uC0B0\uCC44\uB97C
-    \uCC28\uB9B0 \uC6B0\uB450\uBA38\uB9AC. \uBD80\uD558\uB4E4\uC774 \uD45C\uC2DD\uC744
-    \uCC0D\uC740 \uC801\uC744 \uB2E4 \uAC19\uC774 \uB450\uB4E4\uACA8 \uD328\uAC8C
-    \uB9CC\uB4E4\uACE0, \uD070 \uB3C4\uB07C\uB85C \uC57D\uD574\uC9C4 \uC801\uBD80\uD130
-    \uB0B4\uB824\uCC0D\uB294\uB2E4. \uB9DE\uC744\uC218\uB85D \uC0AC\uB098\uC6CC\uC9C4\uB2E4."
+  description: "\uB5A0\uB3CC\uB358 \uC0B0\uC801\uB4E4\uC744 \uB04C\uC5B4\uBAA8\uC544
+    \uC0B0\uCC44\uB97C \uCC28\uB9B0 \uC6B0\uB450\uBA38\uB9AC. \uBD80\uD558\uB4E4\uC774
+    \uD45C\uC2DD\uC744 \uCC0D\uC740 \uC801\uC744 \uB2E4 \uAC19\uC774 \uB450\uB4E4\uACA8
+    \uD328\uAC8C \uB9CC\uB4E4\uACE0, \uD070 \uB3C4\uB07C\uB85C \uC57D\uD574\uC9C4
+    \uC801\uBD80\uD130 \uB0B4\uB824\uCC0D\uB294\uB2E4. \uB9DE\uC744\uC218\uB85D \uC0AC\uB098\uC6CC\uC9C4\uB2E4."
   playable: 1
   isLeader: 1
   leaderEffect: {fileID: 11400000, guid: 35669059eceba410f8e37cdc90e0d637, type: 2}
+  bossGimmick: {fileID: 0}
   breakSlots: 8
   weaknesses: 0100000002000000
+  personality: 2
   preferredRow: 0
   idleFrames:
   - {fileID: -5004526510767300680, guid: adabe26455a664513b07f2247636f25b, type: 3}
@@ -60,7 +62,7 @@ MonoBehaviour:
     hp: 140
     attack: 56
     defense: 22
-    accuracy: 125
+    accuracy: 110
     evasion: 23
     critRate: 8
     speed: 11
@@ -74,4 +76,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 129c7402af3c844e38d7ca5a1d6ebe3f, type: 2}
   - {fileID: 11400000, guid: bc2d46cd56c0f40ff95f13aa267b799a, type: 2}
   - {fileID: 11400000, guid: 95f16ce5d1f764c83b24c97370007c52, type: 2}
-  builderVersion: 18
+  builderVersion: 28

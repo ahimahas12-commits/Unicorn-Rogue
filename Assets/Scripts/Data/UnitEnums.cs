@@ -8,6 +8,8 @@ namespace UnicornRogue
         Shu, // 촉
         Wei, // 위
         Wu,  // 오
+        LiuZhang, // 유장 (익주)
+        Jingnan,  // 형남 4군 (12-23)
     }
 
     /// <summary>클래스 타입. 여러 개를 동시에 가질 수 있다 (예: 기마궁병 = 기병 + 궁병).</summary>
@@ -54,6 +56,8 @@ namespace UnicornRogue
         HighestEvasionFrontFirst, // 전열 우선 (전열이 비면 후열), 그중 회피가 가장 높은 적
         StatusFirst,  // 기절 · 도발에 걸린 적 우선 (열 상관없이), 없으면 전열 우선
         LowHpInfantryFirst, // HP가 절반 아래인 보병 계열 적 우선 (열 상관없이, HP 비율 낮은 순), 없으면 전열 우선
+        BoundFirst,   // 묶인 적 우선 (열 상관없이), 없으면 전열 우선 (몰이 돌격)
+        AnyRow,       // 전열 · 후열 아무나 (비차 던지기). 자동이면 아직 안 묶인 적 중 공격이 가장 높은 적
     }
     // 참고: 전열 우선 · 후열 우선 · 기절 우선(없을 때)은 고른 열 안에서 표식 걸린 적을 먼저 노린다 (기본 규칙).
 
@@ -71,6 +75,9 @@ namespace UnicornRogue
         BackAllyAttacked,    // 후열의 (다른) 아군이 공격받으려 할 때 (내 열과 상관없이) — 호표기 호위
         SelfGuarded,         // 내가 가드에 성공했을 때 (조인 방패 반격)
         SelfAttackedByWeapon, // 내가 (weaponType) 무기로 공격받았을 때 (맞든 빗나가든) — 하후돈 화살 반격
+        SelfAttackedByClass,  // 내가 (targetClass) 유닛에게 공격받았을 때 (맞든 빗나가든) — 동주병 창 세우기
+        AllyEvaded,           // (다른) 아군이 적의 공격을 회피했을 때 — 그림자 사수 덤불 엄호
+        FrontAllyHit,         // 전열의 (다른) 아군이 자기 차례의 공격으로 적을 맞혔을 때 (행동 1번에 1번) — 장궁병 연계 사격
     }
 
     /// <summary>패시브의 효과.</summary>
@@ -109,6 +116,21 @@ namespace UnicornRogue
         AttackPerMoraleLead,  // 우리 사기가 밀어붙인 칸 수 × value% 공격 (최대 maxValue%) (장료 적진 휘젓기)
         ExtraActionOnKillOrBreak, // 적을 쓰러뜨리거나 무너뜨리면 한 번 더 행동 (라운드당 1번) (장료 질풍 연격)
         ActWhileBroken,       // 무너져도 다음 행동이 취소되지 않음 (전투 중 한 번, 그 차례에 바로 일어남) (하후돈 불굴)
+        SpeedUpAfterEvade,    // 회피하면 내 다음 행동이 끝날 때까지 속도 +value% (판순병 날랜 몸)
+        DelayOnHit,           // 내가 공격해 맞힌 적을 chance% 확률로 지연 (그림자 사수 발 묶는 화살)
+        RegenSelf,            // 라운드가 끝날 때 자신 HP를 최대 HP의 value% 회복 (산악 도끼병 산사람 체력)
+        BreakSlotUp,          // 버팀칸 +value (산악 도끼병 버팀목)
+        GateBreakHalf,        // 전열에 (다른) 아군이 살아 있으면 내가 받는 버팀칸 피해 절반 (황권 관문)
+        DefenseUpOnHeal,      // 내가 회복시킨 아군은 그 아군의 다음 행동까지 방어 +value% (의무병 강화 붕대)
+        RoundEndCleanse,      // 라운드가 끝날 때 chance% 확률로 아군 한 명의 디버프 value개 제거 (의무병 정화)
+        EmergencyHeal,        // 아군 HP가 maxValue% 아래로 떨어지면 바로 내 최대 HP의 value% 회복 (전투당 1번) (의무병 긴급 구조)
+        EvasionVsSlower,      // 나보다 속도가 낮은 적에게 공격받으면 회피 + (value) (그림자 사수 잔상)
+        BindChanceUp,         // 내가 거는 묶임 확률 +value%p (그물 사냥꾼 촘촘한 그물)
+        MoraleOnBoundDeath,   // 묶인 적이 쓰러지면 (누가 쓰러뜨려도) 우리 사기 +value (그물 사냥꾼 승전 신호, 한 번에 하나만)
+        CritVsBound,          // 묶인 적을 공격하면 치명타 확률 +value%p (그물 사냥꾼 급소 겨누기)
+        SpeedUpOnBind,        // 적이 묶이면 내 다음 행동이 끝날 때까지 속도 +value% (계양 기병 추격 본능)
+        DamageCutFromBound,   // 묶인 적에게 받는 피해 −value% (계양 기병 기선 제압)
+        HealOnBoundKill,      // 묶인 적을 쓰러뜨리면 자신 HP를 최대 HP의 value% 회복 (계양 기병 사냥의 성과)
     }
 
     /// <summary>리더 효과 종류.</summary>
@@ -126,6 +148,10 @@ namespace UnicornRogue
         BackArcherBreakRegen, // 라운드가 끝날 때 후열에 (allyClass) 아군이 살아 있으면 리더 버팀칸 +percent칸 (조인 방패 뒤의 화살)
         RoundMoraleDrain,     // 라운드가 시작될 때마다 상대 사기 −percent. 단점: 우리 편 (리더 아닌) 유닛이 쓰러지면 상대 사기 +1 더 (장료 공포의 돌격대)
         HalfHpBreakRefill,    // 리더 HP가 처음 절반 아래로 떨어지면 버팀칸 가득 (무너짐도 풀림) + 전투 끝까지 공격 +percent% (전투 중 한 번) (하후돈 눈알을 삼키다)
+        BackArcherAccCrit,    // 후열의 (allyClass) 아군 명중 +percent, 치명 +maxPercent%p (장임)
+        AttackByLeaderMissingHp, // 리더 HP가 낮을수록 부대 전원 공격 상승 (잃은 HP 비율 × percent%, 최대 percent%) (엄안 노장의 고집)
+        LastStand,            // 아군이 쓰러질 때 percent% 확률로 HP 1로 버팀 (유닛마다 전투당 1번, 리더 자신 제외) (유순 낙성 농성)
+        BoundDamageUp,        // 묶인 적은 우리 부대에게 받는 피해 +percent% (진응 사냥 대형)
     }
 
     /// <summary>스킬 배율 표기: ±20 = 소, ±40 = 중, ±60 = 대.</summary>
@@ -142,6 +168,16 @@ namespace UnicornRogue
             int n = a >= 60 ? 3 : a >= 40 ? 2 : 1;
             return new string(sign[0], n) + $"({size})";
         }
+    }
+
+    /// <summary>회복량 3단계 (12-22, GDD 4.3.5): 쓰는 유닛 자신의 최대 HP 기준. 설명에는 숫자 대신 말로 보여준다.</summary>
+    public static class HealTier
+    {
+        public const int Small = 20, Medium = 30, Large = 50;
+
+        /// <summary>"약간 회복" · "회복" · "크게 회복"</summary>
+        public static string Describe(int percent) =>
+            percent <= Small ? "약간 회복" : percent < Large ? "회복" : "크게 회복";
     }
 
     public static class RowUtil
@@ -168,6 +204,8 @@ namespace UnicornRogue
             {
                 case Faction.Wei: return "위";
                 case Faction.Wu:  return "오";
+                case Faction.LiuZhang: return "유장";
+                case Faction.Jingnan: return "형남";
                 default:          return "촉";
             }
         }
@@ -211,7 +249,8 @@ namespace UnicornRogue
         {
             if (s == null) return "";
             string t;
-            if (s.hitsWholeRow) t = s.wholeRowBackFirst ? "적 후열 전원" : "적 전열 전원";
+            if (s.targetsAlly) t = "HP가 낮거나 디버프에 걸린 아군";
+            else if (s.hitsWholeRow) t = s.wholeRowBackFirst ? "적 후열 전원" : "적 전열 전원";
             else if (s.hitsLine) t = "가장 가까운 가로줄의 전열 + 후열";
             else switch (s.targetRule)
             {
@@ -220,15 +259,17 @@ namespace UnicornRogue
                 case TargetRule.BackFirst:                t = "후열 적 (표식 걸린 적 먼저)"; break;
                 case TargetRule.LowestHpFrontFirst:       t = "전열에서 HP가 가장 낮은 적"; break;
                 case TargetRule.HighestEvasionFrontFirst: t = "전열에서 회피가 가장 높은 적"; break;
+                case TargetRule.BoundFirst:               t = "묶인 적 먼저, 없으면 전열"; break;
+                case TargetRule.AnyRow:                   t = "전열 · 후열 아무나"; break;
                 case TargetRule.LowHpInfantryFirst:       t = "HP가 절반 아래인 보병 먼저, 없으면 전열"; break;
                 default:                                  t = "전열 적 (표식 걸린 적 먼저)"; break;
             }
             return t;
         }
 
-        /// <summary>편성 · 유닛 정보용 스킬 설명: 설명 + 회색 '자동 대상' 줄.</summary>
+        /// <summary>편성 · 유닛 정보용 스킬 설명 (12-22부터 설명만).</summary>
         public static string SkillDescWithTarget(ActiveSkillData s) =>
-            s == null ? null : $"{s.description}\n<color=#9a9a9a>자동 대상: {AutoTargetHint(s)}</color>";
+            s == null ? null : s.description; // 12-22: 회색 '자동 대상' 줄은 뺌 (사용자)
 
         /// <summary>여러 클래스는 " · "로 이어서 보여준다 (예: 기병 · 궁병).</summary>
         public static string ToKorean(ClassType c)

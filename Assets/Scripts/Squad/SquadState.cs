@@ -11,17 +11,23 @@ namespace UnicornRogue
         public const int ReserveSlots = 4;
         public const int TotalSlots = BattleSlots + ReserveSlots;
 
+        /// <summary>열린 대기 칸 수 (12-23: 처음 2칸, 공적 상점에서 4칸까지). 메인 화면에서 만든 부대만 줄인다.</summary>
+        public int reserveOpen = ReserveSlots;
+
         public readonly SquadMember[] slots = new SquadMember[TotalSlots];
 
         public static bool IsFront(int slot) => slot >= 0 && slot < FrontSlots;
         public static bool IsReserve(int slot) => slot >= BattleSlots;
+
+        /// <summary>쓸 수 있는 칸인가 (아직 열지 않은 대기 칸이면 false).</summary>
+        public bool IsOpen(int slot) => slot >= 0 && slot < BattleSlots + reserveOpen;
 
         public bool IsEmpty(int slot) => slot < 0 || slot >= TotalSlots || slots[slot] == null || slots[slot].data == null;
 
         public int Count => CountRange(0, TotalSlots);
         public int BattleCount => CountRange(0, BattleSlots);
         public int ReserveCount => CountRange(BattleSlots, TotalSlots);
-        public bool IsFull => Count >= TotalSlots;
+        public bool IsFull => Count >= BattleSlots + reserveOpen;
 
         /// <summary>리더가 있는 칸 (없으면 -1).</summary>
         public int LeaderSlot
@@ -122,6 +128,39 @@ namespace UnicornRogue
             return 1f;
         }
 
+        /// <summary>의형제 (특성): 같은 열 같은 병종 다른 아군 1명마다 방어 +% (출진 칸만, 1 = 그대로). 전투 계산 (BattleSimulator.Defense)과 같게.</summary>
+        public float SwornBrotherDefenseFactor(int slot)
+        {
+            if (IsEmpty(slot) || slot >= BattleSlots || slots[slot].IsDead || !slots[slot].HasTrait(TraitId.SwornBrother)) return 1f;
+            int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots, n = 0;
+            for (int i = from; i < to; i++)
+                if (i != slot && !IsEmpty(i) && !slots[i].IsDead && (slots[i].data.classTypes & slots[slot].data.classTypes) != 0) n++;
+            return 1f + n * TraitTable.SwornBrotherDef / 100f;
+        }
+
+        /// <summary>
+        /// 부대 구성으로 정해지는 특성 (출진 칸만, 12-23). 전투 계산 (BattleSimulator)과 같게.
+        ///   후방 지휘 = 같은 후열의 다른 아군이 주는 명중 · 외톨이 = 공격 · 회피 % · 충성 = 공격 %.
+        /// 라운드 · 남은 HP에 따라 전투 중 바뀌는 특성 (배수진 · 늦깎이 등)은 넣지 않는다.
+        /// </summary>
+        public void SquadTraitStat(int slot, int stat, out int percent, out int flat)
+        {
+            percent = 0; flat = 0;
+            if (IsEmpty(slot) || slot >= BattleSlots || slots[slot].IsDead) return;
+            int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots, others = 0, commanders = 0;
+            for (int i = from; i < to; i++)
+            {
+                if (i == slot || IsEmpty(i) || slots[i].IsDead) continue;
+                others++;
+                if (slots[i].HasTrait(TraitId.RearCommand)) commanders++;
+            }
+            if (stat == TraitTable.ACC && !IsFront(slot)) flat += commanders * TraitTable.RearCommandAcc;
+            if ((stat == TraitTable.ATK || stat == TraitTable.EVA) && slots[slot].HasTrait(TraitId.LoneWolf))
+                percent += others == 0 ? TraitTable.LoneWolfBonus : TraitTable.LoneWolfPenalty;
+            if (stat == TraitTable.ATK && slots[slot].HasTrait(TraitId.Loyal))
+                percent += LeaderDeployed ? TraitTable.LoyalAtk : TraitTable.LoyalFallenAtk;
+        }
+
         /// <summary>한 판을 시작할 때: 부대원 모두의 특성을 새로 뽑는다 (테스트 스위치가 켜져 있으면 3개씩).</summary>
         public void RollTraitsForRun()
         {
@@ -169,7 +208,7 @@ namespace UnicornRogue
         {
             for (int i = 0; i < TotalSlots; i++)
             {
-                if (!IsEmpty(i)) continue;
+                if (!IsEmpty(i) || !IsOpen(i)) continue;
                 slots[i] = member;
                 return i;
             }
@@ -185,9 +224,9 @@ namespace UnicornRogue
             if (IsEmpty(slot)) return -1;
             if (IsReserve(slot)) return slot;
             for (int i = BattleSlots; i < TotalSlots; i++)
-                if (IsEmpty(i)) { Swap(slot, i); return i; }
+                if (IsOpen(i) && IsEmpty(i)) { Swap(slot, i); return i; }
             for (int i = BattleSlots; i < TotalSlots; i++)
-                if (!slots[i].IsRecovering) { Swap(slot, i); return i; }
+                if (!IsEmpty(i) && !slots[i].IsRecovering) { Swap(slot, i); return i; }
             return -1;
         }
 
@@ -207,6 +246,7 @@ namespace UnicornRogue
         public void Swap(int a, int b)
         {
             if (a < 0 || b < 0 || a >= TotalSlots || b >= TotalSlots || a == b) return;
+            if (!IsOpen(a) || !IsOpen(b)) return; // 아직 열지 않은 대기 칸
             var t = slots[a];
             slots[a] = slots[b];
             slots[b] = t;

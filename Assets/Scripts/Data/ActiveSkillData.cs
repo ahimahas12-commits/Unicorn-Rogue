@@ -63,6 +63,8 @@ namespace UnicornRogue
         [Header("스턴 · 지연 · 관통")]
         [Tooltip("맞은 적이 기절할 확률 (%). 기절 = 다음 행동 1번을 건너뜀. 풀린 뒤 1라운드 동안은 다시 안 걸림")]
         [Range(0, 100)] public int stunChance;
+        [Tooltip("맞은 적이 지연될 확률 (%). 지연 = 차례가 라운드 맨 뒤로 (이미 움직였으면 다음 라운드 맨 뒤). 풀린 뒤 1라운드 동안 다시 안 걸림 (GDD 14.4)")]
+        [Range(0, 100)] public int delayChance;
         [Tooltip("맞는 적이 이번 라운드에 이미 행동했으면 위력 +% (지연 베기)")]
         public int powerVsActedBonus;
         [Tooltip("맞는 적이 이번 라운드에 아직 행동하지 않았으면 위력 +% (선수 찌르기)")]
@@ -77,8 +79,10 @@ namespace UnicornRogue
         public int critBonus;
         [Tooltip("기절 · 도발에 걸린 적이면 위력 +%")]
         public int powerVsStatusBonus;
-        [Tooltip("맞은 적의 명중 - (다음 행동 1번이 끝날 때까지)")]
+        [Tooltip("맞은 적의 최종 명중률 -%p (100%로 자른 뒤에 뺌, 다음 행동 1번이 끝날 때까지)")]
         public int accuracyDownOnHit;
+        [Tooltip("명중률 감소가 걸릴 확률 (100 = 맞히면 반드시, 화살비 50, 12-22)")]
+        [Range(0, 100)] public int accuracyDownChance = 100;
 
         [Header("표식 · 몰매 · 디버프")]
         [Tooltip("맞은 적에게 표식이 걸릴 확률 (%). 표식 = 다음 행동이 끝날 때까지 그 적을 치는 아군 명중률 +20%p, 받는 피해 +10%")]
@@ -105,8 +109,51 @@ namespace UnicornRogue
         public int firstActionMoraleBonus;
         [Tooltip("내 HP가 절반 이하면 위력 +% (분노의 일격)")]
         public int powerWhenLowHpBonus;
+        [Header("유장군 (12-19)")]
+        [Tooltip("공격한 뒤 내 다음 행동까지 내 회피 + (바위 뒤로)")]
+        public int evasionUpAfterAttack;
+        [Tooltip("공격한 뒤 내 다음 행동까지 내 방어 +% (베고 막기, 12-22)")]
+        public int defenseUpAfterAttack;
+        [Tooltip("맞은 적이 이 확률로 다음 행동이 끝날 때까지 가드하지 못함 (방패 꿰기, 12-22)")]
+        [Range(0, 100)] public int guardBreakChance;
+        [Tooltip("대상의 공격이 나보다 높으면 위력 +% (틈 노리기)")]
+        public int powerVsStrongerBonus;
+        [Tooltip("같은 열의 같은 유닛 (자신 제외) 1명마다 위력 +% (창벽 찌르기)")]
+        public int powerPerSameUnitInRow;
+        [Tooltip("쓰고 나면 같은 열 (다른) 아군의 다음 행동까지 가드 확률 +%p (대열 정비 · 방책 지시)")]
+        public int rowGuardUpChance;
+        [Tooltip("대상이 나보다 느리면 위력 +% (급소 저격)")]
+        public int powerVsSlowerBonus;
+        [Tooltip("대상의 버팀칸이 1칸 남았으면 위력 +% (마무리 찍기)")]
+        public int powerVsLastBreakSlot;
+        [Tooltip("공격한 뒤 이 클래스의 (다른) 아군이 같은 대상을 한 번씩 따라 공격 (사격 신호). None = 없음")]
+        public ClassType followUpClass = ClassType.None;
+        [Tooltip("따라 공격의 위력 (%)")]
+        public int followUpPower = 60;
         [Tooltip("쓰고 나면 내 다음 행동까지 내 가드 확률 +%p (방패 세우기)")]
         public int selfGuardUpChance;
+        [Tooltip("공격한 뒤 HP 비율이 가장 낮은 (다른) 아군의 HP를 최대 HP의 %만큼 회복 (유순 독려)")]
+        public int healLowestAllyPercent;
+        [Tooltip("위 회복을 받은 아군의 다음 행동까지 회피 +N (유순 독려)")]
+        public int allyEvasionUp;
+        [Header("형남 (12-23, 묶임)")]
+        [Tooltip("맞은 적이 묶일 확률 (%). 묶임 = 다음 행동이 끝날 때까지 회피 0 · 속도 -10% · 패시브 발동 안 함 (보스는 패시브 유지). [방어] 중이면 안 묶인다")]
+        [Range(0, 100)] public int bindChance;
+        [Tooltip("묶인 적이면 위력 +% (몰이 돌격 · 숨통 끊기)")]
+        public int powerVsBoundBonus;
+        [Tooltip("디버프가 하나라도 걸린 적이면 위력 +% (사냥감 노리기)")]
+        public int powerVsDebuffedBonus;
+        [Tooltip("이미 묶인 적을 맞히면 묶임이 행동 1번 더 이어진다 (몰아붙이기)")]
+        public bool extendBind;
+        [Header("힐러 (12-22, 의무병) — 회복량은 모두 쓰는 유닛 자신의 최대 HP 기준")]
+        [Tooltip("공격하지 않고 아군 한 명 (자신 포함)에게 쓰는 기술 (응급 처치). 도발당했으면 못 쓴다")]
+        public bool targetsAlly;
+        [Tooltip("고른 아군을 '내 최대 HP'의 %만큼 회복 (targetsAlly일 때)")]
+        public int healTargetBySelfHpPercent;
+        [Tooltip("고른 아군에게 먼저 걸린 디버프부터 N개 제거 (targetsAlly일 때)")]
+        public int cleanseCount;
+        [Tooltip("공격한 뒤 HP 비율이 가장 낮은 아군 (자신 포함)을 '내 최대 HP'의 %만큼 회복 (치유의 일격)")]
+        public int healLowestBySelfHpPercent;
 
         [HideInInspector] public int builderVersion;
     }

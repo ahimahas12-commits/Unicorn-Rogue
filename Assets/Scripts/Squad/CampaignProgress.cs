@@ -17,7 +17,7 @@ namespace UnicornRogue
     }
 
     /// <summary>보상 종류 (지도 보상 칸 · 결과 화면 아이콘).</summary>
-    public enum RewardKind { Gold, BookBasic, BookAdvanced, Merit, LeaderMerit, Exp }
+    public enum RewardKind { Gold, BookBasic, BookAdvanced, Merit, Exp }
 
     /// <summary>보상 한 칸: 종류 · 양 (병법서는 계열도).</summary>
     public class RewardItem
@@ -44,7 +44,6 @@ namespace UnicornRogue
                     case RewardKind.BookBasic: return CampaignProgress.ClassShort(bookClass) + "병서";
                     case RewardKind.BookAdvanced: return CampaignProgress.ClassShort(bookClass) + "병서+";
                     case RewardKind.Merit: return "공적";
-                    case RewardKind.LeaderMerit: return "장수";
                     default: return "경험";
                 }
             }
@@ -61,7 +60,6 @@ namespace UnicornRogue
                     case RewardKind.BookBasic: return CampaignProgress.ClassShort(bookClass) + "병 초급 병법서";
                     case RewardKind.BookAdvanced: return CampaignProgress.ClassShort(bookClass) + "병 고급 병법서";
                     case RewardKind.Merit: return "공적";
-                    case RewardKind.LeaderMerit: return "장수 공적";
                     default: return "경험치";
                 }
             }
@@ -78,7 +76,6 @@ namespace UnicornRogue
                     case RewardKind.BookBasic: return new Color(0.25f, 0.45f, 0.75f);
                     case RewardKind.BookAdvanced: return new Color(0.5f, 0.3f, 0.75f);
                     case RewardKind.Merit: return new Color(0.7f, 0.25f, 0.22f);
-                    case RewardKind.LeaderMerit: return new Color(0.8f, 0.45f, 0.15f);
                     default: return new Color(0.25f, 0.6f, 0.35f);
                 }
             }
@@ -171,7 +168,6 @@ namespace UnicornRogue
         // ── 병법서 · 공적 (임시 수치, 웨이브를 끝까지 이겨야 받음) ──
         public const int NormalBooks = 1, BossBooks = 2, BossAdvancedBooksStage2 = 1;
         public const int NormalMerit = 5, BossMerit = 15, HomeMerit = 1;
-        public const int BossLeaderMerit = 1;
 
         // ── 위협도 (15.5) ──
         public const int MaxThreat = 5;
@@ -214,7 +210,8 @@ namespace UnicornRogue
         /// <summary>이번 판에 모은 공적 (판이 끝나면 군영으로, 군영은 나중에).</summary>
         public int merit;
         /// <summary>이번 판에 모은 장수 공적.</summary>
-        public int leaderMerit;
+        /// <summary>이번 판에 출전 유닛 한 사람이 받은 경험치 합 (적 레벨 = 아군 예상 레벨 기준, EnemyLevels).</summary>
+        public int expEarned;
         /// <summary>리더 상처가 3개가 되어 게임 오버.</summary>
         public bool IsGameOver { get; private set; }
 
@@ -393,7 +390,6 @@ namespace UnicornRogue
                     list.Add(new RewardItem(RewardKind.BookAdvanced, BossAdvancedBooksStage2, c));
             }
             list.Add(new RewardItem(RewardKind.Merit, home ? HomeMerit : boss ? BossMerit : NormalMerit));
-            if (boss) list.Add(new RewardItem(RewardKind.LeaderMerit, BossLeaderMerit));
             int battles = wave != null && wave.battles != null ? wave.battles.Length : 0;
             int exp = 0;
             if (wave != null && wave.battles != null)
@@ -414,7 +410,6 @@ namespace UnicornRogue
                     case RewardKind.BookBasic: books[BookIndex(it.bookClass), 0] += it.amount; break;
                     case RewardKind.BookAdvanced: books[BookIndex(it.bookClass), 1] += it.amount; break;
                     case RewardKind.Merit: merit += it.amount; break;
-                    case RewardKind.LeaderMerit: leaderMerit += it.amount; break;
                 }
             }
         }

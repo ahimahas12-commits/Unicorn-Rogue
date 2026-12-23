@@ -14,7 +14,14 @@ namespace UnicornRogue.Battle
         Info,       // 기록만 (연출 없음)
         Morale,     // 사기 막대가 움직임 (morale = 움직인 뒤 값)
         Stagger,    // 버팀칸이 바뀜 (actor = 그 유닛, breakAfter · broken)
+        Revive,     // 쓰러졌던 유닛이 되살아남 (actor = 그 유닛, hpAfter)
+        Recruit,    // 회유 성공: 적이 전장에서 빠짐 (actor = 그 적, line = 대사)
+        Support,    // 공격하지 않는 기술 (응급 처치, actor = 쓰는 유닛, target = 받는 아군)
+        Gimmick,    // 보스 기믹 (actor = 보스, gimmickPhase, label = 기믹 이름, line = 대사, hint = 띠 둘째 줄)
     }
+
+    /// <summary>보스 기믹 단계 (GDD 14.5)</summary>
+    public enum GimmickPhase { Warn, Cancel, Fire, End }
 
     /// <summary>전투에서 일어난 일 하나. 화면은 이 목록을 순서대로 보여준다.</summary>
     public class BattleEvent
@@ -39,6 +46,12 @@ namespace UnicornRogue.Battle
         public bool broken;
         /// <summary>Hit: 약점 무기로 맞혔나</summary>
         public bool weakness;
+        /// <summary>Gimmick: 예고 · 취소 · 발동 · 끝</summary>
+        public GimmickPhase gimmickPhase;
+        /// <summary>Gimmick: 장수 대사</summary>
+        public string line;
+        /// <summary>Gimmick: 띠 둘째 줄 (막는 방법)</summary>
+        public string hint;
         /// <summary>유닛 머리 위에 띄울 짧은 글 (패시브 이름 등)</summary>
         public string label;
         /// <summary>전투 기록 한 줄</summary>

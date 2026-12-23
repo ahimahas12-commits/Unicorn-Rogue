@@ -72,6 +72,7 @@ namespace UnicornRogue.MainMenu
         private Action onClose;
         private Action onStart;
         private bool requireLeader;
+        private bool readOnly; // 전투 중 보기: 아군도 바꿀 수 없음
         private int selected = -1;
         private int dragFrom = -1;
         private int keyboardHeld = -1; // 키보드로 집은 칸 (-1 = 없음)
@@ -80,8 +81,10 @@ namespace UnicornRogue.MainMenu
         /// <param name="started">Start를 눌렀을 때 (null이면 Start 버튼 꺼짐)</param>
         /// <param name="needLeader">리더가 출진 칸에 있어야 시작 가능</param>
         /// <param name="enemy">전투 전 정비: 볼 수 있는 적 부대 (있으면 Back 대신 [아군] [적군])</param>
-        public void Open(SquadState state, Action closed, Action started = null, bool needLeader = false, SquadState enemy = null)
+        /// <param name="viewOnly">보기만 (전투 중, 12-22): 자리 · 패시브를 바꿀 수 없다</param>
+        public void Open(SquadState state, Action closed, Action started = null, bool needLeader = false, SquadState enemy = null, bool viewOnly = false)
         {
+            readOnly = viewOnly;
             RememberLayout();
             squad = state;
             enemySquad = enemy;
@@ -222,7 +225,7 @@ namespace UnicornRogue.MainMenu
 
         public void BeginDrag(int slot, PointerEventData e)
         {
-            if (viewingEnemy) { dragFrom = -1; return; } // 적군은 읽기 전용
+            if (viewingEnemy || readOnly) { dragFrom = -1; return; } // 적군 · 전투 중 보기는 읽기 전용
             if (squad == null || squad.IsEmpty(slot)) { dragFrom = -1; return; }
             if (squad.slots[slot].IsRecovering) { dragFrom = -1; return; } // 회복소 유닛은 잠김
             dragFrom = slot;
@@ -243,7 +246,7 @@ namespace UnicornRogue.MainMenu
 
         public void DropOn(int slot)
         {
-            if (viewingEnemy || dragFrom < 0 || slot == dragFrom) return;
+            if (viewingEnemy || readOnly || dragFrom < 0 || slot == dragFrom || !squad.IsOpen(slot)) return;
             if (!squad.IsEmpty(slot) && squad.slots[slot].IsRecovering) return; // 회복소 유닛 자리에는 못 놓음
             squad.Swap(dragFrom, slot);
             selected = slot;
@@ -261,7 +264,7 @@ namespace UnicornRogue.MainMenu
         /// <summary>칸에서 스페이스/엔터: 아무것도 안 들었으면 집고, 들고 있으면 그 칸과 자리를 바꾼다 (같은 칸 = 내려놓기).</summary>
         public void KeyboardSubmit(int slot)
         {
-            if (viewingEnemy || squad == null) return;
+            if (viewingEnemy || readOnly || squad == null) return;
             if (keyboardHeld < 0)
             {
                 if (squad.IsEmpty(slot) || squad.slots[slot].IsRecovering) return; // 빈 칸 · 회복소 유닛은 못 집음
@@ -274,6 +277,7 @@ namespace UnicornRogue.MainMenu
                 Refresh();
                 return;
             }
+            if (!squad.IsOpen(slot)) return; // 아직 열지 않은 대기 칸
             if (slot != keyboardHeld && !(!squad.IsEmpty(slot) && squad.slots[slot].IsRecovering))
             {
                 squad.Swap(keyboardHeld, slot);
@@ -315,7 +319,7 @@ namespace UnicornRogue.MainMenu
         public void OnClickPassiveSkill(int index)
         {
             var m = SelectedMember;
-            if (viewingEnemy || m == null || !m.IsPassiveLearned(index) || m.GetPassive(index) == null) return;
+            if (viewingEnemy || readOnly || m == null || !m.IsPassiveLearned(index) || m.GetPassive(index) == null) return;
             m.TogglePassive(index); // 패시브는 각각 켜고 끈다
             RefreshInfo();
         }
@@ -348,10 +352,10 @@ namespace UnicornRogue.MainMenu
         {
             var cur = Current;
             for (int i = 0; i < slots.Length; i++)
-                slots[i].Bind(cur.IsEmpty(i) ? null : cur.slots[i], i == selected);
+                slots[i].Bind(cur.IsEmpty(i) ? null : cur.slots[i], i == selected, !cur.IsOpen(i));
             string block = StartBlockReason();
             if (startButton != null) startButton.interactable = block == null;
-            if (hintText != null) hintText.text = block ?? "";
+            if (hintText != null) hintText.text = readOnly ? "전투 중에는 보기만 할 수 있습니다" : block ?? "";
             RefreshInfo();
         }
 
@@ -379,10 +383,12 @@ namespace UnicornRogue.MainMenu
             HideTraitTip();
 
             // 리더 효과 · 켜진 패시브의 자신 능력치 ±% · 특성을 합친 값 하나로 (오르면 초록, 내리면 빨강)
+            // 레벨업으로 오른 만큼은 원래 능력치로 본다 → 색을 넣지 않는다 (12-22)
             var factors = Current.LeaderStatFactors(selected);
             var onPassives = m.OnPassives;
             for (int i = 0; i < factors.Length; i++) factors[i] *= PassiveSkillData.SelfFactor(onPassives, i);
             factors[2] *= Current.RowClassDefenseFactor(selected); // 대열 유지
+            factors[2] *= Current.SwornBrotherDefenseFactor(selected); // 의형제 (특성)
             for (int i = 0; i < statValues.Length; i++)
             {
                 if (statValues[i] == null) continue;
@@ -397,16 +403,22 @@ namespace UnicornRogue.MainMenu
                 int fi = i < UnitDetailView.StatFactorIndex.Length ? UnitDetailView.StatFactorIndex[i] : -1;
                 if (fi < 0 || fi >= factors.Length) { statValues[i].text = UnitDetailView.FormatStat(d, i); continue; }
                 Current.TraitStat(selected, fi, out int tPct, out int tFlat);
+                Current.SquadTraitStat(selected, fi, out int sPct, out int sFlat); // 후방 지휘 (다른 아군이 줌) · 외톨이 · 충성
+                float factor = factors[fi] * Mathf.Max(0f, 1f + sPct / 100f);
                 int baseV = UnitDetailView.BaseStat(d, i);
-                int v = Mathf.RoundToInt(baseV * factors[fi] * Mathf.Max(0f, 1f + tPct / 100f)) + tFlat;
-                statValues[i].text = v == baseV ? UnitDetailView.FormatStat(d, i)
-                    : Colored(UnitDetailView.FormatValue(v, i), v > baseV ? 2f : 0f);
+                // 공격 · 방어의 더하기 (레벨업)는 배율 전에 (전투 계산과 같게)
+                bool preFlat = fi == TraitTable.ATK || fi == TraitTable.DEF;
+                int v = preFlat ? Mathf.RoundToInt((baseV + tFlat) * factor * Mathf.Max(0f, 1f + tPct / 100f))
+                    : Mathf.RoundToInt(baseV * factor * Mathf.Max(0f, 1f + tPct / 100f)) + tFlat + sFlat;
+                int leveledV = Mathf.RoundToInt(baseV * (1f + m.growthPercent[fi] / 100f)) + m.growthFlat[fi]; // 레벨업만 더한 값
+                string shown = UnitDetailView.FormatValue(v, i);
+                statValues[i].text = v == leveledV ? shown : Colored(shown, v > leveledV ? 2f : 0f);
             }
             // 웨이브 중 다친 유닛은 HP를 "남은 / 최대"로
             if (statValues.Length > 0 && statValues[0] != null && (m.hpRatio < 1f || m.wounds > 0))
             {
                 // MaxHp에는 상처 · 특성 HP가 이미 들어 있다 → 리더 효과 · 패시브 배율만 곱한다
-                float total = factors[0] * m.TraitHpFactor;
+                float total = factors[0] * m.TraitHpFactor / (1f + m.growthPercent[TraitTable.HP] / 100f); // 레벨업 몫은 색에서 뺀다
                 bool hpUp = !Mathf.Approximately(total, 1f);
                 int max = Mathf.Max(1, Mathf.RoundToInt(m.MaxHp * factors[0]));
                 int cur = m.IsDead ? 0 : Mathf.Clamp(Mathf.RoundToInt(max * m.hpRatio), 1, max);
@@ -419,14 +431,14 @@ namespace UnicornRogue.MainMenu
                 var sk = m.GetActive(i);
                 activeCards[i].Set(sk != null ? sk.skillName : null,
                     sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null,
-                    m.IsActiveLearned(i), UnitData.ActiveLearnLevels[i], true);
+                    m.IsActiveLearned(i), SkillSlotView.NeedShort(true, i, viewingEnemy), true);
             }
             for (int i = 0; i < passiveCards.Length; i++)
             {
                 var sk = m.GetPassive(i);
                 passiveCards[i].Set(sk != null ? sk.skillName : null,
                     sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + sk.description : null,
-                    m.IsPassiveLearned(i), UnitData.PassiveLearnLevels[i], m.IsPassiveOn(i));
+                    m.IsPassiveLearned(i), SkillSlotView.NeedShort(false, i, viewingEnemy), m.IsPassiveOn(i));
             }
         }
     }

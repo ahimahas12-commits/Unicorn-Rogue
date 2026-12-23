@@ -32,6 +32,30 @@ namespace UnicornRogue
         public CampaignStage[] stages = new CampaignStage[0];
     }
 
+    /// <summary>PR 이야기의 한 단계 = 전투 5번 (일반 4 + 보스 1).</summary>
+    [Serializable]
+    public class PrStage
+    {
+        [Tooltip("화면 위 제목 (예: 유장군 1단계)")]
+        public string stageName;
+        public WaveData wave;
+        [Tooltip("이 단계를 시작할 때 기대하는 아군 출진 인원 (난이도 기준, 중간부터 시작할 때 자동 부대 인원)")]
+        public int allyCount = 4;
+    }
+
+    /// <summary>
+    /// PR 모드의 이야기 하나 (12-23, GDD 19장): 정해진 순서의 단계를 이어서 싸운다.
+    /// 유비 편 = 산적 → 형남 4군 → 유장군 1단계 → 유장군 2단계 (20전투).
+    /// </summary>
+    [Serializable]
+    public class PrStory
+    {
+        public string storyName;
+        [Tooltip("이 이야기의 세력. 여기서 회유로 얻은 유닛은 이 세력 리더만 쓸 수 있다")]
+        public Faction faction;
+        public PrStage[] stages = new PrStage[0];
+    }
+
     /// <summary>
     /// 천하 지도 한 판의 구성 (내 지역 + 적 세력들).
     /// 빌드 스크립트(Tools > Unicorn Rogue > 2. 웨이브 데이터 만들기)가 만든다.
@@ -46,6 +70,8 @@ namespace UnicornRogue
         public CampaignFaction[] factions = new CampaignFaction[0];
         [Tooltip("내 지역을 누르면 나오는 '영토 내 산적 토벌' 웨이브, 단계 순서대로 (반복 가능, 이길 때마다 다음 단계, 마지막 단계는 계속 유지)")]
         public WaveData[] homeWaves = new WaveData[0];
+        [Tooltip("PR 모드 이야기 (지금은 유비 편 하나, 2번 메뉴가 채움)")]
+        public PrStory[] prStories = new PrStory[0];
         [Tooltip("모든 세력을 멸망시켰을 때 글")]
         [TextArea(2, 4)] public string clearText = "모든 적 세력을 멸망시켰다!";
 

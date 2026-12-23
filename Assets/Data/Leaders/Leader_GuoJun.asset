@@ -16,9 +16,9 @@ MonoBehaviour:
   description: "\uB77C\uC6B4\uB4DC \uB3D9\uC548 \uC544\uAD70\uC774 \uAC00\uB4DC\uB85C
     \uB9C9\uC544\uB0B8 \uD53C\uD574\uB97C \uBAA8\uC544, \uB77C\uC6B4\uB4DC\uAC00
     \uB05D\uB0A0 \uB54C \uC801 \uD558\uB098(\uC804\uC5F4 \uC6B0\uC120)\uC5D0\uAC8C
-    \uADF8\uB300\uB85C \uB3CC\uB824\uC900\uB2E4. (\uBC29\uC5B4 \uBB34\uC2DC)"
+    1.5\uBC30\uB85C \uB3CC\uB824\uC900\uB2E4. (\uBC29\uC5B4 \uBB34\uC2DC)"
   type: 6
-  percent: 100
+  percent: 150
   allyClass: 0
   targetClass: 0
   fromRound: 1
@@ -26,4 +26,4 @@ MonoBehaviour:
   maxUnits: 3
   minUnits: 5
   maxPercent: 50
-  builderVersion: 18
+  builderVersion: 28

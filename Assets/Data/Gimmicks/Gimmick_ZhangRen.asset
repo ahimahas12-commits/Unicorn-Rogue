@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 665842763781842ecbb43fa9e87142ad, type: 3}
+  m_Name: Gimmick_ZhangRen
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.BossGimmickData
+  gimmickName: "\uB099\uBD09\uD30C \uB9E4\uBCF5"
+  description: "\uBCF4\uB77C \uC120\uC758 \uC544\uAD70\uC5D0\uAC8C \uADF8\uB9BC\uC790
+    \uC0AC\uC218 \uC804\uC6D0\uC774 \uC77C\uC81C \uC0AC\uACA9\uD558\uACE0, \uB9DE\uC73C\uBA74
+    \uC9C0\uC5F0\uC2DC\uD0A8\uB2E4."
+  type: 0
+  cancel: 1
+  cancelHint: "\uC7A5\uC784 \uBB34\uB108\uB728\uB9AC\uAE30 \xB7 \uADF8\uB9BC\uC790
+    \uC0AC\uC218 \uBAA8\uB450 \uC4F0\uB7EC\uB728\uB9AC\uAC70\uB098 \uBB34\uB108\uB728\uB9AC\uAE30"
+  warnLine: "\uC800\uAE30 \uC800\uC790\uB97C \uB178\uB824\uB77C. \uD654\uC0B4\uC744
+    \uC544\uB07C\uC9C0 \uB9C8\uB77C!"
+  fireLine: "\uC3F4\uB77C! \uD55C \uB188\uB3C4 \uC0B4\uB824 \uBCF4\uB0B4\uC9C0 \uB9C8\uB77C!"
+  cancelLine: "\uB9E4\uBCF5\uC774 \uB4E4\uCF30\uB2E8 \uB9D0\uC778\uAC00...!"
+  skill: {fileID: 11400000, guid: 557f9e2fa93674973a6bd6f7a340395d, type: 2}
+  follower: {fileID: 11400000, guid: 865e4719891304bf28590c4126cbced6, type: 2}
+  targets: 1
+  awakenedTargets: 2
+  awakenedCounterBonus: 30
+  reviveHpPercent: 50
+  awakenedReviveHpPercent: 70
+  firstWarnRound: 2
+  restRounds: 2
+  builderVersion: 28

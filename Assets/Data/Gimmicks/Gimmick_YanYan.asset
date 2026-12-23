@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 665842763781842ecbb43fa9e87142ad, type: 3}
+  m_Name: Gimmick_YanYan
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.BossGimmickData
+  gimmickName: "\uD56D\uBCF5\uD558\uB294 \uC7A5\uAD70\uC740 \uC5C6\uB2E4"
+  description: "\uC0C1\uB300 \uC804\uC5F4 \uC804\uC6D0\uC744 \uAC15\uD0C0\uD558\uACE0,
+    \uB2E4\uC74C \uB77C\uC6B4\uB4DC \uB3D9\uC548 \uC5C4\uC548\uC758 \uBD80\uB300\uB294
+    \uACF5\uACA9\uBC1B\uC73C\uBA74 \uBC18\uB4DC\uC2DC \uAC00\uB4DC\uD558\uACE0 \uBC18\uACA9\uD55C\uB2E4."
+  type: 1
+  cancel: 0
+  cancelHint: "\uC5C4\uC548\uC744 \uBB34\uB108\uB728\uB9AC\uBA74 \uCDE8\uC18C"
+  warnLine: "\uBAA9\uC744 \uCE60 \uC7A5\uAD70\uC740 \uC788\uC5B4\uB3C4, \uD56D\uBCF5\uD560
+    \uC7A5\uAD70\uC740 \uC5C6\uB2E4!"
+  fireLine: "\uC774 \uB299\uC740\uC774\uC758 \uCC3D\uC744 \uBC1B\uC544 \uBCF4\uC544\uB77C!"
+  cancelLine: "\uD06C\uC73D... \uB299\uC740 \uBAB8\uC774 \uB9D0\uC744 \uB4E3\uC9C0
+    \uC54A\uB294\uAD6C\uB098."
+  skill: {fileID: 11400000, guid: 5a2b3daed006343a2a0e53829376766a, type: 2}
+  follower: {fileID: 0}
+  targets: 1
+  awakenedTargets: 1
+  awakenedCounterBonus: 30
+  reviveHpPercent: 50
+  awakenedReviveHpPercent: 70
+  firstWarnRound: 2
+  restRounds: 2
+  builderVersion: 28

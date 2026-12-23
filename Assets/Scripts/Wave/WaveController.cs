@@ -48,6 +48,17 @@ namespace UnicornRogue.Wave
         public Button lootButton;
         public Outline retreatCursor;
         public Outline lootCursor;
+        [Tooltip("PR 모드: 전투 사이 [가방] (아이템 쓰기, GDD 20장)")]
+        public Button bagButton;
+        public Outline bagCursor;
+        [Tooltip("PR 모드: 전투 뒤 보상 고르기 창")]
+        public RewardPickPanel rewardPanel;
+        [Tooltip("PR 모드: 가방 창")]
+        public BagPanel bagPanel;
+        [Tooltip("PR 모드: 회유 대화 창 (GDD 19장)")]
+        public PersuadeTalkPanel talkPanel;
+        [Tooltip("회유 대화 데이터 (1번 메뉴가 만들고 4번 메뉴가 연결)")]
+        public PersuadeTalkData persuadeTalk;
         [Tooltip("웨이브 결과 화면 (천하 지도에서 왔을 때)")]
         public WaveResultPanel resultPanel;
         [Tooltip("전투 중 버튼 묶음 (자동 · 계속 · 배속)")]
@@ -69,14 +80,22 @@ namespace UnicornRogue.Wave
         [Tooltip("수동 / 자동 전환 버튼")]
         public Button modeButton;
         public Text modeLabel;
+        [Tooltip("전투 중 [편성 보기]: 수동 모드에서 아군 기술을 고르는 동안만 누를 수 있다 (12-22, 키 F)")]
+        public Button battleFormationButton;
         [Tooltip("화면 위쪽 공격 순서 바")]
         public TurnOrderBar turnOrderBar;
         [Tooltip("화면 맨 위 사기 막대")]
         public MoraleBar moraleBar;
         [Tooltip("적의 다음 수 빨간 선 (Tab = 전부, 마우스 = 하나)")]
         public IntentLines intentLines;
+        [Tooltip("보스 기믹 예고 띠 (오른쪽 위, GDD 14.5)")]
+        public BossGimmickBanner gimmickBanner;
         [Tooltip("수동 모드 명령 칸 (전투 기록 자리)")]
         public BattleCommandPanel commandPanel;
+        [Tooltip("PR 모드: 회유했는데 대기 칸이 꽉 찼을 때 교체할 유닛 고르기 창 (12-23)")]
+        public ReserveSwapPanel swapPanel;
+        [Tooltip("PR 모드: Lv20이 된 유닛의 포인트 3개 나누기 창 (12-23)")]
+        public MaxPointPanel maxPointPanel;
         [Tooltip("키보드 커서 (전투 · 편성 버튼의 얇은 테두리, 꺼둔 상태로 둔다)")]
         public Outline battleCursor;
         public Outline formationCursor;
@@ -94,19 +113,21 @@ namespace UnicornRogue.Wave
         public float marchSeconds = 1.8f;
         [Tooltip("대화창 글자가 찍히는 간격 (초)")]
         public float typeInterval = 0.03f;
-        [Tooltip("문장이 다 나온 뒤 클릭하지 않아도 다음으로 넘어가는 시간 (초)")]
+        [Tooltip("(12-20부터 안 씀: 대사는 클릭 · 스페이스 · 엔터로만 넘어간다)")]
         public float autoNextSeconds = 2.5f;
 
         [Header("이 씬을 바로 Play 할 때만 쓰는 테스트 부대 (메인 화면에서 오면 무시)")]
         public WaveData testWave;
         [Tooltip("0~2 전열(위→아래), 3~5 후열, 6~9 대기")]
         public UnitData[] testSquad = new UnitData[SquadState.TotalSlots];
-        [Range(1, 25)] public int testLevel = 1;
+        [Range(1, SquadMember.MaxLevel)] public int testLevel = 1;
 
         private SquadState squad;
         private WaveData wave;
         private int battleIndex;
         private EnemyFormation currentEnemy;
+        /// <summary>지금 적 칸마다 레벨 (적이 나올 때 한 번 정한다, 편성 뒤 다시 세워도 그대로)</summary>
+        private readonly int[] enemyLevels = new int[6];
         private BattleSimulator sim;
         private readonly Dictionary<BattleUnit, UnitSlotView> views = new Dictionary<BattleUnit, UnitSlotView>();
         private readonly List<string> logLines = new List<string>();
@@ -134,6 +155,11 @@ namespace UnicornRogue.Wave
 
             if (formationView != null) formationView.gameObject.SetActive(false);
             if (resultPanel != null) resultPanel.gameObject.SetActive(false);
+            if (swapPanel != null) swapPanel.gameObject.SetActive(false);
+            if (maxPointPanel != null) maxPointPanel.gameObject.SetActive(false);
+            if (rewardPanel != null) rewardPanel.gameObject.SetActive(false);
+            if (bagPanel != null) bagPanel.gameObject.SetActive(false);
+            if (talkPanel != null) talkPanel.gameObject.SetActive(false);
             if (wave == null || wave.battles == null || wave.battles.Length == 0)
             {
                 Debug.LogError("[Wave] 웨이브 데이터가 없습니다. Tools > Unicorn Rogue > 2. 웨이브 데이터 만들기 → 4번 메뉴를 다시 실행하세요.");
@@ -178,9 +204,80 @@ namespace UnicornRogue.Wave
         private void PickEnemy()
         {
             var b = wave.battles[battleIndex];
+            Persuasion.BossBattle = b.isBoss; // 보스전 회유 불가 (12-22)
+            if (RunState.InPr)
+            {
+                var pr = RunState.Pr;
+                currentEnemy = b.Generate(rng); // 보스 각성은 테스트 스위치만 (유비 편은 각성 없음, 12-23)
+                RollEnemyLevels(EnemyLevels.PrExpected(pr.GlobalBattleNumber(battleIndex)), b.isBoss);
+                bossStep = b.isBoss ? BossGrowth.Step(EnemyBoss()) : 0;
+                titleText.text = $"{pr.SegmentName}  ·  전투 {pr.GlobalBattleNumber(battleIndex)} / {pr.TotalBattles}" + (b.isBoss ? $"  ({BossGrowth.Title(bossStep)})" : "");
+                roundText.text = "";
+                return;
+            }
             currentEnemy = b.Generate(rng); // 후보 부대 + 칸마다 무작위 병과
+            RollEnemyLevels(RunState.InCampaign ? EnemyLevels.CampaignExpected(RunState.Campaign) : EnemyLevels.SquadAverage(squad), b.isBoss);
             titleText.text = $"{wave.waveName}  ·  전투 {battleIndex + 1} / {wave.battles.Length}" + (b.isBoss ? "  (보스)" : "");
             roundText.text = "";
+        }
+
+        /// <summary>PR 보스전: 이 보스가 이긴 횟수로 강해진 단계 (BossGrowth). 이 단계로 기술과 보상을 정한다.</summary>
+        private int bossStep;
+
+        /// <summary>지금 적 편성의 보스 (이긴 횟수로 강해지는 장수). 없으면 null.</summary>
+        private UnitData EnemyBoss()
+        {
+            if (currentEnemy == null || currentEnemy.slots == null) return null;
+            foreach (var e in currentEnemy.slots) if (e != null && BossGrowth.Has(e.unit)) return e.unit;
+            return null;
+        }
+
+        /// <summary>적 칸마다 레벨을 정한다: 아군 예상 레벨 언저리 ~ 살짝 위 (EnemyLevels, 12-20).</summary>
+        private void RollEnemyLevels(int expected, bool bossBattle)
+        {
+            for (int i = 0; i < enemyLevels.Length; i++)
+            {
+                var e = currentEnemy != null && currentEnemy.slots != null && i < currentEnemy.slots.Length ? currentEnemy.slots[i] : null;
+                enemyLevels[i] = e != null && e.unit != null ? EnemyLevels.Roll(expected, bossBattle, e.elite, rng) : 1;
+            }
+        }
+
+        /// <summary>
+        /// 적 하나가 이번 전투에서 쓰는 기술 (번호 = 유닛의 배울 수 있는 기술 칸 0~2).
+        ///   보스별 제한 (activeIndices)이 있으면 그것만. 고정 편성 (보스전)은 데이터 그대로 = 액티브 3개 모두 · 정한 패시브.
+        ///   나머지는 데이터가 정한 액티브 1개 + 레벨로 열린 액티브 · 패시브 (아군과 같은 레벨 규칙, 데이터의 패시브는 무시).
+        /// </summary>
+        private void EnemySkills(EnemyUnitEntry e, int lv, List<int> actives, List<int> passives)
+        {
+            actives.Clear();
+            passives.Clear();
+            var d = e.unit;
+            // PR 보스: 이긴 횟수로 열린 기술 (12-23). 각성 편성 (테스트 스위치)은 웨이브 데이터 그대로
+            if (RunState.InPr && Persuasion.BossBattle && !currentEnemy.awakened && BossGrowth.Has(d))
+            {
+                BossGrowth.Skills(d, bossStep, actives, passives);
+                return;
+            }
+            bool levelSkills = currentEnemy != null && !currentEnemy.fixedSlots;
+            // 웨이브 데이터가 정한 패시브는 고정 편성 (보스전)만. 일반 적은 레벨 규칙만 따른다 (12-20)
+            if (!levelSkills)
+                foreach (int pi in e.PassiveIndexList()) if (Pick(d.learnablePassives, pi) != null && !passives.Contains(pi)) passives.Add(pi);
+            if (levelSkills)
+                for (int k = 0; k < UnitData.PassiveLearnLevels.Length; k++)
+                    if (Pick(d.learnablePassives, k) != null && lv >= UnitData.PassiveLearnLevels[k] && !passives.Contains(k)) passives.Add(k);
+            if (e.activeIndices != null && e.activeIndices.Length > 0)
+            {
+                foreach (int ai in e.activeIndices) if (Pick(d.learnableActives, ai) != null && !actives.Contains(ai)) actives.Add(ai);
+                return;
+            }
+            if (!levelSkills)
+            {
+                for (int k = 0; k < UnitData.ActiveLearnLevels.Length; k++) if (Pick(d.learnableActives, k) != null) actives.Add(k);
+                return;
+            }
+            if (Pick(d.learnableActives, e.activeIndex) != null) actives.Add(e.activeIndex);
+            for (int k = 0; k < UnitData.ActiveLearnLevels.Length; k++)
+                if (Pick(d.learnableActives, k) != null && lv >= UnitData.ActiveLearnLevels[k] && !actives.Contains(k)) actives.Add(k);
         }
 
         private IEnumerator EnemyAppears()
@@ -244,6 +341,36 @@ namespace UnicornRogue.Wave
             formationView.Open(squad, OnFormationBack, null, false, EnemySquad());
         }
 
+        /// <summary>
+        /// [편성 보기] (전투 중, 12-22): 아군 기술을 고르는 차례에만. 보기만 할 수 있고, HP는 지금 전투 상황 그대로.
+        /// 열려 있는 동안 명령 칸은 멈춰 기다린다.
+        /// </summary>
+        public void OnClickBattleFormation()
+        {
+            if (!CanViewFormation) return;
+            WriteBackHp(); // 아군 HP를 지금 값으로 (전투가 끝나면 다시 쓴다)
+            var enemies = EnemySquad();
+            for (int i = 0; i < SquadState.BattleSlots; i++)
+            {
+                if (enemies.IsEmpty(i)) continue;
+                BattleUnit u = null;
+                foreach (var x in sim.units)
+                    if (x.team == Team.Enemy && (x.row == Row.Front ? 0 : SquadState.FrontSlots) + x.slot == i) { u = x; break; }
+                if (u == null || u.recruited) enemies.slots[i] = null; // 회유로 빠진 적
+                else enemies.slots[i].hpRatio = u.IsAlive ? Mathf.Clamp01(u.HpRatio) : 0f;
+            }
+            commandPanel.Paused = true;
+            formationView.Open(squad, CloseBattleFormation, null, false, enemies, true);
+        }
+
+        private void CloseBattleFormation()
+        {
+            if (commandPanel != null) commandPanel.Paused = false;
+        }
+
+        private bool CanViewFormation => battling && sim != null && formationView != null && !formationView.gameObject.activeSelf
+            && commandPanel != null && commandPanel.IsChoosing && !commandPanel.Paused;
+
         /// <summary>편성 화면의 [적군] 보기용: 지금 적 편성을 부대 모양으로 만든다.</summary>
         private SquadState EnemySquad()
         {
@@ -253,10 +380,18 @@ namespace UnicornRogue.Wave
             {
                 var e = currentEnemy.slots[i];
                 if (e == null || e.unit == null) continue;
-                var m = new SquadMember(e.unit, 25, 0); // 적은 레벨과 상관없이 정해진 스킬을 쓴다 (보기용으로 전부 배운 상태)
-                m.equippedActive = e.activeIndex;
-                var on = e.PassiveIndexList();
-                for (int k = 0; k < m.passiveOn.Length; k++) m.passiveOn[k] = System.Array.IndexOf(on, k) >= 0;
+                // 적의 레벨 · 이번 전투에서 실제로 쓰는 기술만 '배움'으로 보인다 (12-20)
+                var m = new SquadMember(e.unit, enemyLevels[i], 0);
+                var acts = new List<int>();
+                var pas = new List<int>();
+                EnemySkills(e, enemyLevels[i], acts, pas);
+                m.enemyActives = new bool[UnitData.ActiveLearnLevels.Length];
+                m.enemyPassives = new bool[UnitData.PassiveLearnLevels.Length];
+                foreach (int k in acts) if (k >= 0 && k < m.enemyActives.Length) m.enemyActives[k] = true;
+                foreach (int k in pas) if (k >= 0 && k < m.enemyPassives.Length) m.enemyPassives[k] = true;
+                m.equippedActive = acts.Count > 0 ? acts[0] : -1;
+                for (int k = 0; k < m.passiveOn.Length; k++) m.passiveOn[k] = m.enemyPassives[k];
+                m.SetEnemyGrowth();
                 s.slots[i] = m;
             }
             return s;
@@ -350,6 +485,22 @@ namespace UnicornRogue.Wave
             StartCoroutine(Say(text, false));
         }
 
+        /// <summary>PR 모드 [가방]: 전투 사이에 아이템을 쓴다 (GDD 20장).</summary>
+        public void OnClickBag()
+        {
+            if (!RunState.InPr || battling || bagPanel == null) return;
+            if (speakerPortrait != null) speakerPortrait.Hide();
+            ShowButtons(false, false);
+            bagPanel.Open(RunState.Pr, squad, OnBagClosed);
+        }
+
+        private void OnBagClosed()
+        {
+            PrepareBattle(); // 회복 · 부활한 HP로 다시 세운다
+            ShowPreviewOrder();
+            ShowButtons(true, false);
+        }
+
         /// <summary>퇴각할 수 있나: 천하 지도에서 왔고, 전투를 1번 이상 이겼고, 아직 남은 전투가 있다.</summary>
         private bool CanRetreat => RunState.InCampaign && battleIndex > 0 && battleIndex < wave.battles.Length;
 
@@ -371,6 +522,18 @@ namespace UnicornRogue.Wave
             yield return cutIn.Play(sp, ally, ally ? "적군 사기 붕괴!" : "아군 사기 붕괴!",
                 ally ? "적 전원 버팀칸 −1" : "아군 전원 버팀칸 −1",
                 ally ? new Color(0.45f, 0.7f, 1f) : new Color(1f, 0.4f, 0.35f), speed);
+        }
+
+        /// <summary>보스 기믹 컷인 (GDD 14.5): 예고 = 기믹 이름 + 예고 대사, 발동 = 기믹 이름 + 발동 대사.</summary>
+        private IEnumerator GimmickCutIn(BattleEvent e)
+        {
+            if (cutIn == null || e.actor == null) yield break;
+            var d = e.actor.data;
+            Sprite sp = d.idleFrames != null && d.idleFrames.Length > 0 ? d.idleFrames[0] : null;
+            string sub = string.IsNullOrEmpty(e.line) ? d.unitName : $"{d.unitName}: \"{e.line}\"";
+            bool warn = e.gimmickPhase == GimmickPhase.Warn;
+            yield return cutIn.Play(sp, false, warn ? $"{e.label} (예고)" : e.label + "!", sub,
+                warn ? new Color(0.8f, 0.4f, 1f) : new Color(1f, 0.3f, 0.35f), speed);
         }
 
         /// <summary>연출: 보통 → 빠르게 → 끄기 (저장됨).</summary>
@@ -420,6 +583,7 @@ namespace UnicornRogue.Wave
             sim = new BattleSimulator(seed);
             if (moraleBar != null) moraleBar.SetInstant(0);
             if (intentLines != null) intentLines.Bind(sim, views);
+            if (gimmickBanner != null) gimmickBanner.Hide(true);
             views.Clear();
             Player.ResetAway();
             Player.Sim = sim;
@@ -435,7 +599,22 @@ namespace UnicornRogue.Wave
                 }
                 Bind(allySlots[i], u);
             }
+            // PR 아이템 (다음 전투에 적용): 탁주 = 아군 공격 +%, 전고 = 시작 사기 + (실제로 쓰는 건 전투를 시작할 때)
+            if (RunState.InPr)
+            {
+                var pr = RunState.Pr;
+                if (pr.pendingAttackPercent > 0)
+                    foreach (var u in sim.units) if (u.team == Team.Ally) u.itemAttackPercent = pr.pendingAttackPercent;
+                if (pr.pendingMorale != 0)
+                {
+                    sim.SetStartMorale(pr.pendingMorale);
+                    if (moraleBar != null) moraleBar.SetInstant(sim.Morale);
+                }
+            }
 
+            // 적: 정해 둔 레벨 (아군 예상 레벨 언저리 ~ 살짝 위) + 그 레벨로 열린 기술 (보스전 고정 편성은 데이터 그대로)
+            var actIdx = new List<int>();
+            var pasIdx = new List<int>();
             for (int i = 0; i < 6; i++)
             {
                 var e = currentEnemy != null && currentEnemy.slots != null && i < currentEnemy.slots.Length ? currentEnemy.slots[i] : null;
@@ -443,21 +622,27 @@ namespace UnicornRogue.Wave
                 if (e != null && e.unit != null)
                 {
                     var d = e.unit;
-                    var act = Pick(d.learnableActives, e.activeIndex) ?? d.activeSkill;
+                    int lv = enemyLevels[i];
+                    EnemySkills(e, lv, actIdx, pasIdx);
+                    var act = (actIdx.Count == 0 || actIdx.Contains(e.activeIndex) ? Pick(d.learnableActives, e.activeIndex) : null) ?? (actIdx.Count > 0 ? Pick(d.learnableActives, actIdx[0]) : null) ?? d.activeSkill;
                     var pas = new List<PassiveSkillData>();
-                    foreach (int pi in e.PassiveIndexList()) { var p = Pick(d.learnablePassives, pi); if (p != null) pas.Add(p); }
+                    foreach (int pi in pasIdx) { var p = Pick(d.learnablePassives, pi); if (p != null && !pas.Contains(p)) pas.Add(p); }
                     u = sim.AddUnit(d, Team.Enemy, i < 3 ? Row.Front : Row.Back, i % 3, act, pas, null, 1f);
-                    // 처음부터 분노 (하후돈 각성 청주병)
-                    if (u != null && e.startRagePercent > 0) u.allyDeathAttackPercent = e.startRagePercent;
-                    // 보스별 기술 제한 (비어 있으면 배울 수 있는 3개 모두)
-                    if (u != null && e.activeIndices != null && e.activeIndices.Length > 0)
+                    if (u != null && lv > 1) u.SetEnemyLevel(lv);
+                    if (u != null)
                     {
                         u.enemyActives = new List<ActiveSkillData>();
-                        foreach (int ai in e.activeIndices) { var a = Pick(d.learnableActives, ai); if (a != null) u.enemyActives.Add(a); }
+                        foreach (int ai in actIdx) { var a = Pick(d.learnableActives, ai); if (a != null && !u.enemyActives.Contains(a)) u.enemyActives.Add(a); }
+                        if (u.enemyActives.Count == 0 && act != null) u.enemyActives.Add(act);
                     }
+                    // 처음부터 분노 (하후돈 각성 청주병)
+                    if (u != null && e.startRagePercent > 0) u.allyDeathAttackPercent = e.startRagePercent;
                 }
                 Bind(enemySlots[i], u);
             }
+            // 보스 기믹 (GDD 14.5): 보스전의 적 리더만
+            if (wave != null && battleIndex >= 0 && battleIndex < wave.battles.Length && wave.battles[battleIndex].isBoss)
+                sim.EnableBossGimmick(sim.Leader(Team.Enemy), currentEnemy != null && currentEnemy.awakened);
         }
 
         private static T Pick<T>(T[] list, int i) where T : class =>
@@ -477,6 +662,15 @@ namespace UnicornRogue.Wave
             ShowCommandArea();
             logLines.Clear();
             AppendLog(currentEnemy != null ? $"전투 시작 — {currentEnemy.name}" : "전투 시작");
+            // PR 아이템: 이번 전투에 썼으니 비운다
+            if (RunState.InPr)
+            {
+                var pr = RunState.Pr;
+                if (pr.pendingMorale > 0) AppendLog($"[전고] 북소리가 울린다! 사기 +{pr.pendingMorale}로 시작");
+                if (pr.pendingAttackPercent > 0) AppendLog($"[탁주] 아군 공격 +{pr.pendingAttackPercent}% (이번 전투)");
+                pr.pendingMorale = 0;
+                pr.pendingAttackPercent = 0;
+            }
             ShowBattleButtons(true);
 
             while (!sim.IsOver)
@@ -529,7 +723,16 @@ namespace UnicornRogue.Wave
             if (sim.Result != BattleResult.AllyWin || squad.AliveCount == 0)
             {
                 roundText.text = "";
-                if (RunState.InCampaign)
+                if (RunState.InPr)
+                {
+                    // PR 모드: 전멸 = 게임 오버 → 메인 화면
+                    var pr = RunState.Pr;
+                    // 회유한 유닛 해금 · 공적 · 병법서는 전멸해도 남는다. 얻은 것은 메인 화면 요약 창에서 보여준다 (12-21)
+                    pr.SaveToMeta(false, pr.GlobalBattleNumber(battleIndex));
+                    yield return Say($"부대가 전멸했다…\nPR 게임 오버 (전투 {pr.GlobalBattleNumber(battleIndex)} / {pr.TotalBattles}에서 쓰러짐)", true);
+                    ShowButtons(false, true);
+                }
+                else if (RunState.InCampaign)
                 {
                     // 전멸 = 지도로 퇴각 (모은 전리품을 잃고 리더 상처 +1, 3개면 게임 오버) → 결과 화면
                     yield return Say("부대가 전멸했다…\n지도로 퇴각한다.", true);
@@ -538,7 +741,7 @@ namespace UnicornRogue.Wave
                 }
                 else
                 {
-                    yield return Say("부대가 전멸했다…\n이번 출정은 여기까지다.", false);
+                    yield return Say("부대가 전멸했다…\n이번 출정은 여기까지다.", true);
                     ShowButtons(false, true);
                 }
                 yield break;
@@ -555,8 +758,19 @@ namespace UnicornRogue.Wave
                 foreach (var u in sim.units) if (u.team == Team.Ally && u.member != null) fought.Add(u.member);
                 int e = camp.BattleExp(wave.battles[battleIndex].isBoss);
                 CampaignProgress.GiveExp(squad, e, fought);
-                if (battleIndex + 1 >= wave.battles.Length) CampaignProgress.GiveExp(squad, camp.WaveClearExp, fought); // 완료 보너스
+                camp.expEarned += e; // 적 레벨 기준 (아군 예상 레벨)
+                if (battleIndex + 1 >= wave.battles.Length)
+                {
+                    CampaignProgress.GiveExp(squad, camp.WaveClearExp, fought); // 완료 보너스
+                    camp.expEarned += camp.WaveClearExp;
+                }
                 lootText = $"\n전리품: 군자금 +{g} (모은 전리품 {camp.waveLootGold}) · 경험치 +{e}";
+            }
+
+            if (RunState.InPr)
+            {
+                yield return PrAfterWin(afterEffects);
+                yield break;
             }
 
             battleIndex++;
@@ -572,7 +786,7 @@ namespace UnicornRogue.Wave
                 }
                 else
                 {
-                    yield return Say(clear, false);
+                    yield return Say(clear, true);
                     ShowButtons(false, true);
                 }
                 yield break;
@@ -583,6 +797,227 @@ namespace UnicornRogue.Wave
 
             // 진군 / 퇴각 (천하 지도에서 왔을 때): 다음 적을 보고 [전투] 또는 [퇴각]을 고른다
             yield return MarchToNext();
+        }
+
+        // ─────────────────────────────────────────────────────
+        // PR 모드 (전투 집중 시험 모드, PrRun)
+        // ─────────────────────────────────────────────────────
+
+        /// <summary>PR 모드 승리 뒤: 다음 전투 / 단계 끝 (전원 회복 → 다음 단계) / 모두 끝 (클리어).</summary>
+        private IEnumerator PrAfterWin(string afterEffects)
+        {
+            var pr = RunState.Pr;
+            bool bossBattle = wave.battles[battleIndex].isBoss;
+            int battleNo = pr.GlobalBattleNumber(battleIndex);
+            string grows = "";
+            if (bossBattle)
+            {
+                var boss = sim.Leader(Team.Enemy);
+                if (boss != null)
+                {
+                    int before = BossGrowth.StepFor(MetaProgress.BossKills(boss.data.name));
+                    MetaProgress.AddBossKill(boss.data.name); // 보스 격파 기록 (공적 상점 · 소문 · 보스가 강해짐)
+                    if (BossGrowth.Has(boss.data) && BossGrowth.StepFor(MetaProgress.BossKills(boss.data.name)) > before)
+                        grows = $"다음에 만날 {boss.data.unitName}{Josa(boss.data.unitName, "은", "는")} 새로운 기술을 쓴다.\n이기면 공적과 병법서도 더 많이 얻는다!";
+                }
+            }
+            // 보상 (공적, 보스는 병법서도) → 경험치 막대 → 레벨업한 유닛 한 명씩 → 만렙 포인트
+            string reward = pr.AddBattleReward(bossBattle, rng, bossStep);
+            yield return Say("승리했다!  " + reward + afterEffects, true);
+            if (grows != "") yield return Say(grows, true);
+            yield return PrGiveExp(battleNo, bossBattle);
+            yield return SpendMaxPoints();
+
+            // 보상 고르기 (3장 중 1장, GDD 20장)
+            if (rewardPanel != null)
+            {
+                var options = pr.RollRewards(battleNo, bossBattle, rng);
+                if (options.Count > 0)
+                {
+                    rewardPanel.OpenBag = bagPanel == null ? (System.Action)null
+                        : () => bagPanel.Open(pr, squad, () => { StartCoroutine(RefillAllies(0.4f)); rewardPanel.OnBagClosed(); });
+                    yield return rewardPanel.Run(pr, options, bossBattle ? "보스 격파! 보상을 하나 고르세요" : "승리! 보상을 하나 고르세요");
+                    if (!string.IsNullOrEmpty(rewardPanel.Result)) yield return Say(rewardPanel.Result, true);
+                }
+            }
+
+            pr.battlesWon++;
+            battleIndex++;
+            if (battleIndex < wave.battles.Length)
+            {
+                yield return MarchToNext();
+                yield break;
+            }
+
+            // 묶음 끝 (보스를 잡음): 모두 HP 100% + 부활
+            string clear = string.IsNullOrEmpty(wave.clearText) ? "돌파했다!" : wave.clearText;
+            PrRun.HealAll(squad);
+            if (pr.IsLastSegment)
+            {
+                yield return Say(clear, true);
+                pr.SaveToMeta(true, pr.TotalBattles); // 얻은 것은 메인 화면 요약 창에서 (12-21)
+                yield return Say($"{pr.story.storyName} 완료! 전투 {pr.battlesWon}번을 모두 돌파했다.", true);
+                ShowButtons(false, true);
+                yield break;
+            }
+            // 12-22 (사용자): 회복 문장 → 화면의 HP 막대가 차오름 → 클릭 · 스페이스 · 엔터를 받은 뒤에 다음 단계로
+            yield return Say(clear, true);
+            yield return Say("부대가 정비를 마쳤다.\n모든 유닛의 HP가 회복되고, 쓰러진 유닛도 다시 일어났다!", false);
+            yield return RefillAllies(refillSeconds);
+            yield return WaitForNext();
+
+            var next = pr.NextSegment();
+            if (next == null || next.battles == null || next.battles.Length == 0)
+            {
+                Debug.LogError("[Wave] PR: 다음 단계 웨이브가 없습니다. 2번 메뉴 (웨이브 데이터)를 다시 실행하세요.");
+                ShowButtons(false, true);
+                yield break;
+            }
+            wave = next;
+            RunState.SetWave(next);
+            battleIndex = 0;
+            if (background != null && next.background != null) background.SetSprite(next.background);
+            if (!string.IsNullOrEmpty(next.introText)) yield return Say(next.introText, true);
+            yield return MarchToNext();
+        }
+
+        [Tooltip("보스를 잡은 뒤 아군 HP 막대가 가득 차오르는 시간 (초, 배속으로 나눔)")]
+        public float refillSeconds = 1.2f;
+
+        /// <summary>
+        /// 전투가 끝난 화면의 아군 HP 막대를 부대원의 지금 HP까지 채운다 (보스 뒤 전원 회복 · 보상 화면에서 가방을 쓴 뒤, 12-22).
+        /// 쓰러졌던 유닛은 다시 일어난다.
+        /// </summary>
+        private IEnumerator RefillAllies(float seconds)
+        {
+            var list = new List<KeyValuePair<UnitSlotView, Vector2>>(); // x = 지금 HP, y = 채울 HP
+            foreach (var v in allySlots)
+            {
+                var u = v != null ? v.Unit : null;
+                if (u == null || u.member == null) continue;
+                int to = u.member.IsDead ? 0 : Mathf.Clamp(Mathf.RoundToInt(u.maxHp * u.member.hpRatio), 1, u.maxHp);
+                int from = u.hp;
+                if (to <= from) continue;
+                bool wasDead = !u.IsAlive;
+                u.hp = to;
+                if (wasDead) StartCoroutine(v.PlayRevive(0, u.maxHp, speed));
+                v.ShowFloat($"+{to - from}", new Color(0.4f, 0.9f, 0.5f), speed);
+                list.Add(new KeyValuePair<UnitSlotView, Vector2>(v, new Vector2(from, to)));
+            }
+            if (list.Count == 0) yield break;
+            float t = 0f, dur = Mathf.Max(0.05f, seconds / speed);
+            while (t < dur)
+            {
+                t += Time.deltaTime;
+                float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur));
+                foreach (var kv in list)
+                    if (kv.Key.Unit != null) kv.Key.RefreshHp(Mathf.RoundToInt(Mathf.Lerp(kv.Value.x, kv.Value.y, k)), kv.Key.Unit.maxHp);
+                yield return null;
+            }
+        }
+
+        [Header("PR 모드 경험치 연출")]
+        [Tooltip("경험치 막대가 차오르는 시간 (초, 배속으로 나눔)")]
+        public float expFillSeconds = 1.1f;
+
+        /// <summary>
+        /// PR 모드 경험치 (GDD 19장): 공헌 점수로 나눠 바로 반영. 살아 있는 아군 HP 밑에 막대가 차오르고 "경험치 +XX".
+        /// 레벨업한 유닛은 한 명씩 ▲ 화살표 + 대화창 문장 (오른 능력치 · 새 기술 · 특성).
+        /// </summary>
+        private IEnumerator PrGiveExp(int battleNo, bool bossBattle)
+        {
+            var shares = PrRun.SplitExp(squad, sim, battleNo, bossBattle);
+            var ups = new List<KeyValuePair<PrRun.ExpShare, SquadMember.ExpResult>>();
+            var shown = new List<UnitSlotView>();
+            float secs = expFillSeconds / speed;
+            foreach (var sh in shares)
+            {
+                var m = sh.member;
+                float from = m.ExpRatio;
+                m.pendingExp += sh.amount;
+                var r = m.ApplyPendingExp(rng);
+                if (r.levelUps.Count > 0) ups.Add(new KeyValuePair<PrRun.ExpShare, SquadMember.ExpResult>(sh, r));
+                var v = AllyView(m);
+                if (v == null) continue;
+                shown.Add(v);
+                v.ShowExp(true, from);
+                StartCoroutine(v.FillExp(from, r.levelUps.Count, m.ExpRatio, secs));
+                v.ShowFloat($"경험치 +{sh.amount}" + (sh.mvp ? "  공훈!" : ""), sh.mvp ? new Color(1f, 0.85f, 0.3f) : new Color(0.55f, 0.85f, 1f), speed);
+            }
+            yield return new WaitForSeconds(secs + 0.5f / speed);
+
+            foreach (var kv in ups)
+            {
+                var m = kv.Key.member;
+                var v = AllyView(m);
+                if (v != null)
+                {
+                    v.RefreshName();
+                    v.SetLevelUpArrow(true);
+                    v.ShowFloat("LEVEL UP!", new Color(0.5f, 1f, 0.5f), speed, true);
+                }
+                yield return Say(LevelUpText(m, kv.Value), true);
+                if (v != null) v.SetLevelUpArrow(false);
+            }
+            foreach (var v in shown) v.ShowExp(false);
+        }
+
+        /// <summary>이 부대원이 서 있는 아군 칸 (살아 있어서 보이는 것만)</summary>
+        private UnitSlotView AllyView(SquadMember m)
+        {
+            foreach (var v in allySlots)
+                if (v != null && v.Unit != null && v.Unit.member == m && v.Unit.IsAlive) return v;
+            return null;
+        }
+
+        private static readonly string[] StatSubject = { "최대 HP가", "공격력이", "방어력이", "명중이", "회피가", "치명이", "속도가" };
+
+        /// <summary>"경보병이 Lv.2가 되었습니다!" + 오른 능력치 + 새 기술 · 특성</summary>
+        private static string LevelUpText(SquadMember m, SquadMember.ExpResult r)
+        {
+            string name = m.data.unitName;
+            var sb = new StringBuilder();
+            sb.Append($"{name}{Josa(name, "이", "가")} Lv.{m.level}{Josa(m.level.ToString(), "이", "가")} 되었습니다!");
+            if (r.levelUps.Count > 1) sb.Append($" ({r.levelUps.Count}레벨 상승)");
+            var delta = new float[7];
+            var news = new List<string>();
+            foreach (var lu in r.levelUps)
+            {
+                for (int k = 0; k < 7; k++) delta[k] += lu.statDelta[k];
+                foreach (var a in lu.newActives) news.Add($"새 기술 「{a}」{Josa(a, "을", "를")} 배웠습니다.");
+                foreach (var p in lu.newPassives) news.Add($"새 패시브 「{p}」{Josa(p, "을", "를")} 배웠습니다.");
+                foreach (var t in lu.newTraits) news.Add($"특성 <color={TraitTable.TextColorHex}>「{t}」</color>{Josa(t, "을", "를")} 얻었습니다.");
+            }
+            var stats = new List<string>();
+            for (int k = 0; k < 7; k++)
+            {
+                if (delta[k] < 0.01f) continue;
+                int n = Mathf.RoundToInt(delta[k]);
+                stats.Add($"{StatSubject[k]} {(n >= 1 ? n.ToString() : "조금")} 올랐습니다.");
+            }
+            // 12-21: 오른 능력치 · 새 기술은 한 줄에 하나씩
+            foreach (var line in stats) sb.Append("\n").Append(line);
+            foreach (var line in news) sb.Append("\n").Append(line);
+            return sb.ToString();
+        }
+
+        /// <summary>받침이 있으면 a (이 · 을), 없으면 b (가 · 를). 숫자는 읽는 소리로.</summary>
+        private static string Josa(string word, string a, string b)
+        {
+            if (string.IsNullOrEmpty(word)) return b;
+            char c = word[word.Length - 1];
+            if (c >= '0' && c <= '9') return "013678".IndexOf(c) >= 0 ? a : b; // 영 일 삼 육 칠 팔 = 받침
+            if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28 != 0 ? a : b;
+            return b;
+        }
+
+        /// <summary>Lv20이 된 부대원마다 포인트 3개를 나눠 준다 (12-23, 대기 칸 · 만렙으로 회유한 유닛 포함).</summary>
+        private IEnumerator SpendMaxPoints()
+        {
+            if (maxPointPanel == null) yield break;
+            for (int i = 0; i < SquadState.TotalSlots; i++)
+                if (!squad.IsEmpty(i) && squad.slots[i].NeedsMaxPoints)
+                    yield return maxPointPanel.Run(squad.slots[i]);
         }
 
         /// <summary>다음 전투로 행군해서 새 적이 나타난다.</summary>
@@ -649,8 +1084,9 @@ namespace UnicornRogue.Wave
 
         /// <summary>
         /// 대화창에 한 글자씩. 찍는 중에 클릭하면 문장이 한 번에 다 보인다.
-        /// waitNext = 다 보인 뒤 ▼ 표시를 반짝이며 기다린다: 클릭하면 바로, 가만히 두면 autoNextSeconds 뒤 다음으로.
-        /// false면 (버튼을 기다리는 문장) 다 보이면 바로 끝난다.
+        /// waitNext = 다 보인 뒤 ▼ 표시를 반짝이며 기다린다: 클릭 · 스페이스 · 엔터를 눌러야 다음으로 (저절로 넘어가지 않음, 12-20).
+        /// false는 바로 아래에 고를 버튼이 같이 뜨는 문장 (적 등장 "어떻게 할까?" · 퇴각 확인 · 전리품 안내)에만 쓴다.
+        /// 그 밖의 대화는 모두 true (GDD 0장 대화창 규칙, 12-21).
         /// </summary>
         private IEnumerator Say(string text, bool waitNext)
         {
@@ -664,28 +1100,45 @@ namespace UnicornRogue.Wave
             while (shown < text.Length)
             {
                 if (dialogClicked) { shown = text.Length; break; }
+                shown = SkipTags(text, shown);
                 timer += Time.deltaTime;
                 while (timer >= typeInterval && shown < text.Length)
                 {
                     timer -= typeInterval;
-                    shown++;
+                    shown = SkipTags(text, shown + 1);
                     while (shown < text.Length && char.IsWhiteSpace(text[shown - 1])) shown++; // 공백은 기다리지 않음
                 }
-                dialogText.text = text.Substring(0, shown);
+                dialogText.text = CloseColor(text.Substring(0, shown));
                 yield return null;
             }
             dialogText.text = text;
-            if (!waitNext) yield break;
+            if (waitNext) yield return WaitForNext();
+        }
 
+        /// <summary>글자 색 표시 (&lt;color=…&gt;)는 한 글자씩 찍지 않고 통째로 넘긴다 (12-23).</summary>
+        private static int SkipTags(string text, int i)
+        {
+            while (i < text.Length && (string.CompareOrdinal(text, i, "<color=", 0, 7) == 0 || string.CompareOrdinal(text, i, "</color>", 0, 8) == 0))
+            {
+                int end = text.IndexOf('>', i);
+                if (end < 0) break;
+                i = end + 1;
+            }
+            return i;
+        }
+
+        /// <summary>찍는 중이라 아직 닫히지 않은 색을 임시로 닫는다.</summary>
+        private static string CloseColor(string s) =>
+            s.LastIndexOf("<color=", System.StringComparison.Ordinal) > s.LastIndexOf("</color>", System.StringComparison.Ordinal) ? s + "</color>" : s;
+
+        /// <summary>▼를 띄우고 클릭 · 스페이스 · 엔터를 기다린다.</summary>
+        private IEnumerator WaitForNext()
+        {
             yield return null; // 문장을 다 보이게 한 그 클릭이 '다음'까지 넘기지 않도록
             dialogClicked = false;
             SetArrow(true);
-            float wait = 0f;
-            while (!dialogClicked && wait < autoNextSeconds)
-            {
-                wait += Time.deltaTime;
-                yield return null;
-            }
+            // 12-20 (사용자): 저절로 넘어가지 않는다. 클릭 · 스페이스 · 엔터를 눌러야 다음으로
+            while (!dialogClicked) yield return null;
             SetArrow(false);
             dialogClicked = false;
         }
@@ -693,6 +1146,23 @@ namespace UnicornRogue.Wave
         private void SetArrow(bool on)
         {
             if (nextArrow != null) nextArrow.gameObject.SetActive(on);
+        }
+
+        private string fittedDialog;
+
+        /// <summary>대화 글이 칸보다 길면 위로 밀어 올려 마지막 줄이 보이게 (12-22, 레벨업 글 등).</summary>
+        private void LateUpdate()
+        {
+            if (dialogText == null || !dialogText.gameObject.activeInHierarchy) return;
+            if (ReferenceEquals(fittedDialog, dialogText.text)) return;
+            fittedDialog = dialogText.text;
+            var rt = dialogText.rectTransform;
+            var view = rt.parent as RectTransform;
+            if (view == null) return;
+            float viewH = view.rect.height;
+            float h = dialogText.preferredHeight;
+            rt.sizeDelta = new Vector2(rt.sizeDelta.x, Mathf.Max(h, viewH));
+            rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, Mathf.Max(0f, h - viewH));
         }
 
         private void Update()
@@ -704,6 +1174,7 @@ namespace UnicornRogue.Wave
                 c.a = 0.25f + 0.75f * (0.5f + 0.5f * Mathf.Sin(Time.time * 8f));
                 nextArrow.color = c;
             }
+            if (battleFormationButton != null) battleFormationButton.interactable = CanViewFormation;
             HandleKeyboard();
         }
 
@@ -714,9 +1185,19 @@ namespace UnicornRogue.Wave
         private void HandleKeyboard()
         {
             var kb = Keyboard.current;
-            if (kb == null || battling) return;
+            if (kb == null) return;
+            // F: 전투 중 편성 보기 열기 · 닫기 (12-22)
+            if (battling && kb.fKey.wasPressedThisFrame)
+            {
+                if (CanViewFormation) OnClickBattleFormation();
+                else if (formationView != null && formationView.gameObject.activeSelf) formationView.OnClickBack();
+            }
+            if (battling) return;
             if (formationView != null && formationView.gameObject.activeSelf) return;
             if (resultPanel != null && resultPanel.gameObject.activeSelf) return; // 결과 화면은 키보드 커서가 맡는다
+            if (maxPointPanel != null && maxPointPanel.gameObject.activeSelf) return; // 만렙 포인트 창도
+            if (rewardPanel != null && rewardPanel.gameObject.activeSelf) return; // 보상 고르기 · 가방 창은 키보드 커서가 맡는다
+            if (bagPanel != null && bagPanel.gameObject.activeSelf) return;
 
             bool confirm = kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
             bool choosing = choiceButtons != null && choiceButtons.activeSelf;
@@ -735,6 +1216,7 @@ namespace UnicornRogue.Wave
                     else if (b == formationButton) OnClickFormation();
                     else if (b == retreatButton) OnClickRetreat();
                     else if (b == lootButton) OnClickLoot();
+                    else if (b == bagButton) OnClickBag();
                 }
                 return;
             }
@@ -747,6 +1229,7 @@ namespace UnicornRogue.Wave
             var list = new List<Button>();
             if (lootButton != null && lootButton.gameObject.activeSelf) list.Add(lootButton);
             if (retreatButton != null && retreatButton.gameObject.activeSelf) list.Add(retreatButton);
+            if (bagButton != null && bagButton.gameObject.activeSelf) list.Add(bagButton);
             list.Add(battleButton);
             list.Add(formationButton);
             return list;
@@ -760,6 +1243,7 @@ namespace UnicornRogue.Wave
             if (formationCursor != null) formationCursor.enabled = on == formationButton;
             if (retreatCursor != null) retreatCursor.enabled = on == retreatButton;
             if (lootCursor != null) lootCursor.enabled = on == lootButton;
+            if (bagCursor != null) bagCursor.enabled = on == bagButton;
         }
 
         private void ShowButtons(bool choice, bool mainMenu, bool map = false)
@@ -768,6 +1252,7 @@ namespace UnicornRogue.Wave
             // [퇴각] [전리품]: 전투 사이 (천하 지도에서 왔고 1번 이상 이긴 뒤)
             if (retreatButton != null) retreatButton.gameObject.SetActive(choice && CanRetreat);
             if (lootButton != null) lootButton.gameObject.SetActive(choice && CanRetreat);
+            if (bagButton != null) bagButton.gameObject.SetActive(choice && RunState.InPr); // PR 모드: [가방]
             if (choice) { choiceCursor = ChoiceList().IndexOf(battleButton); UpdateChoiceCursor(); choiceShownFrame = Time.frameCount; }
             if (mainMenuButton != null) mainMenuButton.gameObject.SetActive(mainMenu);
             if (mapButton != null) mapButton.gameObject.SetActive(map);
@@ -799,12 +1284,16 @@ namespace UnicornRogue.Wave
             // 연속 진행 · 계속은 자동 모드에서만
             if (autoButton != null) autoButton.gameObject.SetActive(!BattleMode.Manual);
             if (continueButton != null) continueButton.gameObject.SetActive(!BattleMode.Manual);
+            // 편성 보기는 수동 모드에서만 (연속 진행 자리)
+            if (battleFormationButton != null) battleFormationButton.gameObject.SetActive(BattleMode.Manual && formationView != null);
         }
 
         /// <summary>명령 칸 (전투 기록 자리)에서 고를 때까지 기다린다. 고른 뒤에는 연출이 끝날 때까지 어둡게 잠긴다.</summary>
         private IEnumerator ChooseCommand(BattleUnit actor)
         {
             if (logRoot != null) logRoot.SetActive(false);
+            // 회유 (GDD 19장): PR 모드 · 아군 리더 차례에만 [회유]
+            commandPanel.PersuadeAllowed = RunState.InPr && talkPanel != null && actor != null && actor.team == Team.Ally && actor.IsLeader;
             yield return commandPanel.Choose(sim, actor, views);
             if (!BattleMode.Manual) ShowCommandArea(); // 고르는 중에 자동으로 바꿨으면 전투 기록으로
         }
@@ -823,6 +1312,13 @@ namespace UnicornRogue.Wave
         /// <summary>명령 칸 오른쪽 전리품 칸 글: 이번 웨이브에서 모은 것 + 끝까지 이기면 받을 보너스.</summary>
         private string LootText()
         {
+            if (RunState.InPr)
+            {
+                var pr = RunState.Pr;
+                return $"PR 모드  ·  전투 {pr.GlobalBattleNumber(battleIndex)} / {pr.TotalBattles}  ({pr.SegmentName})\n"
+                    + $"공적 {pr.merit}\n"
+                    + $"<color=#aaaaaa>이기면 공적 +{PrRun.NormalBattleMerit} (보스 +{PrRun.BossBattleMerit} · 병법서 1권, 강해진 보스는 더 많이)</color>";
+            }
             if (!RunState.InCampaign) return "<color=#aaaaaa>천하 지도에서 출진하면 전투마다 전리품이 쌓인다.</color>";
             var c = RunState.Campaign;
             return $"군자금 {c.waveLootGold}  <color=#aaaaaa>(전투 {c.waveBattlesWon} / {wave.battles.Length} 승리)</color>\n"
@@ -844,16 +1340,97 @@ namespace UnicornRogue.Wave
                     SetRoundText = t => roundText.text = t,
                     OnBattleEnd = e => roundText.text = e.message.TrimStart('■', ' '),
                     CollapseCutIn = CollapseCutIn,
+                    GimmickCutIn = GimmickCutIn,
+                    GimmickBanner = gimmickBanner,
                     Morale = moraleBar,
                     TurnBar = turnOrderBar,
                     Command = commandPanel,
                     Choose = ChooseCommand,
+                    Persuade = Persuade,
                 };
                 return player;
             }
         }
 
         private IEnumerator PlayRoundSteps() { Player.Sim = sim; yield return Player.PlayRoundSteps(); }
+
+        /// <summary>
+        /// 회유 (GDD 19장, PR 모드): 리더가 기병처럼 달려가 → 적이 성격에 맞는 질문 1개, 답 3개 중 하나 (±25%p)
+        /// → 굴려서 성공이면 그 적은 내 대기 칸으로 (꽉 찼으면 바꿀 유닛 고르기, 안 바꾸면 떠나고 해금도 없음, 12-23), 실패면 적 사기 +1. 리더 차례를 쓴다.
+        /// </summary>
+        private IEnumerator Persuade(BattleUnit leader, BattleUnit target)
+        {
+            views.TryGetValue(leader, out var lv);
+            views.TryGetValue(target, out var tv);
+            int chance = Persuasion.Chance(leader, target);
+            if (chance < 0) chance = 0;
+            if (lv != null && tv != null) yield return lv.DashTo(tv, speed);
+
+            var talk = persuadeTalk != null ? persuadeTalk.Talk(target.data.personality) : null;
+            int final = chance;
+            bool talked = talkPanel != null && talk != null && talk.questions != null && talk.questions.Length > 0;
+            if (talked)
+            {
+                var q = talk.questions[rng.Next(talk.questions.Length)];
+                int n = q.answers != null ? q.answers.Length : 0;
+                // 답 순서를 섞는다 (늘 첫 번째가 정답이 아니게)
+                var order = new List<int>();
+                for (int i = 0; i < n; i++) order.Insert(rng.Next(order.Count + 1), i);
+                var texts = new string[n];
+                for (int i = 0; i < n; i++) texts[i] = q.answers[order[i]].text;
+
+                talkPanel.Open(target);
+                yield return talkPanel.Ask(q.question, texts, $"회유 확률 {chance}%");
+                int effect = n > 0 ? q.answers[order[Mathf.Clamp(talkPanel.Picked, 0, n - 1)]].effect : 0;
+                final = Persuasion.WithAnswer(chance, effect);
+                string react = effect > 0 ? persuadeTalk.likeReaction : effect < 0 ? persuadeTalk.dislikeReaction : persuadeTalk.neutralReaction;
+                string diff = effect == 0 ? "" : $" ({(effect > 0 ? "+" : "")}{effect}%p)";
+                yield return talkPanel.Say(react + diff, $"회유 확률 {chance}% → <color=#ffd27a>{final}%</color>");
+            }
+
+            bool success = rng.Next(100) < final;
+            int slot = RunState.InPr ? RunState.Pr.FreeSlotFor(target.data) : -1;
+            bool hasRoom = slot >= 0;
+            string where = hasRoom && !SquadState.IsReserve(slot) ? "빈 출진 칸" : "대기 칸"; // 대기 칸이 차 있으면 빈 출진 칸으로 (다음 전투부터 싸움)
+            string line = success ? talk?.successLine : talk?.failLine;
+            if (string.IsNullOrEmpty(line)) line = success ? "…좋다, 따르겠다." : "거절한다!";
+            if (talked)
+            {
+                string result = !success ? "<color=#ff8a7a>회유 실패…</color>"
+                    : hasRoom ? $"<color=#7dff8a>회유 성공! {where}에 들어왔다.</color>"
+                    : "<color=#ffd27a>회유 성공! 부대가 꽉 차 있어 대기 유닛과 바꿔야 한다.</color>";
+                yield return talkPanel.Say($"{target.data.unitName}: \"{line}\"", result);
+                talkPanel.Close();
+            }
+
+            // 대기 칸에 넣기 (그 적의 레벨 그대로, 잃은 HP의 절반 회복). 꽉 찼으면 바꿀 유닛을 고른다
+            if (success && RunState.InPr)
+            {
+                string leaving = "";
+                if (!hasRoom && swapPanel != null)
+                {
+                    yield return swapPanel.Choose(target, squad);
+                    slot = swapPanel.PickedSlot;
+                    if (slot >= 0 && !squad.IsEmpty(slot)) leaving = squad.slots[slot].data.unitName;
+                }
+                var m = RunState.Pr.Recruit(target.data, Persuasion.LevelOf(target), target.HpRatio, slot, rng);
+                if (m == null)
+                {
+                    line = persuadeTalk != null && !string.IsNullOrEmpty(persuadeTalk.fullLine) ? persuadeTalk.fullLine : "그럼 이만 물러가겠다.";
+                    if (talked)
+                    {
+                        talkPanel.Open(target);
+                        yield return talkPanel.Say($"{target.data.unitName}: \"{line}\"", "<color=#aaaaaa>돌려보냈다. 해금되지 않는다.</color>");
+                        talkPanel.Close();
+                    }
+                }
+                AppendLog(m == null ? $"   {target.data.unitName}{Josa(target.data.unitName, "을", "를")} 돌려보냈다."
+                    : leaving.Length > 0 ? $"   {leaving} 대신 {target.data.unitName} Lv{m.level}{Josa(target.data.unitName, "이", "가")} 대기 칸에 들어왔다."
+                    : $"   {target.data.unitName} Lv{m.level}{Josa(target.data.unitName, "이", "가")} {where}에 들어왔다.");
+            }
+            yield return Player.PlayEvents(sim.Persuade(target, success, line));
+            if (lv != null) yield return lv.ReturnHome(speed);
+        }
         private IEnumerator ReturnAway() => Player.ReturnAway();
         private WaitForSeconds Wait(float sec) => new WaitForSeconds(sec / speed);
 

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_NetHunter_Signal
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uC2B9\uC804 \uC2E0\uD638"
+  description: "\uBB36\uC778 \uC801\uC774 \uC4F0\uB7EC\uC9C0\uBA74 \uC6B0\uB9AC \uC0AC\uAE30
+    +1. (\uB204\uAC00 \uC4F0\uB7EC\uB728\uB824\uB3C4 \uBC1C\uB3D9)\n\uB2E8\uC810:
+    \uC790\uC2E0 \uBA85\uC911 -5%"
+  usableRow: 0
+  trigger: 3
+  chance: 100
+  effect: 43
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  requireHpAboveHalf: 0
+  targetClass: 1
+  damageMultiplier: 2
+  value: 1
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  damageFromFasterPercent: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: 0
+  selfAccuracyPercent: -5
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 28

@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
+  m_Name: Passive_Medic_Purify
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
+  skillName: "\uC815\uD654"
+  description: "\uB77C\uC6B4\uB4DC\uAC00 \uB05D\uB0A0 \uB54C 25% \uD655\uB960\uB85C
+    \uC544\uAD70 \uD55C \uBA85\uC758 \uB514\uBC84\uD504 1\uAC1C\uB97C \uC5C6\uC564\uB2E4.\n\uB2E8\uC810:
+    \uC790\uC2E0 \uBC29\uC5B4 -15%"
+  usableRow: 0
+  trigger: 6
+  chance: 25
+  effect: 39
+  guardReduction: 50
+  counterPower: 100
+  counterAccuracyMultiplier: 100
+  requireHpAboveHalf: 0
+  targetClass: 1
+  damageMultiplier: 2
+  value: 1
+  weaponType: 0
+  allyClass: 2
+  maxValue: 0
+  damageFromFasterPercent: 0
+  rowDefensePercent: 0
+  selfHpPercent: 0
+  selfAttackPercent: 0
+  selfDefensePercent: -15
+  selfAccuracyPercent: 0
+  selfEvasionPercent: 0
+  selfCritPercent: 0
+  selfSpeedPercent: 0
+  selfGuardChance: 0
+  builderVersion: 28

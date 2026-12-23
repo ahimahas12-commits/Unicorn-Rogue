@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Wave_Home_Bandit_1
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.WaveData
   waveName: "\uC601\uD1A0 \uB0B4 \uC0B0\uC801 \uD1A0\uBC8C 1\uB2E8\uACC4"
-  introText: "\uC6B0\uB9AC \uC601\uD1A0 \uC548 \uC0B0\uACE8 \uB9C8\uC744\uC5D0 \uD669\uAC74
-    \uC794\uB2F9\uC774 \uC228\uC5B4\uB4E4\uC5B4 \uBC31\uC131\uC744 \uAD34\uB86D\uD788\uACE0
+  introText: "\uC6B0\uB9AC \uC601\uD1A0 \uC548 \uC0B0\uACE8 \uB9C8\uC744\uC5D0 \uC0B0\uC801
+    \uB5BC\uAC00 \uC228\uC5B4\uB4E4\uC5B4 \uBC31\uC131\uC744 \uAD34\uB86D\uD788\uACE0
     \uC788\uB2E4\uB294 \uC18C\uC2DD\uC774\uB2E4.\n\uC0B0\uC801\uC744 \uBAB0\uC544\uB0B4\uB7EC
     \uAC04\uB2E4."
   clearText: "\uC0B0\uC801\uB450\uBAA9\uC744 \uC4F0\uB7EC\uB728\uB9AC\uACE0 \uC601\uD1A0
@@ -25,8 +25,8 @@ MonoBehaviour:
     isBoss: 0
     candidates:
     - name: "\uC0B0\uC801 \uBB34\uB9AC"
-      appearText: "\uB204\uB7F0 \uB450\uAC74\uC744 \uB450\uB978 \uC0B0\uC801\uB4E4\uC774
-        \uB9C8\uC744 \uAE38\uBAA9\uC744 \uB9C9\uC544\uC120\uB2E4!"
+      appearText: "\uD5D8\uC0C1\uAD82\uC740 \uC0B0\uC801\uB4E4\uC774 \uB9C8\uC744
+        \uAE38\uBAA9\uC744 \uB9C9\uC544\uC120\uB2E4!"
       slots:
       - unit: {fileID: 0}
         activeIndex: 0
@@ -598,4 +598,4 @@ MonoBehaviour:
       weight: 2
     minUnits: 3
     maxUnits: 3
-  builderVersion: 3
+  builderVersion: 4
