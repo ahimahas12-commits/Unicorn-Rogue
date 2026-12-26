@@ -59,6 +59,14 @@ namespace UnicornRogue.Battle
         public Text targetHpText;
         [Tooltip("HP 막대 채움 (왼쪽 기준, 가로 크기로 비율)")]
         public RectTransform targetHpFill;
+        [Tooltip("HP 아래: 예상 피해 (12-24)")]
+        public Text targetDamageText;
+        [Tooltip("예상 피해 왼쪽: 실제 명중률 (12-25)")]
+        public Text targetHitText;
+        [Tooltip("명중률 아래: 맞았을 때 디버프가 걸릴 확률 (한 줄에 하나, 12-25)")]
+        public Text targetStatusText;
+        [Tooltip("그 아래: 피해가 늘거나 줄어든 이유 (한 줄에 하나)")]
+        public Text targetDamageNotes;
         [Tooltip("겨눈 적이 없을 때 오른쪽 칸 안내 글")]
         public Text targetEmptyText;
         [Tooltip("겨눈 적의 걸린 상태 네모 (명령 칸 바깥 오른쪽 위, 12-21)")]
@@ -164,6 +172,11 @@ namespace UnicornRogue.Battle
 
         /// <summary>지금 고르는 중인가.</summary>
         public bool IsChoosing { get; private set; }
+
+        private static BattleCommandPanel choosingPanel;
+        /// <summary>지금 화면에서 플레이어가 아군의 기술 · 대상을 고르는 중인가 (연출 중 · 다른 창이 떠 있으면 아님).</summary>
+        public static bool PlayerChoosing =>
+            choosingPanel != null && choosingPanel.IsChoosing && !choosingPanel.Paused && choosingPanel.gameObject.activeInHierarchy;
 
         private bool paused;
         private int resumeFrame = -1;
@@ -273,6 +286,7 @@ namespace UnicornRogue.Battle
             hovered = -1;
             selected = -1;
             IsChoosing = true;
+            choosingPanel = this;
             Paused = false;
             gameObject.SetActive(true);
             SetLocked(false);
@@ -469,7 +483,7 @@ namespace UnicornRogue.Battle
             SetText(cardPower, "");
             SetText(cardAccuracy, "");
             SetText(cardCrit, "");
-            SetCardBody("<color=#7dff8a>성공</color> 그 적이 대기 칸으로 · 사기 +1   <color=#ff8a7a>실패</color> 적 사기 +1", desc);
+            SetCardBody("<color=#7dff8a>성공</color> 그 적이 대기 칸으로 · 사기 +1   <color=#ff8a7a>실패</color> 사기 −1", desc);
             if (selected < 0) { SetTargetLine(""); ShowTarget(null); }
         }
 
@@ -478,7 +492,7 @@ namespace UnicornRogue.Battle
         {
             hasCard = card != null && IsChoosing;
             UpdateRight();
-            string desc = $"이번 차례를 넘기고, 다음 자기 차례가 올 때까지 받는 피해 −{BattleSimulator.DefendDamageCutPercent}%.\n"
+            string desc = $"이번 차례를 넘기고, 다음 자기 차례가 올 때까지 받는 피해 −{BattleSimulator.DefendDamageCutPercent}%.\n버팀칸을 {BattleSimulator.DefendBreakRecover}칸 회복하고, 방어하는 동안 공격받아도 버팀칸이 깎이지 않는다.\n"
                 + "<color=#aaaaaa>리더 차례까지 기다려 회유하고 싶을 때 · 적의 큰 공격에 대비할 때.</color>";
             if (IsDefend(selected) && IsChoosing) desc += "\n<color=#ffd27a>스페이스 · 엔터 (또는 한 번 더 클릭): 방어 (Esc: 뒤로)</color>";
             if (titleText != null) titleText.text = "방어";
@@ -566,7 +580,7 @@ namespace UnicornRogue.Battle
                 actorPortrait.enabled = actorPortrait.sprite != null;
             }
             int alv = u.member != null ? u.member.level : u.level;
-            if (actorName != null) actorName.text = (u.IsLeader ? "★" : "") + u.data.unitName + $" <size=18><color=#cccccc>Lv{alv}</color></size>";
+            if (actorName != null) actorName.text = u.DisplayName + $" <size=18><color=#cccccc>Lv{alv}</color></size>";
             if (actorHpText != null) actorHpText.text = $"HP {u.hp} / {u.maxHp}";
             if (actorHpFill != null) actorHpFill.localScale = new Vector3(Mathf.Clamp01(u.HpRatio), 1f, 1f);
             if (actorStatusText != null) actorStatusText.text = UnitSlotView.StatusShort(u);
@@ -594,6 +608,10 @@ namespace UnicornRogue.Battle
             if (targetRoot != null) targetRoot.SetActive(u != null);
             if (targetEmptyText != null) targetEmptyText.gameObject.SetActive(u == null && IsChoosing);
             CopyChips(u, targetChipRoot, targetChips, targetChipImages, targetChipTexts);
+            SetText(targetDamageText, "");
+            SetText(targetDamageNotes, "");
+            SetText(targetHitText, "");
+            SetText(targetStatusText, "");
             if (u == null) return;
             if (targetPortrait != null)
             {
@@ -606,9 +624,30 @@ namespace UnicornRogue.Battle
                 targetPortrait.rectTransform.localScale = sc;
             }
             int lv = u.member != null ? u.member.level : u.level;
-            if (targetName != null) targetName.text = (u.IsLeader ? "★" : "") + u.data.unitName + $" <size=18><color=#cccccc>Lv{lv}</color></size>";
+            if (targetName != null) targetName.text = u.DisplayName + $" <size=18><color=#cccccc>Lv{lv}</color></size>";
             if (targetHpText != null) targetHpText.text = $"HP {u.hp} / {u.maxHp}";
             if (targetHpFill != null) targetHpFill.localScale = new Vector3(Mathf.Clamp01(u.HpRatio), 1f, 1f);
+        }
+
+        /// <summary>겨눈 적 칸: 첫 줄 예상 피해, 그 아래 피해가 늘거나 줄어든 이유 ("가드 2회 +6").</summary>
+        private void ShowTargetDamage(BattleSimulator.AttackPreview p)
+        {
+            if (p.damage <= 0) return;
+            SetText(targetDamageText, Label("예상 피해") + $"<color=#ff8a7a>{p.damage}</color>");
+            if (p.notes == null) return;
+            var lines = new List<string>();
+            foreach (var n in p.notes)
+                lines.Add($"{n.label}  " + (n.amount > 0 ? $"<color=#ffd27a>+{n.amount}</color>" : $"<color=#8fb4ff>−{-n.amount}</color>"));
+            SetText(targetDamageNotes, string.Join("\n", lines));
+        }
+
+        /// <summary>겨눈 적 칸 왼쪽: 실제 명중률, 그 아래 맞았을 때 디버프가 걸릴 확률 (12-25).</summary>
+        private void ShowTargetHit(BattleSimulator.AttackPreview p, List<(string label, int chance)> chances)
+        {
+            SetText(targetHitText, Label("명중") + $"{p.hitChance}%");
+            var lines = new List<string>();
+            foreach (var c in chances) lines.Add($"<color=#c9a0ff>{c.label}</color>  {c.chance}%");
+            SetText(targetStatusText, string.Join("\n", lines));
         }
 
         /// <summary>오른쪽 전리품 칸 글 (컨트롤러가 전투를 시작할 때 넣는다).</summary>
@@ -672,7 +711,7 @@ namespace UnicornRogue.Battle
             {
                 // 아군에게 쓰는 기술 (12-22): 예상 회복 · 풀릴 디버프
                 ShowTarget(over);
-                int heal = Mathf.Min(Mathf.RoundToInt(actor.maxHp * skill.healTargetBySelfHpPercent / 100f), over.maxHp - over.hp);
+                int heal = Mathf.Min(Mathf.RoundToInt(actor.maxHp * skill.healTargetBySelfHpPercent / 100f * sim.Land.HealFactor), over.maxHp - over.hp);
                 string aid = heal > 0 ? $"회복 <color=#66e080>+{heal}</color>" : "<color=#aaaaaa>HP 가득</color>";
                 if (skill.cleanseCount > 0 && over.debuffOrder.Count > 0)
                     aid += $"\n<color=#ffd27a>{BattleUnit.DebuffName(over.debuffOrder[0])} 해제</color>";
@@ -690,10 +729,13 @@ namespace UnicornRogue.Battle
             }
             if (!hasMain) { SetTargetLine(""); ShowTarget(null); return; }
             ShowTarget(over);
-            // 겨눈 적 아래 작은 창 (12-21): 1줄 명중 · 치명 / 2줄 예상 피해 (+ 약점 · 처치 가능)
+            ShowTargetDamage(main);
+            ShowTargetHit(main, sim.StatusChances(actor, skill, over));
+            if (main.damage > 0) SetText(cardDamage, Label("예상 피해") + $"<color=#ff8a7a>{main.damage}</color>"); // 설명 칸도 겨눈 적 기준으로
+            // 겨눈 적 아래 작은 창 (12-21): 1줄 명중 · 치명 / 2줄 버팀칸 · 처치 가능 (예상 피해는 오른쪽 적 칸, 12-24)
             string line = $"명중 {main.hitChance}%  ·  치명 {main.critChance}%";
             var extra = new List<string>();
-            if (main.damage > 0) extra.Add($"피해 <color=#ff8a7a>{main.damage}</color>");
+            if (main.damage > 0 && targetDamageText == null) extra.Add($"피해 <color=#ff8a7a>{main.damage}</color>");
             if (main.breakChip > 0) extra.Add($"<color=#ffb347>버팀칸 −{main.breakChip}</color>");
             if (main.canKill) extra.Add("<color=#ff6a5a>처치 가능</color>");
             if (extra.Count > 0) line += "\n" + string.Join("  ·  ", extra);
@@ -920,7 +962,7 @@ namespace UnicornRogue.Battle
             if (titleText != null) titleText.text = $"{s.skillName}{row}";
             if (descText == null) return;
             string desc = $"{s.description}\n<color=#9fd0ff>대상: {TargetHint(s)}</color>";
-            if (taunter != null && !s.hitsWholeRow) desc += $"\n<color=#ff8a7a>도발당함 — {taunter.data.unitName}만 노릴 수 있다</color>";
+            if (taunter != null && !s.hitsWholeRow) desc += $"\n<color=#ff8a7a>도발당함 — {taunter.DisplayName}만 노릴 수 있다</color>";
             descText.text = desc;
         }
 
@@ -961,9 +1003,9 @@ namespace UnicornRogue.Battle
             // 수치: 레이블은 작게 회색, 값은 크게 색 (한눈에 값만 보이게)
             SetText(cardTargetValue, Label("대상") + $"<color=#9fd0ff>{TargetHint(s)}</color>");
             bool attack = s.physicalPower > 0;
-            string range = attack ? DamageRange(s) : "";
+            string range = attack ? BestDamage(s) : "";
             SetText(cardDamage, range.Length > 0 ? Label("예상 피해") + $"<color=#ff8a7a>{range}</color>" : "");
-            SetText(cardPower, attack ? Label("위력") + $"{s.physicalPower}%" + (s.hitCount > 1 ? $" <color=#ffd27a>×{s.hitCount}</color>" : "") : "");
+            SetText(cardPower, attack ? Label("위력") + $"{s.physicalPower}{(s.targetDefenseDamagePercent > 0 && s.targetDefensePowerCap > 0 ? "~" + s.targetDefensePowerCap : "")}%" + (s.hitCount > 1 ? $" <color=#ffd27a>×{s.hitCount}</color>" : "") : "");
             SetText(cardAccuracy, attack ? Label("명중") + $"{s.accuracyMultiplier}%" : "");
             SetText(cardCrit, s.critBonus != 0 ? Label("치명") + $"<color=#ffd27a>{(s.critBonus > 0 ? "+" : "")}{s.critBonus}%p</color>" : "");
             var sb = new System.Text.StringBuilder();
@@ -978,7 +1020,8 @@ namespace UnicornRogue.Battle
             if (s.attackDownOnHit > 0) fx.Add($"<color=#4d8cf2>공격↓</color> {s.attackDownOnHit}%");
             if (s.accuracyDownOnHit > 0) fx.Add($"<color=#4d8cf2>명중↓</color> {s.accuracyDownOnHit}%p" + (s.accuracyDownChance < 100 ? $" ({s.accuracyDownChance}% 확률)" : ""));
             if (s.speedDownOnHit > 0) fx.Add($"<color=#4d8cf2>속도↓</color> {s.speedDownOnHit}%");
-            if (s.defenseIgnorePercent > 0) fx.Add($"방어 무시 {s.defenseIgnorePercent}%");
+            if (s.defenseIgnorePercent > 0) fx.Add(s.defenseIgnorePercent >= 100 ? "<color=#73d9ff>관통</color>" : $"방어 무시 {s.defenseIgnorePercent}%");
+            if (s.targetDefenseDamagePercent > 0) fx.Add("적 방어가 높을수록 <color=#ff8a7a>위력↑</color>");
             if (s.unguardable) fx.Add("가드 무효");
             if (s.guardBreakChance > 0) fx.Add($"<color=#4d8cf2>가드 불가</color> {s.guardBreakChance}%");
             if (s.extendDebuffChance > 0) fx.Add($"디버프 연장 {s.extendDebuffChance}%");
@@ -986,25 +1029,51 @@ namespace UnicornRogue.Battle
             if (s.cleanseCount > 0) fx.Add($"<color=#66e080>디버프 제거</color> {s.cleanseCount}개");
             if (s.healLowestBySelfHpPercent > 0) fx.Add($"<color=#66e080>아군 {HealTier.Describe(s.healLowestBySelfHpPercent)}</color>");
             if (s.healOnKillPercent > 0) fx.Add($"<color=#66e080>처치 시 회복</color> {s.healOnKillPercent}%");
-            if (s.defenseUpAfterAttack > 0) fx.Add($"<color=#66e080>공격 후 자신 방어↑</color> {s.defenseUpAfterAttack}% <color=#aaaaaa>(다음 행동까지)</color>");
-            if (s.evasionUpAfterAttack > 0) fx.Add($"<color=#66e080>공격 후 자신 회피↑</color> +{s.evasionUpAfterAttack} <color=#aaaaaa>(다음 행동까지)</color>");
-            bool timed = s.bindChance > 0 || s.delayChance > 0 || s.stunChance > 0 || s.taunt || s.markChance > 0 || s.attackDownOnHit > 0 || s.accuracyDownOnHit > 0 || s.speedDownOnHit > 0 || s.guardBreakChance > 0;
+            if (s.defenseUpAfterAttack > 0) fx.Add($"<color=#66e080>공격 후 자신 방어↑</color> {s.defenseUpAfterAttack}%");
+            if (s.evasionUpAfterAttack > 0) fx.Add($"<color=#66e080>공격 후 자신 회피↑</color> +{s.evasionUpAfterAttack}");
             if (fx.Count > 0) sb.Append(string.Join("   ", fx));
-            if (timed) sb.Append("  <color=#aaaaaa>(걸리면 다음 행동까지)</color>");
             // 설명은 줄을 나누지 않고 이어 적는다 (칸이 낮아 줄 수를 아낀다, 12-22)
             string d = CardDescription(s);
-            if (taunter != null && !s.hitsWholeRow) d += $"\n<color=#ff8a7a>도발당함 — {taunter.data.unitName}만 노릴 수 있다</color>";
+            if (taunter != null && !s.hitsWholeRow) d += $"\n<color=#ff8a7a>도발당함 — {taunter.DisplayName}만 노릴 수 있다</color>";
             SetCardBody(sb.ToString().TrimEnd('\n'), d);
             if (selected < 0) { SetTargetLine(""); ShowTarget(null); }
         }
 
-        /// <summary>카드용 설명: 위에 숫자로 이미 나오는 줄 (공격 · 명중 배율, 강타)은 뺀다 (12-23, 글이 빽빽하지 않게).</summary>
+        /// <summary>카드용 설명: 위에 숫자 · 효과 글자로 이미 나오는 문장은 뺀다 (12-23 배율 · 강타, 12-24 효과 문장까지).</summary>
         private static string CardDescription(ActiveSkillData s)
         {
             var keep = new List<string>();
             foreach (var line in (s.description ?? "").Split('\n'))
-                if (!line.StartsWith("공격 배율 ") && !line.StartsWith("명중 배율 ") && !line.StartsWith("강타: ")) keep.Add(line);
-            return string.Join("  ", keep);
+                if (!line.StartsWith("공격 배율 ") && !line.StartsWith("명중 배율 ") && !line.StartsWith("강타: "))
+                    foreach (var part in System.Text.RegularExpressions.Regex.Split(line, @"(?<=\.)\s+"))
+                        if (part.Length > 0 && !ShownAsEffect(s, part)) keep.Add(part);
+            return string.Join(" ", keep);
+        }
+
+        /// <summary>이 문장이 효과 줄 (기절 30%, 가드 무효 …)에 이미 나온 내용인가.</summary>
+        private static bool ShownAsEffect(ActiveSkillData s, string t)
+        {
+            bool Has(bool on, params string[] words)
+            {
+                if (on) foreach (var w in words) if (t.Contains(w)) return true;
+                return false;
+            }
+            return Has(s.stunChance > 0, "확률로 기절")
+                || Has(s.taunt, "확률로 도발")
+                || Has(s.markChance > 0, "표식을 건다")
+                || Has(s.bindChance > 0, "확률로 묶")
+                || Has(s.delayChance > 0, "지연된다", "반드시 지연")
+                || Has(s.attackDownOnHit > 0, "공격 -")
+                || Has(s.accuracyDownOnHit > 0, "명중률 -")
+                || Has(s.speedDownOnHit > 0, "속도 -")
+                || Has(s.defenseIgnorePercent > 0, "방어를")
+                || Has(s.unguardable, "가드당하지", "가드를 무시")
+                || Has(s.guardBreakChance > 0, "가드 불가")
+                || Has(s.extendDebuffChance > 0, "디버프마다")
+                || Has(s.healOnKillPercent > 0, "회복한다")
+                || Has(s.defenseUpAfterAttack > 0, "동안 방어 +")
+                || Has(s.evasionUpAfterAttack > 0, "동안 회피 +")
+                || (s.critBonus != 0 && t.StartsWith("치명"));
         }
 
         /// <summary>카드 아래쪽: 효과 줄 + 설명. 효과 칸이 따로 없으면 설명 칸에 함께 적는다 (효과가 없을 때 빈 줄이 남지 않게).</summary>
@@ -1025,20 +1094,17 @@ namespace UnicornRogue.Battle
             t.gameObject.SetActive(!string.IsNullOrEmpty(value));
         }
 
-        /// <summary>고를 수 있는 적들 기준 예상 피해 범위 ("30~45", 한 명이면 "34"). 없으면 "".</summary>
-        private string DamageRange(ActiveSkillData s)
+        /// <summary>고를 수 있는 적들 중 가장 큰 예상 피해 (12-24, 전에는 "1~31"처럼 범위). 없으면 "".</summary>
+        private string BestDamage(ActiveSkillData s)
         {
             if (sim == null || actor == null || !BattleSimulator.CanUseNow(actor, s)) return "";
-            int lo = int.MaxValue, hi = 0;
+            int best = 0;
             foreach (var u in sim.SelectableTargets(actor, s))
             {
                 if (!u.IsAlive) continue;
-                int d = sim.PreviewAttack(actor, s, u).damage;
-                lo = Mathf.Min(lo, d);
-                hi = Mathf.Max(hi, d);
+                best = Mathf.Max(best, sim.PreviewAttack(actor, s, u).damage);
             }
-            if (lo == int.MaxValue) return "";
-            return lo == hi ? lo.ToString() : $"{lo}~{hi}";
+            return best > 0 ? best.ToString() : "";
         }
 
         private int FirstUsable()

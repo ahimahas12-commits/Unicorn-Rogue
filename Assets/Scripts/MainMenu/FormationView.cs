@@ -8,7 +8,7 @@ namespace UnicornRogue.MainMenu
     /// <summary>
     /// 편성 화면 (메인 화면 위에 켜지는 패널). 전투 사이 · 라운드 전에도 같은 패널을 쓸 예정.
     ///   왼쪽 = 출진 6칸(사선) + 대기 4칸, 드래그로 자리 바꾸기
-    ///   오른쪽 = 고른 칸의 유닛 정보 · 능력치 · 스킬 (클릭해서 장착)
+    ///   오른쪽 = 고른 칸의 유닛 정보 · 능력치 · 액티브 · 고유 패시브 (숙련도는 지도의 연구소에서)
     ///   전투 전 정비에서는 Back 대신 [아군] [적군] 버튼 — 적군을 보면 적 부대를 읽기 전용으로 (좌우 반전, 대기 칸 없음)
     /// </summary>
     public class FormationView : MonoBehaviour
@@ -26,6 +26,8 @@ namespace UnicornRogue.MainMenu
         public Text expText;
         public Text classText;
         public Text weaponText;
+        [Tooltip("이름 아래: 출신 땅 (캠페인만)")]
+        public Text originText;
         [Tooltip("약점 무기 · 버팀칸")]
         public Text weaknessText;
         public Text leaderText;
@@ -39,7 +41,32 @@ namespace UnicornRogue.MainMenu
         [Header("오른쪽 스킬")]
         public GameObject skillContent;
         public FormationSkillCard[] activeCards = new FormationSkillCard[3];
+        [Tooltip("고유 패시브는 첫 칸 하나만 보인다 (보스 장수를 볼 때는 3칸)")]
         public FormationSkillCard[] passiveCards = new FormationSkillCard[3];
+
+        [Header("장착 아이템 (캠페인에서만 보인다, 고유 패시브 줄의 맨 아래)")]
+        public GameObject gearRoot;
+        [Tooltip("지도 편성에서는 칸을 눌러 보관함을 연다")]
+        public GearSlotView gearCard;
+        [Tooltip("보관함 (지도 편성에서만, 5번 메뉴가 만든다)")]
+        public GearPanel gearPanel;
+
+        [Header("내보내기 (캠페인 지도 편성에서만, 5번 메뉴가 만든다)")]
+        [Tooltip("[내보내기]: 고른 유닛을 부대에서 뺀다 (두 번 눌러야 함, 돌아오지 않음)")]
+        public Button dismissButton;
+        public Text dismissButtonText;
+        public Color dismissColor = new Color(0.5f, 0.42f, 0.38f);
+        public Color dismissArmedColor = new Color(0.75f, 0.25f, 0.2f);
+        /// <summary>한 번 눌러 확인을 기다리는 유닛 (다른 유닛을 고르거나 창을 다시 열면 풀린다)</summary>
+        private SquadMember dismissArmed;
+
+        [Header("부대 고르기 · 공용 대기 칸 (캠페인 지도 편성에서만, 5번 메뉴가 만든다)")]
+        [Tooltip("[부대 1] [부대 2] [부대 3]")]
+        public SquadTabsView squadTabs;
+        [Tooltip("공용 대기 칸 (번호 = BenchBase부터). 부대끼리 유닛을 옮길 때도 여기를 거친다")]
+        public FormationSlotView[] benchSlots = new FormationSlotView[0];
+        /// <summary>공용 대기 첫 칸의 번호 (부대 칸 0~9 다음)</summary>
+        public const int BenchBase = SquadState.TotalSlots;
 
         [Header("버튼")]
         public Button startButton;
@@ -64,6 +91,8 @@ namespace UnicornRogue.MainMenu
         public Text hintText;
 
         private SquadState squad;
+        /// <summary>천하 지도의 편성이면 캠페인 진행 (부대 고르기 · 공용 대기 칸을 쓴다), 아니면 null</summary>
+        private CampaignProgress campaign;
         private SquadState enemySquad;
         private bool viewingEnemy;
         private Vector2[] slotHome;
@@ -81,7 +110,7 @@ namespace UnicornRogue.MainMenu
         /// <param name="started">Start를 눌렀을 때 (null이면 Start 버튼 꺼짐)</param>
         /// <param name="needLeader">리더가 출진 칸에 있어야 시작 가능</param>
         /// <param name="enemy">전투 전 정비: 볼 수 있는 적 부대 (있으면 Back 대신 [아군] [적군])</param>
-        /// <param name="viewOnly">보기만 (전투 중, 12-22): 자리 · 패시브를 바꿀 수 없다</param>
+        /// <param name="viewOnly">보기만 (전투 중, 12-22): 자리를 바꿀 수 없다</param>
         public void Open(SquadState state, Action closed, Action started = null, bool needLeader = false, SquadState enemy = null, bool viewOnly = false)
         {
             readOnly = viewOnly;
@@ -104,8 +133,65 @@ namespace UnicornRogue.MainMenu
             transform.SetAsLastSibling();
             dragGhost.gameObject.SetActive(false);
             dragFrom = -1;
+            dismissArmed = null;
+            campaign = squadTabs != null && RunState.InCampaign && backOnly && !viewOnly ? RunState.Campaign : null;
+            if (squadTabs != null) squadTabs.Bind(OnSquadChanged);
+            if (gearPanel != null) gearPanel.Close();
 
             ApplyView();
+        }
+
+        /// <summary>[부대 N]을 눌러 다른 부대를 골랐다.</summary>
+        private void OnSquadChanged()
+        {
+            EndDrag();
+            DropKeyboardHold();
+            dismissArmed = null;
+            squad = RunState.Squad;
+            ApplyView();
+        }
+
+        // ── 칸 번호 → 유닛 (0~9 = 고른 부대, BenchBase부터 = 공용 대기 칸) ──
+
+        private static bool IsBench(int slot) => slot >= BenchBase;
+
+        private SquadMember MemberAt(SquadState s, int slot)
+        {
+            if (IsBench(slot)) return campaign != null && slot - BenchBase < campaign.bench.Length ? campaign.bench[slot - BenchBase] : null;
+            return s == null || s.IsEmpty(slot) ? null : s.slots[slot];
+        }
+
+        private bool IsSlotOpen(int slot) => IsBench(slot) ? campaign != null && slot - BenchBase < campaign.BenchOpen : squad.IsOpen(slot);
+
+        private bool IsLocked(int slot) { var m = MemberAt(squad, slot); return m != null && m.IsRecovering; }
+
+        private FormationSlotView SlotView(int slot)
+        {
+            if (slot < 0) return null;
+            return !IsBench(slot) ? slots[slot] : slot - BenchBase < benchSlots.Length ? benchSlots[slot - BenchBase] : null;
+        }
+
+        /// <summary>두 칸을 맞바꾼다. 장수는 자기 부대를 떠날 수 없다.</summary>
+        private bool SwapSlots(int a, int b)
+        {
+            if (!IsBench(a) && !IsBench(b)) { squad.Swap(a, b); return true; }
+            if (campaign == null) return false;
+            if (IsBench(a) && IsBench(b))
+            {
+                var bench = campaign.bench;
+                (bench[a - BenchBase], bench[b - BenchBase]) = (bench[b - BenchBase], bench[a - BenchBase]);
+                return true;
+            }
+            return IsBench(a) ? campaign.SwapWithBench(squad, b, a - BenchBase) : campaign.SwapWithBench(squad, a, b - BenchBase);
+        }
+
+        /// <summary>from의 유닛을 to에 놓는다 (바꿀 수 없으면 이유를 특성 설명 줄에).</summary>
+        private void MoveTo(int from, int to)
+        {
+            bool moved = SwapSlots(from, to);
+            selected = moved ? to : from;
+            Refresh();
+            if (!moved) ShowTraitTip("장수는 자기 부대를 떠날 수 없습니다");
         }
 
         // ── 아군 / 적군 보기 ──
@@ -149,7 +235,7 @@ namespace UnicornRogue.MainMenu
                 if (slots[i] == null) continue;
                 var rt = (RectTransform)slots[i].transform;
                 bool reserve = SquadState.IsReserve(i);
-                slots[i].gameObject.SetActive(!(reserve && viewingEnemy));
+                slots[i].gameObject.SetActive(!(reserve && (viewingEnemy || (campaign != null && !squad.IsOpen(i))))); // 지도에서는 잠긴 대기 칸 자리에 공용 대기 칸
                 if (reserve) continue;
                 rt.anchoredPosition = viewingEnemy ? Mirror(slotHome[i], rt.sizeDelta.x) : slotHome[i];
                 slots[i].SetFacingLeft(viewingEnemy);
@@ -226,10 +312,9 @@ namespace UnicornRogue.MainMenu
         public void BeginDrag(int slot, PointerEventData e)
         {
             if (viewingEnemy || readOnly) { dragFrom = -1; return; } // 적군 · 전투 중 보기는 읽기 전용
-            if (squad == null || squad.IsEmpty(slot)) { dragFrom = -1; return; }
-            if (squad.slots[slot].IsRecovering) { dragFrom = -1; return; } // 회복소 유닛은 잠김
+            if (MemberAt(squad, slot) == null || IsLocked(slot)) { dragFrom = -1; return; } // 회복소 유닛은 잠김
             dragFrom = slot;
-            var frames = squad.slots[slot].data.idleFrames;
+            var frames = MemberAt(squad, slot).data.idleFrames;
             dragGhost.sprite = frames != null && frames.Length > 0 ? frames[0] : null;
             dragGhost.gameObject.SetActive(dragGhost.sprite != null);
             dragGhost.transform.SetAsLastSibling();
@@ -246,11 +331,9 @@ namespace UnicornRogue.MainMenu
 
         public void DropOn(int slot)
         {
-            if (viewingEnemy || readOnly || dragFrom < 0 || slot == dragFrom || !squad.IsOpen(slot)) return;
-            if (!squad.IsEmpty(slot) && squad.slots[slot].IsRecovering) return; // 회복소 유닛 자리에는 못 놓음
-            squad.Swap(dragFrom, slot);
-            selected = slot;
-            Refresh();
+            if (viewingEnemy || readOnly || dragFrom < 0 || slot == dragFrom || !IsSlotOpen(slot)) return;
+            if (IsLocked(slot)) return; // 회복소 유닛 자리에는 못 놓음
+            MoveTo(dragFrom, slot);
         }
 
         public void EndDrag()
@@ -267,9 +350,9 @@ namespace UnicornRogue.MainMenu
             if (viewingEnemy || readOnly || squad == null) return;
             if (keyboardHeld < 0)
             {
-                if (squad.IsEmpty(slot) || squad.slots[slot].IsRecovering) return; // 빈 칸 · 회복소 유닛은 못 집음
+                if (MemberAt(squad, slot) == null || IsLocked(slot)) return; // 빈 칸 · 회복소 유닛은 못 집음
                 keyboardHeld = slot;
-                var frames = squad.slots[slot].data.idleFrames;
+                var frames = MemberAt(squad, slot).data.idleFrames;
                 dragGhost.sprite = frames != null && frames.Length > 0 ? frames[0] : null;
                 dragGhost.gameObject.SetActive(dragGhost.sprite != null);
                 dragGhost.transform.SetAsLastSibling();
@@ -277,14 +360,11 @@ namespace UnicornRogue.MainMenu
                 Refresh();
                 return;
             }
-            if (!squad.IsOpen(slot)) return; // 아직 열지 않은 대기 칸
-            if (slot != keyboardHeld && !(!squad.IsEmpty(slot) && squad.slots[slot].IsRecovering))
-            {
-                squad.Swap(keyboardHeld, slot);
-                selected = slot;
-            }
+            if (!IsSlotOpen(slot)) return; // 아직 열지 않은 대기 칸
+            int from = keyboardHeld;
             DropKeyboardHold();
-            Refresh();
+            if (slot != from && !IsLocked(slot)) MoveTo(from, slot);
+            else Refresh();
         }
 
         private void DropKeyboardHold()
@@ -304,24 +384,48 @@ namespace UnicornRogue.MainMenu
         private void LateUpdate()
         {
             // 키보드로 집은 그림은 커서가 있는 칸 위에 떠 있다
-            if (keyboardHeld < 0 || dragGhost == null || selected < 0 || selected >= slots.Length || slots[selected] == null) return;
-            var target = (RectTransform)slots[selected].transform;
+            if (keyboardHeld < 0 || dragGhost == null || SlotView(selected) == null) return;
+            var target = (RectTransform)SlotView(selected).transform;
             dragGhost.rectTransform.position = target.TransformPoint(target.rect.center) + target.TransformVector(new Vector3(0f, 60f, 0f));
         }
 
-        // ── 스킬 장착 ──
+        // ── 내보내기 (캠페인 지도 편성, 12-25) ──
 
-        public void OnClickActiveSkill(int index)
-        {
-            // 액티브는 고르지 않는다 (배운 기술 모두 사용, 자동 · 적은 그중 가장 좋은 것) — 누르면 아무 일도 없음
-        }
-
-        public void OnClickPassiveSkill(int index)
+        /// <summary>[내보내기]: 처음 누르면 확인을 기다리고, 한 번 더 누르면 그 유닛이 떠난다. 리더 · 회복소에 있는 유닛은 안 된다.</summary>
+        public void OnClickDismiss()
         {
             var m = SelectedMember;
-            if (viewingEnemy || readOnly || m == null || !m.IsPassiveLearned(index) || m.GetPassive(index) == null) return;
-            m.TogglePassive(index); // 패시브는 각각 켜고 끈다
-            RefreshInfo();
+            if (viewingEnemy || readOnly || !CampaignProgress.CanDismiss(m)) return;
+            EndDrag();
+            DropKeyboardHold();
+            if (dismissArmed != m) { dismissArmed = m; RefreshInfo(); return; }
+            dismissArmed = null;
+            if (campaign == null || !campaign.Dismiss(m)) return;
+            ApplyView(); // 첫 유닛을 고른 상태로 · 키보드 커서도 그 칸으로
+            if (EventSystem.current != null && selected >= 0 && slots[selected] != null)
+                EventSystem.current.SetSelectedGameObject(slots[selected].gameObject);
+        }
+
+        // ── 장착 아이템 (캠페인 지도 편성, 12-25) ──
+
+        /// <summary>아이템 칸을 누름: 고른 유닛의 보관함을 연다.</summary>
+        public void OnClickGear()
+        {
+            if (gearPanel == null || campaign == null || SelectedMember == null) return;
+            EndDrag();
+            DropKeyboardHold();
+            gearPanel.Open(campaign, SelectedMember, Refresh);
+        }
+
+        private void RefreshGear(SquadMember m)
+        {
+            // 보스 장수를 볼 때는 패시브 3칸이 이 자리를 쓴다. PR에는 아이템이 없다
+            bool show = RunState.InCampaign && m != null && m.GetPassive(1) == null && (!viewingEnemy || m.gear != null);
+            if (gearRoot != null) gearRoot.SetActive(show);
+            if (gearCard != null && show) gearCard.Bind(m.gear, campaign != null, campaign != null ? campaign.storage.Count : 0);
+            if (gearPanel == null || !gearPanel.IsOpen) return;
+            if (m == null || campaign == null) gearPanel.Close();
+            else gearPanel.Bind(m);
         }
 
         // ── 특성 설명 ──
@@ -346,13 +450,16 @@ namespace UnicornRogue.MainMenu
         private static string Colored(string text, float factor) =>
             $"<color={(factor > 1f ? BonusColorHex : PenaltyColorHex)}>{text}</color>";
 
-        private SquadMember SelectedMember => Current != null && !Current.IsEmpty(selected) ? Current.slots[selected] : null;
+        private SquadMember SelectedMember => MemberAt(Current, selected);
 
         private void Refresh()
         {
             var cur = Current;
             for (int i = 0; i < slots.Length; i++)
                 slots[i].Bind(cur.IsEmpty(i) ? null : cur.slots[i], i == selected, !cur.IsOpen(i));
+            for (int k = 0; campaign != null && k < benchSlots.Length; k++)
+                benchSlots[k].Bind(MemberAt(squad, BenchBase + k), BenchBase + k == selected, !IsSlotOpen(BenchBase + k));
+            if (squadTabs != null) squadTabs.Refresh();
             string block = StartBlockReason();
             if (startButton != null) startButton.interactable = block == null;
             if (hintText != null) hintText.text = readOnly ? "전투 중에는 보기만 할 수 있습니다" : block ?? "";
@@ -364,52 +471,74 @@ namespace UnicornRogue.MainMenu
             var m = SelectedMember;
             infoContent.SetActive(m != null);
             skillContent.SetActive(m != null);
+            if (dismissButton != null)
+            {
+                if (dismissArmed != m) dismissArmed = null;
+                bool armed = m != null && dismissArmed == m;
+                dismissButton.gameObject.SetActive(m != null);
+                dismissButton.interactable = CampaignProgress.CanDismiss(m);
+                dismissButton.targetGraphic.color = armed ? dismissArmedColor : dismissColor;
+                if (dismissButtonText != null) dismissButtonText.text = armed ? "한 번 더 누르면 떠남" : "내보내기";
+            }
+            RefreshGear(m);
             if (m == null) return;
 
             var d = m.data;
             costText.text = d.cost.ToString();
-            nameText.text = (d.isLeader ? "★" : "") + d.unitName;
+            nameText.text = (d.isLeader ? "★" : "") + (m.enemyElite ? Battle.BattleUnit.ElitePrefix : "") + d.unitName;
             levelText.text = $"Lv.{m.level}";
             expFill.fillAmount = m.ExpRatio;
             expText.text = m.level >= SquadMember.MaxLevel ? "MAX" : $"{m.exp} / {m.ExpNeed}";
             classText.text = UnitTextUtil.ToKorean(d.classTypes);
             weaponText.text = UnitTextUtil.ToKorean(d.weaponType);
+            if (originText != null) originText.text = RunState.InCampaign ? RunState.Campaign.OriginLine(d) : "";
             if (weaknessText != null) weaknessText.text = UnitTextUtil.WeaknessLine(d);
-            if (leaderText != null) leaderText.text = UnitDetailView.LeaderEffectText(d);
+            if (leaderText != null) leaderText.text = m.enemyElite && d.eliteEffect != null ? $"{d.eliteEffect.effectName}: {d.eliteEffect.description}" : UnitDetailView.LeaderEffectText(d);
             // 특성: 이름 칸 + 마우스를 올리면 설명
             for (int i = 0; i < traitChips.Length; i++)
                 if (traitChips[i] != null) traitChips[i].Set(i < m.traits.Count ? TraitTable.Get(m.traits[i]) : null);
             traitHint = m.traits.Count == 0 ? "특성 없음" : "특성에 마우스를 올리면 설명이 보입니다";
             HideTraitTip();
 
-            // 리더 효과 · 켜진 패시브의 자신 능력치 ±% · 특성을 합친 값 하나로 (오르면 초록, 내리면 빨강)
+            // 리더 효과 · 패시브의 자신 능력치 ±% · 특성을 합친 값 하나로 (오르면 초록, 내리면 빨강)
             // 레벨업으로 오른 만큼은 원래 능력치로 본다 → 색을 넣지 않는다 (12-22)
-            var factors = Current.LeaderStatFactors(selected);
+            // 공용 대기 유닛은 어느 부대에도 없으니 혼자 대기 칸에 있는 것으로 계산한다
+            var sq = Current;
+            int at = selected;
+            if (IsBench(selected))
+            {
+                sq = new SquadState();
+                at = SquadState.BattleSlots;
+                sq.slots[at] = m;
+            }
+            var factors = sq.LeaderStatFactors(at);
             var onPassives = m.OnPassives;
             for (int i = 0; i < factors.Length; i++) factors[i] *= PassiveSkillData.SelfFactor(onPassives, i);
-            factors[2] *= Current.RowClassDefenseFactor(selected); // 대열 유지
-            factors[2] *= Current.SwornBrotherDefenseFactor(selected); // 의형제 (특성)
+            factors[2] *= sq.RowClassDefenseFactor(at); // 대열 유지
+            factors[2] *= sq.SwornBrotherDefenseFactor(at); // 의형제 (특성)
             for (int i = 0; i < statValues.Length; i++)
             {
                 if (statValues[i] == null) continue;
                 if (i == UnitDetailView.GuardStatIndex)
                 {
                     // 가드 확률: 켜진 가드 패시브 + 자신 ± + 같은 열 아군 + (전투 규칙과 같게)
-                    int g = Current.GuardChance(selected, out int gBase);
+                    int g = sq.GuardChance(at, out int gBase);
                     statValues[i].text = g == gBase ? UnitDetailView.FormatValue(g, i)
                         : Colored(UnitDetailView.FormatValue(g, i), g > gBase ? 2f : 0f);
                     continue;
                 }
                 int fi = i < UnitDetailView.StatFactorIndex.Length ? UnitDetailView.StatFactorIndex[i] : -1;
                 if (fi < 0 || fi >= factors.Length) { statValues[i].text = UnitDetailView.FormatStat(d, i); continue; }
-                Current.TraitStat(selected, fi, out int tPct, out int tFlat);
-                Current.SquadTraitStat(selected, fi, out int sPct, out int sFlat); // 후방 지휘 (다른 아군이 줌) · 외톨이 · 충성
+                sq.TraitStat(at, fi, out int tPct, out int tFlat);
+                sq.SquadTraitStat(at, fi, out int sPct, out int sFlat); // 후방 지휘 (다른 아군이 줌) · 외톨이 · 충성
+                foreach (var p in onPassives) sFlat += fi == TraitTable.EVA ? p.selfEvasionFlat : fi == TraitTable.CRIT ? p.selfCritFlat : 0; // 짚 망토 · 맹수 이빨
                 float factor = factors[fi] * Mathf.Max(0f, 1f + sPct / 100f);
                 int baseV = UnitDetailView.BaseStat(d, i);
                 // 공격 · 방어의 더하기 (레벨업)는 배율 전에 (전투 계산과 같게)
                 bool preFlat = fi == TraitTable.ATK || fi == TraitTable.DEF;
                 int v = preFlat ? Mathf.RoundToInt((baseV + tFlat) * factor * Mathf.Max(0f, 1f + tPct / 100f))
                     : Mathf.RoundToInt(baseV * factor * Mathf.Max(0f, 1f + tPct / 100f)) + tFlat + sFlat;
+                if (fi == TraitTable.HP) v = Mathf.RoundToInt(m.MaxHp * factor); // 특성 · 레벨업 성장이 따로 곱해진 값 (12-24)
                 int leveledV = Mathf.RoundToInt(baseV * (1f + m.growthPercent[fi] / 100f)) + m.growthFlat[fi]; // 레벨업만 더한 값
                 string shown = UnitDetailView.FormatValue(v, i);
                 statValues[i].text = v == leveledV ? shown : Colored(shown, v > leveledV ? 2f : 0f);
@@ -431,14 +560,13 @@ namespace UnicornRogue.MainMenu
                 var sk = m.GetActive(i);
                 activeCards[i].Set(sk != null ? sk.skillName : null,
                     sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null,
-                    m.IsActiveLearned(i), SkillSlotView.NeedShort(true, i, viewingEnemy), true);
+                    m.IsActiveLearned(i), SkillSlotView.NeedShort(i, viewingEnemy));
             }
             for (int i = 0; i < passiveCards.Length; i++)
             {
                 var sk = m.GetPassive(i);
-                passiveCards[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + sk.description : null,
-                    m.IsPassiveLearned(i), SkillSlotView.NeedShort(false, i, viewingEnemy), m.IsPassiveOn(i));
+                passiveCards[i].gameObject.SetActive(sk != null);
+                if (sk != null) passiveCards[i].Set(sk.skillName, UnitDetailView.RowPrefix(sk.usableRow) + sk.description, m.IsPassiveLearned(i), "잠김");
             }
         }
     }

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 76adc5f81497049119ca12c6d91866f6, type: 3}
   m_Name: Unit_ShortBowman
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.UnitData
-  unitName: "\uC7A5\uAD81\uBCD1"
+  unitName: "\uC758\uC6A9\uAD81\uBCD1"
   faction: 0
   cost: 2
   classTypes: 4
@@ -24,6 +24,7 @@ MonoBehaviour:
   playable: 1
   isLeader: 0
   leaderEffect: {fileID: 0}
+  eliteEffect: {fileID: 0}
   bossGimmick: {fileID: 0}
   breakSlots: 3
   weaknesses: 00000000
@@ -67,6 +68,7 @@ MonoBehaviour:
     speed: 14
   activeSkill: {fileID: 11400000, guid: 43d18941142f34285a7cc2008454741f, type: 2}
   passiveSkill: {fileID: 11400000, guid: d675c9aa4b709455e8aff6db06dbf870, type: 2}
+  innatePassive: {fileID: 11400000, guid: 87edd989feaa14cbfa157118af33fb7d, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: 43d18941142f34285a7cc2008454741f, type: 2}
   - {fileID: 11400000, guid: c2f7e4c628e164fadab3a383517520ad, type: 2}
@@ -75,4 +77,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7670ea9286671477084fa9eb437cc6a0, type: 2}
   - {fileID: 11400000, guid: d675c9aa4b709455e8aff6db06dbf870, type: 2}
   - {fileID: 11400000, guid: 87edd989feaa14cbfa157118af33fb7d, type: 2}
-  builderVersion: 28
+  builderVersion: 49

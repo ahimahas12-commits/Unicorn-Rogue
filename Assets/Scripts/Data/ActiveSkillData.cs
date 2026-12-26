@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace UnicornRogue
@@ -71,13 +72,17 @@ namespace UnicornRogue
         public int powerVsNotActedBonus;
         [Tooltip("적 방어를 몇 % 무시")]
         [Range(0, 100)] public int defenseIgnorePercent;
+        [Tooltip("적 방어의 이만큼(%)을 피해에 더한다 (갑옷 꿰기: 단단한 적일수록 아프다). 방어↓로 깎인 만큼은 빼지 않는다. 0 = 없음")]
+        public int targetDefenseDamagePercent;
+        [Tooltip("적 방어로 오를 때 위력의 최대 (%, 기본 위력 포함). 0 = 제한 없음")]
+        public int targetDefensePowerCap;
         [Tooltip("이 공격은 가드당하지 않는다")]
         public bool unguardable;
 
         [Header("치명 · 상태이상 · 약화")]
         [Tooltip("치명타 확률 + (%p)")]
         public int critBonus;
-        [Tooltip("기절 · 도발에 걸린 적이면 위력 +%")]
+        [Tooltip("디버프가 걸린 적이면 (무너짐 포함) 위력 +%")]
         public int powerVsStatusBonus;
         [Tooltip("맞은 적의 최종 명중률 -%p (100%로 자른 뒤에 뺌, 다음 행동 1번이 끝날 때까지)")]
         public int accuracyDownOnHit;
@@ -85,7 +90,7 @@ namespace UnicornRogue
         [Range(0, 100)] public int accuracyDownChance = 100;
 
         [Header("표식 · 몰매 · 디버프")]
-        [Tooltip("맞은 적에게 표식이 걸릴 확률 (%). 표식 = 다음 행동이 끝날 때까지 그 적을 치는 아군 명중률 +20%p, 받는 피해 +10%")]
+        [Tooltip("맞은 적에게 표식이 걸릴 확률 (%). 표식 = 행동 2번 동안 그 적을 치는 아군 명중률 +20%p, 받는 피해 +25%")]
         [Range(0, 100)] public int markChance;
         [Tooltip("이번 라운드에 이미 공격받은 적이면 위력 +% (몰려 베기)")]
         public int powerVsAttackedBonus;
@@ -114,7 +119,7 @@ namespace UnicornRogue
         public int evasionUpAfterAttack;
         [Tooltip("공격한 뒤 내 다음 행동까지 내 방어 +% (베고 막기, 12-22)")]
         public int defenseUpAfterAttack;
-        [Tooltip("맞은 적이 이 확률로 다음 행동이 끝날 때까지 가드하지 못함 (방패 꿰기, 12-22)")]
+        [Tooltip("맞은 적이 이 확률로 다음 행동이 끝날 때까지 가드하지 못함 (가드 파괴, 12-22)")]
         [Range(0, 100)] public int guardBreakChance;
         [Tooltip("대상의 공격이 나보다 높으면 위력 +% (틈 노리기)")]
         public int powerVsStrongerBonus;
@@ -156,5 +161,52 @@ namespace UnicornRogue
         public int healLowestBySelfHpPercent;
 
         [HideInInspector] public int builderVersion;
+
+        // ── 강화 (숙련도, 12-25 ★ 임시 수치): 위력 · 회복량 +15%, 효과가 걸릴 확률 +10%p ──
+
+        public const int EnhancePowerPercent = 15, EnhanceChance = 10;
+        private static readonly Dictionary<ActiveSkillData, ActiveSkillData> enhanced = new Dictionary<ActiveSkillData, ActiveSkillData>();
+
+        /// <summary>강화된 기술 (이름 뒤에 +). 원본은 그대로 두고, 한 번 만든 것을 계속 돌려준다.</summary>
+        public ActiveSkillData Enhanced()
+        {
+            if (enhanced.TryGetValue(this, out var s) && s != null) return s;
+            s = Instantiate(this);
+            s.name = name;
+            s.skillName = skillName + "+";
+            s.description = description + "\n강화: " + EnhanceText();
+            s.physicalPower = Up(physicalPower);
+            s.targetDefenseDamagePercent = Up(targetDefenseDamagePercent);
+            s.targetDefensePowerCap = Up(targetDefensePowerCap);
+            s.healTargetBySelfHpPercent = Up(healTargetBySelfHpPercent);
+            s.healLowestBySelfHpPercent = Up(healLowestBySelfHpPercent);
+            s.healLowestAllyPercent = Up(healLowestAllyPercent);
+            s.stunChance = UpChance(stunChance);
+            if (taunt) s.tauntChance = UpChance(tauntChance);
+            s.markChance = UpChance(markChance);
+            if (accuracyDownOnHit > 0) s.accuracyDownChance = UpChance(accuracyDownChance);
+            s.extendDebuffChance = UpChance(extendDebuffChance);
+            s.guardBreakChance = UpChance(guardBreakChance);
+            s.delayChance = UpChance(delayChance);
+            s.bindChance = UpChance(bindChance);
+            s.vsClassExtraHitChance = UpChance(vsClassExtraHitChance);
+            enhanced[this] = s;
+            return s;
+        }
+
+        private static int Up(int v) => Mathf.RoundToInt(v * (1f + EnhancePowerPercent / 100f));
+        private static int UpChance(int c) => c > 0 ? Mathf.Min(100, c + EnhanceChance) : c;
+
+        /// <summary>강화하면 이 기술에서 무엇이 좋아지나 (해당하는 것만).</summary>
+        public string EnhanceText()
+        {
+            var parts = new List<string>();
+            if (physicalPower > 0 && !targetsAlly) parts.Add($"위력 +{EnhancePowerPercent}%");
+            if (healTargetBySelfHpPercent > 0 || healLowestBySelfHpPercent > 0 || healLowestAllyPercent > 0) parts.Add($"회복량 +{EnhancePowerPercent}%");
+            bool Rolls(int c) => c > 0 && c < 100;
+            if (Rolls(stunChance) || (taunt && Rolls(tauntChance)) || Rolls(markChance) || (accuracyDownOnHit > 0 && Rolls(accuracyDownChance)) || Rolls(extendDebuffChance)
+                || Rolls(guardBreakChance) || Rolls(delayChance) || Rolls(bindChance) || Rolls(vsClassExtraHitChance)) parts.Add($"효과 확률 +{EnhanceChance}%p");
+            return string.Join(", ", parts);
+        }
     }
 }

@@ -40,4 +40,5 @@ MonoBehaviour:
   selfCritPercent: 0
   selfSpeedPercent: -10
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

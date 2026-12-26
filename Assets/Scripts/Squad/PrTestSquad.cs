@@ -55,6 +55,27 @@ namespace UnicornRogue
             return squad;
         }
 
+        /// <summary>이 단계의 보스 (마지막 전투)를 만날 때의 예상 레벨.</summary>
+        public static int BossLevel(int segment) => EnemyLevels.PrExpected((segment + 1) * PrRun.BattlesPerSegment);
+
+        /// <summary>
+        /// 보스 테스트용 부대 (12-24): 메인 화면 부대를 자리 그대로 베껴 이 레벨까지 키운다 (능력치 · 특성은 실제 레벨업처럼 무작위).
+        /// 메인 화면 부대는 바꾸지 않는다.
+        /// </summary>
+        public static SquadState RaisedCopy(SquadState source, int level, System.Random rng)
+        {
+            var squad = new SquadState { reserveOpen = source.reserveOpen };
+            for (int i = 0; i < SquadState.TotalSlots; i++)
+            {
+                if (source.IsEmpty(i)) continue;
+                var m = new SquadMember(source.slots[i].data, 1, 0) { equippedActive = source.slots[i].equippedActive };
+                m.GrowTo(level, rng);
+                m.RollTraits(rng);
+                squad.slots[i] = m;
+            }
+            return squad;
+        }
+
         private static UnitData Pick(List<UnitData> pool, List<UnitData> picked, UnitData leader, System.Random rng)
         {
             var list = pool.FindAll(u => picked.FindAll(p => p == u).Count < SameUnitSoftMax);

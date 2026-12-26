@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Active_Banshun_Rock
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uBC14\uC704 \uB4A4\uB85C"
-  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uB0B4 \uB2E4\uC74C
-    \uD589\uB3D9\uAE4C\uC9C0 \uD68C\uD53C +30."
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uB0B4 \uD589\uB3D9
+    2\uBC88 \uB3D9\uC548 \uD68C\uD53C +30."
   usableRow: 0
   targetRule: 0
   physicalPower: 100
@@ -39,6 +39,8 @@ MonoBehaviour:
   powerVsActedBonus: 0
   powerVsNotActedBonus: 0
   defenseIgnorePercent: 0
+  targetDefenseDamagePercent: 0
+  targetDefensePowerCap: 0
   unguardable: 0
   critBonus: 0
   powerVsStatusBonus: 0
@@ -69,7 +71,6 @@ MonoBehaviour:
   healLowestAllyPercent: 0
   allyEvasionUp: 0
   bindChance: 0
-  speedDownOnBind: 0
   powerVsBoundBonus: 0
   powerVsDebuffedBonus: 0
   extendBind: 0
@@ -77,4 +78,4 @@ MonoBehaviour:
   healTargetBySelfHpPercent: 0
   cleanseCount: 0
   healLowestBySelfHpPercent: 0
-  builderVersion: 28
+  builderVersion: 49

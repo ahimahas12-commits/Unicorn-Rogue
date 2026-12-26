@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
   skillName: "\uCD18\uCD18\uD55C \uADF8\uBB3C"
   description: "\uB0B4\uAC00 \uC801\uC744 \uBB36\uC744 \uD655\uB960 +10%. (\uD56D\uC0C1
-    \uC801\uC6A9)\n\uB2E8\uC810: \uC790\uC2E0 \uACF5\uACA9 -10%"
+    \uC801\uC6A9)"
   usableRow: 0
   trigger: 3
   chance: 100
@@ -32,11 +32,12 @@ MonoBehaviour:
   damageFromFasterPercent: 0
   rowDefensePercent: 0
   selfHpPercent: 0
-  selfAttackPercent: -10
+  selfAttackPercent: 0
   selfDefensePercent: 0
   selfAccuracyPercent: 0
   selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

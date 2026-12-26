@@ -15,7 +15,7 @@ MonoBehaviour:
   skillName: "\uD638\uC704"
   description: "\uD6C4\uC5F4 \uC544\uAD70\uC774 \uACF5\uACA9\uBC1B\uC744 \uB54C 40%
     \uD655\uB960\uB85C \uB300\uC2E0 \uB9DE\uB294\uB2E4. (\uBC1B\uB294 \uD53C\uD574
-    30% \uAC10\uC18C)\n\uB2E8\uC810: \uC790\uC2E0 \uACF5\uACA9 -10%"
+    30% \uAC10\uC18C)"
   usableRow: 0
   trigger: 8
   chance: 40
@@ -33,11 +33,12 @@ MonoBehaviour:
   damageFromFasterPercent: 0
   rowDefensePercent: 0
   selfHpPercent: 0
-  selfAttackPercent: -10
+  selfAttackPercent: 0
   selfDefensePercent: 0
   selfAccuracyPercent: 0
   selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

@@ -26,8 +26,8 @@ namespace UnicornRogue.MainMenu
 
         /// <param name="skillName">스킬 이름 (없으면 null)</param>
         /// <param name="description">설명창에 보일 글 (없으면 null)</param>
-        /// <param name="need">자물쇠 밑 작은 글 (예: "숙련 1")</param>
-        /// <param name="needLong">설명창에 보일 조건 (예: "숙련도 1단계에 습득")</param>
+        /// <param name="need">자물쇠 밑 작은 글 (예: "잠김")</param>
+        /// <param name="needLong">설명창에 보일 조건 (예: "병법서로 해금")</param>
         public void Set(string skillName, string description, bool learned, string need, string needLong)
         {
             bool hasSkill = !string.IsNullOrEmpty(skillName);
@@ -55,18 +55,10 @@ namespace UnicornRogue.MainMenu
             }
         }
 
-        /// <summary>잠긴 기술 조건: 아군 = 숙련도 단계, 적 (숙련도 없음) = 레벨.</summary>
-        public static string NeedShort(bool active, int i, bool byLevel)
-        {
-            if (byLevel) return $"Lv.{(active ? UnitData.ActiveLearnLevels : UnitData.PassiveLearnLevels)[i]}";
-            return $"숙련 {(active ? UnitData.ActiveMasterySteps : UnitData.PassiveMasterySteps)[i]}";
-        }
+        /// <summary>잠긴 액티브의 조건: 아군 = 병법서로 해금, 적 = 레벨.</summary>
+        public static string NeedShort(int i, bool byLevel) => byLevel ? $"Lv.{UnitData.ActiveLearnLevels[i]}" : "잠김";
 
-        public static string NeedLong(bool active, int i, bool byLevel)
-        {
-            if (byLevel) return $"Lv.{(active ? UnitData.ActiveLearnLevels : UnitData.PassiveLearnLevels)[i]}에 습득";
-            return $"숙련도 {(active ? UnitData.ActiveMasterySteps : UnitData.PassiveMasterySteps)[i]}단계에 습득";
-        }
+        public const string NeedLong = "병법서로 해금";
 
         private Color Dim(Color c) => new Color(c.r * lockedDim, c.g * lockedDim, c.b * lockedDim, c.a);
 

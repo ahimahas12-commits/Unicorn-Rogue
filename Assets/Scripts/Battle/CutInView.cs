@@ -7,8 +7,8 @@ namespace UnicornRogue.Battle
 {
     /// <summary>
     /// 연출 3단계 컷인 (GDD 17장): 화면이 어두워지고 위아래 검은 띠, 유닛 그림 확대 실루엣 + 큰 글자.
-    /// 사기 붕괴 · 보스 각성에 쓴다. 오브젝트는 빌드 스크립트(4. 전투 씬 만들기)가 만들어 두고 꺼 둔다.
-    /// 아무 키나 클릭하면 건너뛴다. 연출 '끄기'면 나오지 않는다.
+    /// 보스 기믹 · 보스 각성에 쓴다. 오브젝트는 빌드 스크립트(4. 전투 씬 만들기)가 만들어 두고 꺼 둔다.
+    /// 저절로 넘어가고, 아무 키나 클릭하면 건너뛴다. 보스 기믹은 수동 모드에서 조금 더 오래 머문다 (12-24). 연출 '끄기'면 나오지 않는다.
     /// </summary>
     public class CutInView : MonoBehaviour
     {
@@ -21,6 +21,9 @@ namespace UnicornRogue.Battle
         public Image glow;
         public Text title;
         public Text subtitle;
+
+        /// <summary>보스 기믹 장면이 머무는 시간 (수동 모드, 초). 대사를 읽을 만큼 두고 저절로 넘어간다.</summary>
+        public const float GimmickHoldSeconds = 1.8f;
 
         public float inSeconds = 0.25f;
         public float holdSeconds = 0.9f;
@@ -43,12 +46,13 @@ namespace UnicornRogue.Battle
 
         /// <param name="sprite">유닛 그림 (null이면 글자만)</param>
         /// <param name="fromLeft">왼쪽(아군 쪽)에서 들어오나</param>
-        public IEnumerator Play(Sprite sprite, bool fromLeft, string titleText, string subText, Color accent, float speed)
+        /// <param name="hold">머무는 시간 (초). 0이면 holdSeconds</param>
+        public IEnumerator Play(Sprite sprite, bool fromLeft, string titleText, string subText, Color accent, float speed, float hold = 0f)
         {
             if (BattleFx.Current == BattleFx.Level.Off) yield break;
             Cache();
             float k = (BattleFx.Current == BattleFx.Level.Fast ? 0.5f : 1f) / Mathf.Max(0.1f, speed);
-            float tin = inSeconds * k, thold = holdSeconds * k, tout = outSeconds * k;
+            float tin = inSeconds * k, thold = (hold > 0f ? hold : holdSeconds) * k, tout = outSeconds * k;
 
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
@@ -87,7 +91,7 @@ namespace UnicornRogue.Battle
             {
                 t += Time.unscaledDeltaTime;
                 // 실루엣이 아주 천천히 밀려 들어옴
-                if (silhouette != null) silhouette.rectTransform.anchoredPosition = silPos + new Vector2(-side * 30f * (t / Mathf.Max(0.01f, thold)), 0f);
+                if (silhouette != null) silhouette.rectTransform.anchoredPosition = silPos + new Vector2(-side * 30f * Mathf.Clamp01(t / Mathf.Max(0.01f, thold)), 0f);
                 yield return null;
             }
 

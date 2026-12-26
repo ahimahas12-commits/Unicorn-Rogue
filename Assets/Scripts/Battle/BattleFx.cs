@@ -40,6 +40,11 @@ namespace UnicornRogue.Battle
         public Color critColor = new Color(1f, 0.85f, 0.15f, 1f);
         public Color weakColor = new Color(1f, 0.55f, 0.2f, 1f);
 
+        [Header("관통 (방어력 무시, 12-24)")]
+        public Color pierceColor = new Color(0.45f, 0.85f, 1f, 1f);
+        public float pierceStopSeconds = 0.18f;
+        public float pierceShake = 0.12f;
+
         [Header("2단계 · 무너짐")]
         public float breakShake = 0.18f;
         public float breakShakeSeconds = 0.25f;
@@ -232,6 +237,12 @@ namespace UnicornRogue.Battle
             bool big = fx.focused && fx.focusedBig && !e.isCounter;
             // 약점 (치명타 아님): 깊은 줌 없이 "약점!" 글자 + 조금 긴 멈춤만 (12-20)
             bool weakOnly = !big && !e.isCounter && e.weakness && !e.critical;
+            // 관통: 갑옷 조각이 튀고 + 더 길게 멈춤 (글자는 넣지 않는다, 사용자 12-24)
+            if (e.pierced && target != null)
+            {
+                target.ShatterArmor(fx.pierceColor);
+                fx.Shake(fx.pierceShake, 0.2f * Scale);
+            }
             if (big && target != null)
             {
                 if (e.critical) target.ShowFloat("치명!", fx.critColor, speed, true);
@@ -239,7 +250,9 @@ namespace UnicornRogue.Battle
             }
             if ((big || weakOnly) && target != null && e.weakness && !e.critical && e.actor != null)
                 target.ShowFloat("약점! " + UnitTextUtil.WeaponChip(e.actor.data.weaponType), fx.weakColor, speed, true);
-            yield return fx.Stop((big || weakOnly ? fx.bigHitStopSeconds : fx.hitStopSeconds) * Scale / speed);
+            float stop = big || weakOnly ? fx.bigHitStopSeconds : fx.hitStopSeconds;
+            if (e.pierced) stop = Mathf.Max(stop, fx.pierceStopSeconds);
+            yield return fx.Stop(stop * Scale / speed);
             // 원래 화면으로는 결과(피해 숫자 · 디버프 · 사기)가 다 나온 뒤 Release에서
         }
 

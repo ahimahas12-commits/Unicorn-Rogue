@@ -26,7 +26,7 @@ namespace UnicornRogue
         public int maxUnits = 3;
         [Tooltip("LargeSquadBoost: 출진 유닛 수가 이 수 이상일 때")]
         public int minUnits = 5;
-        [Tooltip("MarkFocus: 쌓이는 피해 상승의 최대치 (%)")]
+        [Tooltip("MarkFocus: 쌓이는 피해 상승의 최대치 (%) / BackArcherAccCrit · SquadAccCrit: 치명 +%p")]
         public int maxPercent = 50;
 
         [HideInInspector] public int builderVersion;

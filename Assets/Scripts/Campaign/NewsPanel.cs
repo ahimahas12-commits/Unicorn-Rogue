@@ -8,18 +8,16 @@ using UnityEngine.UI;
 namespace UnicornRogue.Campaign
 {
     /// <summary>
-    /// 천하 지도의 정세 보고 창 (18.6, 12-18 연출). 웨이브를 끝내고 지도로 돌아오면 (승리 · 퇴각 · 전멸) 매 턴 뜬다.
-    /// 차례대로 보여준다:
-    ///   ① 창이 뜨고 턴 숫자가 슬롯머신처럼 돌다가 새 턴 (N → N+1)에 멈춤
-    ///   ② 세력 줄 (단계 · 점령도 · 위협도와 바뀐 양)이 하나씩
-    ///   ③ 챙길 일 (최대 5줄: 위험 빨강 · 기회 노랑 · 알림 회색, 할 일이 있으면 [가기])이 하나씩
-    ///   ④ [확인]
+    /// 천하 지도의 전황 일지 창 (GDD 12.3, 12-25: 다키스트 던전의 일지를 참고). 턴이 지나면 (출진하고 돌아오거나, 쉬거나, 빈 땅을 얻으면) 매번 뜬다.
+    ///   왼쪽: 턴 숫자가 슬롯머신처럼 돌다가 새 턴에 멈추고, 그 아래 소식 칸 (최대 5개: 위험 빨강 · 기회 노랑 · 소식 회색, 할 일이 있으면 [가기])이
+    ///         위에서부터 하나씩 나타난다. 소식이 없으면 "별다른 소식이 없다" 한 칸
+    ///   오른쪽: 천하 통일까지의 목표 · 방금 싸운 땅 (얻었으면 다음 목표) · [확인]
     /// 연출 중 클릭 · 스페이스 · 엔터 · Esc = 바로 끝 장면으로.
     /// 오브젝트는 빌드 스크립트(5. 천하 지도 씬 만들기)가 만들고, 여기서는 글 · 색 · 보이기만 바꾼다.
     /// </summary>
     public class NewsPanel : MonoBehaviour
     {
-        [Header("빌드 스크립트가 연결")]
+        [Header("빌드 스크립트가 연결 — 왼쪽")]
         [Tooltip("턴 숫자가 도는 창 (넘친 숫자는 가려짐)")]
         public RectTransform turnViewport;
         [Tooltip("지금 보이는 숫자")]
@@ -27,35 +25,55 @@ namespace UnicornRogue.Campaign
         [Tooltip("아래에서 올라오는 다음 숫자")]
         public Text turnTextB;
 
-        [Tooltip("세력 줄 (남는 줄은 숨김)")]
-        public GameObject[] factionRows;
-        public Text[] factionTexts;
-
-        [Tooltip("챙길 일 줄 (최대 5개, 남는 줄은 숨김)")]
+        [Tooltip("소식 칸 (최대 5개, 남는 칸은 숨김)")]
         public GameObject[] rows;
-        [Tooltip("줄 왼쪽 색 띠")]
+        [Tooltip("칸 왼쪽 색 띠")]
         public Image[] markers;
-        public Text[] rowTexts;
+        public UIFrameAnimator[] anims;
+        public Text[] titleTexts;
+        public Text[] detailTexts;
         public Button[] goButtons;
-        [Tooltip("챙길 일이 없을 때")]
-        public Text emptyText;
+        [Tooltip("소식이 없을 때의 칸")]
+        public GameObject emptyRow;
+        [Tooltip("유닛이 없는 소식 (연구)의 그림: 책사")]
+        public Sprite[] researchFrames;
+        public float researchFrameRate = 6f;
+
+        [Header("빌드 스크립트가 연결 — 오른쪽")]
+        [Tooltip("천하 통일까지의 목표 줄 (남는 줄은 숨김)")]
+        public GameObject[] goalRows;
+        [Tooltip("끝낸 목표의 표시")]
+        public Image[] goalChecks;
+        public Text[] goalTexts;
+        public GameObject regionBox;
+        public Text regionTitleText, regionLevelText;
+        [Tooltip("'수비'")]
+        public Text regionLabel;
+        [Tooltip("남은 수비 칸 (그 땅의 수비보다 많은 칸은 숨김)")]
+        public Image[] regionPips;
+        public Text regionNoteText;
+        [Tooltip("그 땅의 장수 (싸울 차례가 아니면 그림자, 없으면 비어 있음)")]
+        public UIFrameAnimator bossAnim;
         public Button closeButton;
 
         [Header("색")]
-        public Color dangerColor = new Color(0.95f, 0.35f, 0.3f);
-        public Color chanceColor = new Color(0.95f, 0.78f, 0.3f);
+        public Color dangerColor = new Color(1f, 0.42f, 0.37f);
+        public Color chanceColor = new Color(1f, 0.85f, 0.3f);
         public Color infoColor = new Color(0.6f, 0.62f, 0.68f);
         public Color turnColor = new Color(1f, 0.85f, 0.4f);
+        public Color goalDoneColor = new Color(0.5f, 0.78f, 0.55f), goalNowColor = Color.white, goalLaterColor = new Color(0.6f, 0.61f, 0.67f);
+        public Color pipOnColor = new Color(0.86f, 0.35f, 0.27f), pipOffColor = new Color(0.25f, 0.26f, 0.32f);
+        public Color bossShadowColor = new Color(0.04f, 0.04f, 0.06f);
 
         [Header("연출 시간 (초)")]
         [Tooltip("숫자가 도는 칸 수 (마지막 칸 = 새 턴)")]
         public int spinSteps = 9;
         public float spinFastStep = 0.05f;
         public float spinSlowStep = 0.22f;
-        public float rowInterval = 0.15f;
+        [Tooltip("소식 칸이 하나씩 나타나는 간격")]
+        public float rowInterval = 0.45f;
 
         private List<NewsItem> items = new List<NewsItem>();
-        private List<string> factionLines = new List<string>();
         private Action<NewsItem> onGo;
         private int turn;
         private bool finished;
@@ -63,30 +81,70 @@ namespace UnicornRogue.Campaign
         private Coroutine play;
 
         /// <summary>
-        /// 정세 보고를 띄운다. prevTurn → turn으로 숫자가 돌고, factions = 세력 줄, news = 챙길 일.
-        /// go = [가기]를 누른 줄 (창은 닫힌 뒤 불린다).
+        /// 전황 일지를 띄운다. 턴 숫자는 지난 턴에서 지금 턴으로 돈다. news = 소식.
+        /// go = [가기]를 누른 소식 (창은 닫힌 뒤 불린다).
         /// </summary>
-        public void Open(int prevTurn, int newTurn, List<string> factions, List<NewsItem> news, Action<NewsItem> go)
+        public void Open(CampaignProgress progress, List<NewsItem> news, Action<NewsItem> go)
         {
             items = news ?? new List<NewsItem>();
-            factionLines = factions ?? new List<string>();
             onGo = go;
-            turn = newTurn;
+            turn = progress.turn;
+            int prevTurn = Mathf.Max(1, turn - 1);
             finished = false;
 
             SetTurnText(turnTextA, prevTurn);
             turnTextA.color = Color.white;
             turnTextA.rectTransform.anchoredPosition = Vector2.zero;
             turnTextB.text = "";
-            foreach (var r in factionRows) r.SetActive(false);
             foreach (var r in rows) r.SetActive(false);
-            emptyText.gameObject.SetActive(false);
+            emptyRow.SetActive(false);
             closeButton.gameObject.SetActive(false);
 
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
+            BindGoals(progress);
+            BindRegion(progress);
             shownFrame = Time.frameCount;
             play = StartCoroutine(Play(prevTurn));
+        }
+
+        private void BindGoals(CampaignProgress p)
+        {
+            var goals = p.Goals();
+            for (int i = 0; i < goalRows.Length; i++)
+            {
+                goalRows[i].SetActive(i < goals.Count);
+                if (i >= goals.Count) continue;
+                goalTexts[i].text = goals[i].text;
+                goalTexts[i].color = goals[i].done ? goalDoneColor : goals[i].current ? goalNowColor : goalLaterColor;
+                goalChecks[i].enabled = goals[i].done;
+            }
+        }
+
+        /// <summary>방금 싸운 땅 (얻었으면 다음 목표): 이름 · 적 레벨 · 남은 수비 · 장수.</summary>
+        private void BindRegion(CampaignProgress p)
+        {
+            int t = p.FocusLand();
+            regionBox.SetActive(t != CampaignProgress.NoLand);
+            if (t == CampaignProgress.NoLand) return;
+            bool home = t == p.HomeLand, bossNext = p.BossNext(t), capital = p.IsCapital(t);
+            string name = home ? $"{p.LandName(t)} 산적" : $"{p.LandName(t)} ({p.OwnerFaction(t).factionName})";
+            regionTitleText.text = (t == p.lastLand ? "지금 " : "다음 목표: ") + name;
+            regionLevelText.text = $"적 레벨 {p.EnemyLevel(t, p.NextRoute(t, 0))}";
+            var unit = p.BossUnit(t);
+            string boss = home ? "두목" : unit != null ? unit.unitName : "";
+            regionLabel.text = capital ? "" : "수비";
+            for (int i = 0; i < regionPips.Length; i++)
+            {
+                regionPips[i].gameObject.SetActive(!capital && i < p.MaxDefense(t));
+                regionPips[i].color = i < p.Defense(t) ? pipOnColor : pipOffColor;
+            }
+            regionNoteText.text = bossNext ? $"{Korean.With(boss, "이", "가")} 기다리고 있다"
+                : unit != null ? $"수비가 0이 되면 {Korean.With(boss, "이", "가")} 나온다" : "수비가 0이 되면 우리 땅이 된다";
+            regionNoteText.color = bossNext ? dangerColor : goalLaterColor;
+            bossAnim.SetFrames(unit != null ? unit.idleFrames : null, unit != null ? unit.frameRate : 10f);
+            bossAnim.SetPlaying(bossNext);
+            bossAnim.target.color = bossNext || !home ? Color.white : bossShadowColor;
         }
 
         private void Update()
@@ -120,16 +178,12 @@ namespace UnicornRogue.Campaign
             yield return Pop(turnTextA.rectTransform, 0.3f);
             yield return new WaitForSeconds(0.25f);
 
-            // ② 세력 줄
-            for (int i = 0; i < factionRows.Length && i < factionLines.Count; i++)
+            // ② 소식: 위에서부터 하나씩
+            if (items.Count == 0)
             {
-                ShowFaction(i);
-                yield return new WaitForSeconds(rowInterval);
+                emptyRow.SetActive(true);
+                yield return Pop((RectTransform)emptyRow.transform, 0.18f);
             }
-            yield return new WaitForSeconds(0.2f);
-
-            // ③ 챙길 일
-            if (items.Count == 0) emptyText.gameObject.SetActive(true);
             for (int i = 0; i < rows.Length && i < items.Count; i++)
             {
                 ShowRow(i, false);
@@ -137,7 +191,6 @@ namespace UnicornRogue.Campaign
                 yield return new WaitForSeconds(rowInterval);
             }
 
-            // ④ 끝
             play = null;
             Finish();
         }
@@ -156,24 +209,14 @@ namespace UnicornRogue.Campaign
             turnTextA.rectTransform.anchoredPosition = Vector2.zero;
             turnTextA.rectTransform.localScale = Vector3.one;
             turnTextB.text = "";
-            for (int i = 0; i < factionRows.Length; i++)
-            {
-                if (i < factionLines.Count) ShowFaction(i);
-                else factionRows[i].SetActive(false);
-            }
             for (int i = 0; i < rows.Length; i++)
             {
                 if (i < items.Count) { ShowRow(i, true); rows[i].transform.localScale = Vector3.one; }
                 else rows[i].SetActive(false);
             }
-            emptyText.gameObject.SetActive(items.Count == 0);
+            emptyRow.SetActive(items.Count == 0);
+            emptyRow.transform.localScale = Vector3.one;
             closeButton.gameObject.SetActive(true);
-        }
-
-        private void ShowFaction(int i)
-        {
-            factionRows[i].SetActive(true);
-            factionTexts[i].text = factionLines[i];
         }
 
         private void ShowRow(int i, bool withButton)
@@ -182,8 +225,11 @@ namespace UnicornRogue.Campaign
             rows[i].SetActive(true);
             var col = n.kind == NewsKind.Danger ? dangerColor : n.kind == NewsKind.Chance ? chanceColor : infoColor;
             markers[i].color = col;
-            rowTexts[i].text = n.text;
-            rowTexts[i].color = n.kind == NewsKind.Info ? infoColor : Color.white;
+            titleTexts[i].text = n.title;
+            titleTexts[i].color = n.kind == NewsKind.Info ? Color.white : col;
+            detailTexts[i].text = n.detail;
+            anims[i].SetFrames(n.unit != null ? n.unit.idleFrames : researchFrames, n.unit != null ? n.unit.frameRate : researchFrameRate);
+            anims[i].SetPlaying(false);
             // [가기]는 연출이 끝난 뒤에만 (연출 중 누르는 키가 버튼을 누르지 않게)
             goButtons[i].gameObject.SetActive(withButton && n.action != NewsAction.None);
         }

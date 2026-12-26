@@ -51,7 +51,7 @@ namespace UnicornRogue.Wave
         public Color slotColor = new Color(0.25f, 0.27f, 0.33f, 1f);
         public Color emptySlotColor = new Color(0.22f, 0.23f, 0.28f, 1f);
 
-        private PrRun pr;
+        private RunItems runItems;
         private List<RewardOption> options;
         private RewardOption discarding; // 가방이 꽉 차 버릴 칸을 고르는 중인 보상
         private bool done;
@@ -65,18 +65,22 @@ namespace UnicornRogue.Wave
         /// <summary>고른 결과 문장 (대화창용, 없으면 "")</summary>
         public string Result { get; private set; }
 
+        /// <summary>받은 보상 ([넘기기]면 null)</summary>
+        public RewardOption Taken { get; private set; }
+
         /// <summary>[가방 열기]를 눌렀을 때 (컨트롤러가 가방 창을 띄우고, 닫히면 OnBagClosed를 부른다)</summary>
         public System.Action OpenBag { get; set; }
 
-        public IEnumerator Run(PrRun run, List<RewardOption> list, string title)
+        public IEnumerator Run(RunItems run, List<RewardOption> list, string title)
         {
-            pr = run;
+            runItems = run;
             options = list;
             discarding = null;
             done = false;
             picked = -1;
             pickedSlot = lastClickSlot = -1;
             Result = "";
+            Taken = null;
             if (titleText != null) titleText.text = title;
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
@@ -149,8 +153,9 @@ namespace UnicornRogue.Wave
             if (discarding != null) { SwapPicked(); return; }
             if (options == null || picked < 0 || picked >= options.Count) return;
             var o = options[picked];
-            if (pr.TakeReward(o))
+            if (runItems.TakeReward(o))
             {
+                Taken = o;
                 Finish($"「{o.Name}」 획득");
                 return;
             }
@@ -164,7 +169,7 @@ namespace UnicornRogue.Wave
         /// <summary>버릴 칸: 고르기만 한다 (바꾸는 건 [확인] 또는 같은 칸 더블클릭, 12-23).</summary>
         public void OnClickBagSlot(int i)
         {
-            if (done || discarding == null || i < 0 || i >= pr.bag.items.Count) return;
+            if (done || discarding == null || i < 0 || i >= runItems.bag.items.Count) return;
             bool twice = lastClickSlot == i && Time.unscaledTime - lastClickTime <= doubleClickSeconds;
             lastClickSlot = i;
             lastClickTime = Time.unscaledTime;
@@ -177,10 +182,12 @@ namespace UnicornRogue.Wave
         /// <summary>고른 칸을 버리고 고른 보상을 받는다.</summary>
         private void SwapPicked()
         {
-            if (discarding == null || pickedSlot < 0 || pickedSlot >= pr.bag.items.Count) return;
-            var old = pr.bag.items[pickedSlot];
+            if (discarding == null || pickedSlot < 0 || pickedSlot >= runItems.bag.items.Count) return;
+            var old = runItems.bag.items[pickedSlot];
             string oldName = old.Name;
-            if (pr.TakeReward(discarding, old)) Finish($"「{oldName}」을(를) 버리고 「{discarding.Name}」 획득");
+            if (!runItems.TakeReward(discarding, old)) return;
+            Taken = discarding;
+            Finish($"「{oldName}」을(를) 버리고 「{discarding.Name}」 획득");
         }
 
         /// <summary>[가방 열기]: 아이템을 써서 자리를 만들 수 있다 (12-22).</summary>
@@ -193,9 +200,9 @@ namespace UnicornRogue.Wave
         /// <summary>가방 창이 닫힘: 버릴 칸을 고르던 중이었는데 자리가 생겼으면 고른 보상으로 돌아간다.</summary>
         public void OnBagClosed()
         {
-            if (done || pr == null) return;
+            if (done || runItems == null) return;
             pickedSlot = lastClickSlot = -1; // 아이템을 써서 칸이 당겨졌을 수 있다
-            if (discarding != null && pr.bag.CanAdd(discarding.kind, discarding.bookClass))
+            if (discarding != null && runItems.bag.CanAdd(discarding.kind, discarding.bookClass))
             {
                 discarding = null;
                 Refresh();
@@ -247,7 +254,7 @@ namespace UnicornRogue.Wave
                 if (i < cardNames.Length && cardNames[i] != null) cardNames[i].text = o.Name;
                 if (i < cardDescs.Length && cardDescs[i] != null) cardDescs[i].text = o.Desc;
             }
-            var items = pr != null ? pr.bag.items : null;
+            var items = runItems != null ? runItems.bag.items : null;
             for (int i = 0; bagSlots != null && i < bagSlots.Length; i++)
             {
                 var it = items != null && i < items.Count ? items[i] : null;
@@ -275,7 +282,7 @@ namespace UnicornRogue.Wave
                     ? $"가방이 꽉 찼다. 「{discarding.Name}」 대신 버릴 아이템을 고르거나, [가방 열기]로 먼저 써서 자리를 만드세요."
                     : picked >= 0 && options != null && picked < options.Count
                         ? $"「{options[picked].Name}」을(를) 받으려면 [확인]"
-                        : $"가방: 서로 다른 아이템 {Bag.Capacity}종류까지 (병법서는 같은 책 {Bag.BookStack}권까지)";
+                        : $"가방: 서로 다른 아이템 {Bag.Capacity}종류까지 " + (RunState.InCampaign ? "(병법서는 가방에 넣지 않고 따로 챙긴다)" : $"(병법서는 같은 책 {Bag.BookStack}권까지)");
         }
 
         private static void Select(Selectable s)

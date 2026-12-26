@@ -27,7 +27,7 @@ public static class URUnitDataBuilder
     public const int PixelsPerUnit = 16;
 
     /// <summary>이 숫자보다 낮은 버전으로 만들어진 데이터는 새 수치로 덮어쓴다. 수치를 크게 바꿀 때만 올린다.</summary>
-    public const int DataVersion = 28; // 12-22: 잔상 단점 변경, 농성 반격 1.5배, 경보병 · 곽준 확률 상향, 산적두목 명중 110, 그림자 사수 조절
+    public const int DataVersion = 49; // 12-25: 약점 사격 = 디버프가 하나라도 있으면 · 이전: 12-24: 몰이 돌격 묶인 적 150 → 120% · 버티기 가드 성공 시 50% 확률로 회복 · 방패 뒤 사격 100 → 50% 확률 · 이전: 진응 = 부하도 말 탄 동안 피해 −50% · 부하 전멸이면 2페이즈 · 기술 번갈아 · HP 1.8배, 관통 돌격 80 → 60%, 관문 함성 60 → 40% · 이전: 기병 = 보병보다 살짝 약하고 공격은 세게 (단창기병 · 계양 기병 · 추격기병 능력치) · 이전: 군수 보급 = 고치는 유닛 자신의 HP 기준, 그물줄은 조건이 채워진 순간 발동 · 이전: 진응 기믹 = 그물줄 (사냥감 지목 대신), 그물 사냥꾼 속도 14 → 17 · 이전: 12-24: 장궁병 → 의용궁병 이름, 단창기병 = 버팀칸 깨는 돌파 기병 (빈틈 찌르기 · 흔들기 바꿈 · 회피 25), 갑옷 꿰기 = 적 방어가 높을수록 위력↑, 수성 지휘 단점 = 막는 피해 -10%p, 갑옷 꿰기 관통 100%, 군수 보급 10%, 모래 뿌리기 50% 확률, 몰매 1라운드부터 예고, 날뛰기 HP 절반 조건, 부하 부르기 2번 (한 명씩 줄어듦), 몰매 2라운드부터 · 쉼 2 · 수치, 몰매는 예고한 다음 라운드 시작에 한꺼번에, 산적두목 후열 · '부하 뒤에 숨기', 산적두목 몰매 기믹, 능력치 ↑↓ 행동 2번, 탈영병 첫 기술 = 모래 뿌리기
 
     [MenuItem("Tools/Unicorn Rogue/1. 유닛 데이터 만들기", priority = 2)]
     public static void Build()
@@ -44,7 +44,7 @@ public static class URUnitDataBuilder
 
         // ───────── 촉 (플레이어) — 기본 유닛 ─────────
         // 경보병 (주 컨셉 가드, 다른 컨셉과 걸치는 스킬: 방패 치기 = 스턴, 빈틈 찌르기 = 관통, 대열 유지 = 인원수, 버티기 = 회복)
-        var liStrike = Active("Active_LightInfantry_Strike", "베고 막기", "적 하나를 공격한 뒤, 자신의 방어 +20%.", s =>
+        var liStrike = Active("Active_LightInfantry_Strike", "베고 막기", "적 하나를 공격한 뒤, 내 행동 2번 동안 방어 +20%.", s =>
         { s.powerVsActedBonus = 0; s.defenseUpAfterAttack = 20; }); // 12-22: 지연 베기 → 베고 막기
         var liBash = Active("Active_LightInfantry_ShieldBash", "방패 치기", "적 하나를 공격한다. 30% 확률로 기절시킨다.\n공격 배율 " + SkillTier.Describe(60), s =>
         { s.physicalPower = 60; s.stunChance = 30; });
@@ -54,48 +54,51 @@ public static class URUnitDataBuilder
         { p.trigger = PassiveTrigger.SelfAttacked; p.chance = 40; p.effect = PassiveEffect.Guard; p.guardReduction = 50; p.selfSpeedPercent = -10; });
         var liRank = Passive("Passive_LightInfantry_Ranks", "대열 유지", "같은 열의 보병 계열 1명마다 (자신 포함) 자신 방어 +10%. (최대 +30%, 항상 적용)\n단점: 자신 명중 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DefensePerRowClass; p.allyClass = ClassType.Infantry; p.value = 10; p.maxValue = 30; p.selfAccuracyPercent = -10; });
-        var liEndure = Passive("Passive_LightInfantry_Endure", "버티기", "가드에 성공하면 자신 HP를 최대 HP의 10% 회복한다. (항상 적용)\n단점: 자신 공격 -20%", p =>
-        { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.HealOnGuard; p.value = 10; p.selfAttackPercent = -20; });
+        var liEndure = Passive("Passive_LightInfantry_Endure", "버티기", "가드에 성공하면 50% 확률로 자신 HP를 최대 HP의 10% 회복한다.\n단점: 자신 공격 -20%", p =>
+        { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.HealOnGuard; p.chance = 50; p.value = 10; p.selfAttackPercent = -20; });
         // 탈영병 (주 컨셉 인원수, 연계: 표식 · 회피(모래) · 디버프 연장)
         var ytStrike = Active("Active_YellowTurban_Strike", "몰려 베기", "적 하나를 공격한다. 이번 라운드에 이미 공격받은 적이면 공격 배율 +(소).", s =>
         { s.powerVsAttackedBonus = 20; });
-        var ytSand = Active("Active_YellowTurban_Sand", "모래 뿌리기", "적 하나를 공격한다. 맞은 적은 다음 행동이 끝날 때까지 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(80), s =>
-        { s.physicalPower = 80; s.accuracyDownOnHit = 35; });
+        var ytSand = Active("Active_YellowTurban_Sand", "모래 뿌리기", "적 하나를 공격한다. 맞은 적은 50% 확률로 행동 2번 동안 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(80), s =>
+        { s.physicalPower = 80; s.accuracyDownOnHit = 35; s.accuracyDownChance = 50; });
         var ytCling = Active("Active_YellowTurban_Cling", "물고 늘어지기", "적 하나를 공격한다. 맞힌 적에게 걸린 디버프마다 40% 확률로 지속이 행동 1번 늘어난다.\n공격 배율 " + SkillTier.Describe(80), s =>
         { s.physicalPower = 80; s.extendDebuffChance = 40; });
-        var ytSandWind = Passive("Passive_YellowTurban_SandWind", "모래 바람", "내가 공격해 맞힌 적은 그 적의 다음 행동이 끝날 때까지 명중률 -20%p. (항상 적용)\n단점: 자신 공격 -10%", p =>
+        var ytSandWind = Passive("Passive_YellowTurban_SandWind", "모래 바람", "내가 공격해 맞힌 적은 그 적의 행동 2번 동안 명중률 -20%p. (항상 적용)\n단점: 자신 공격 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.AccuracyDownOnHit; p.value = 20; p.selfAttackPercent = -10; });
         var ytHorde = Passive("Passive_YellowTurban_Horde", "인해전술", "같은 열의 아군 1명마다 (자신 포함) 공격 +8%. (항상 적용)\n단점: 같은 열의 아군 1명마다 자신 방어 -4%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.AttackPerRowAlly; p.value = 8; p.rowDefensePercent = -4; });
         var ytFlee = Passive("Passive_YellowTurban_Flee", "줄행랑", "내 HP가 30% 아래면 회피 +30. (항상 적용)\n단점: 자신 명중 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.EvasionWhenLowHp; p.value = 30; p.maxValue = 30; p.selfAccuracyPercent = -10; });
 
-        // 단창기병 (주 컨셉 속도, 연계: 흔들기 = 느린 경보병 · 장궁병이 이어 치기)
+        // 단창기병 (12-24: 버팀칸을 깨는 돌파 기병. 먼저 달려들어 칸을 깎고 방어를 낮추면 느린 경보병 · 의용궁병이 이어 친다)
         // 12-22: 단단한 적을 잡는 기병 — 방어 관통 · 가드 무효 · 줄 관통
-        var spFirst = Active("Active_Spear_FirstThrust", "갑옷 꿰기", "적 하나를 공격한다. 적 방어를 50% 무시한다.", s =>
-        { s.defenseIgnorePercent = 50; });
-        var spThrust = Active("Active_Scout_Raid", "방패 꿰기", "적 하나를 공격한다. 가드당하지 않고, 맞은 적은 50% 확률로 다음 행동이 끝날 때까지 가드하지 못한다.", s =>
+        var spFirst = Active("Active_Spear_FirstThrust", "갑옷 꿰기", "적 하나를 공격한다. 적 방어를 무시하고, 적 방어가 높을수록 피해가 커진다.", s =>
+        { s.defenseIgnorePercent = 100; s.physicalPower = 30; s.targetDefenseDamagePercent = 100; s.targetDefensePowerCap = 100; }); // 12-24: 내 공격의 30% + 적 방어의 100%, 위력 100%까지
+        var spThrust = Active("Active_Scout_Raid", "가드 파괴", "적 하나를 공격한다. 가드를 무시하고, 50% 확률로 가드 불가로 만든다.", s =>
         { s.unguardable = true; s.guardBreakChance = 50; });
-        var spLance = Active("Active_Spear_LanceCharge", "관통 돌격", "적 전열과 후열을 함께 공격한다.\n공격 배율 " + SkillTier.Describe(80), s =>
-        { s.hitsLine = true; s.physicalPower = 80; });
-        var spShake = Passive("Passive_Spear_Shake", "흔들기", "내가 공격해 맞힌 적은 30% 확률로 그 적의 다음 행동이 끝날 때까지 방어 -20%. (항상 적용)\n단점: 자신 명중 -5%", p =>
-        { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DefenseDownOnHit; p.chance = 30; p.value = 20; p.selfAccuracyPercent = -5; });
+        var spLance = Active("Active_Spear_LanceCharge", "관통 돌격", "적 전열과 후열을 함께 공격한다.\n공격 배율 " + SkillTier.Describe(60), s =>
+        { s.hitsLine = true; s.physicalPower = 60; });
+        var spGap = Passive("Passive_Spear_Gap", "빈틈 찌르기", "내가 공격해 맞힌 적의 버팀칸을 30% 확률로 1칸 더 깎는다.\n단점: 자신 회피 -10%", p =>
+        { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.ExtraBreakOnHit; p.chance = 30; p.value = 1; p.selfEvasionPercent = -10; });
+        var spShake = Passive("Passive_Spear_Shake", "흔들기", "내가 버팀칸을 깎은 적은 그 적의 행동 2번 동안 방어 -20%. (항상 적용)\n단점: 자신 명중 -5%", p =>
+        { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DefenseDownOnBreakChip; p.value = 20; p.selfAccuracyPercent = -5; });
         var spMobility = Passive("Passive_Spear_Mobility", "기동력", "자신 속도 +20%. (항상 적용)\n단점: 자신 방어 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.StatOnly; p.selfSpeedPercent = 20; p.selfDefensePercent = -10; });
-        var spHitRun = Passive("Passive_Spear_HitAndRun", "치고 빠지기", "공격한 뒤 내 다음 행동이 끝날 때까지 회피 +20. (항상 적용)\n단점: 자신 공격 -10%", p =>
+        // 치고 빠지기: 단창기병에서 뺌 (12-24). 회피 탱으로 만들 낭인이 쓸 수 있게 데이터만 남겨 둔다
+        Passive("Passive_Spear_HitAndRun", "치고 빠지기", "공격한 뒤 내 행동 2번 동안 회피 +20. (항상 적용)\n단점: 자신 공격 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.EvasionUpAfterAttack; p.value = 20; p.selfAttackPercent = -10; });
 
-        // 장궁병 (주 컨셉 가드 후열 + 회복, 연계: 약점 사격 = 기절 · 도발)
+        // 의용궁병 (주 컨셉 가드 후열 + 회복, 연계: 약점 사격 = 기절 · 도발)
         var lbShot = Active("Active_ShortBow_BackShot", "정밀 사격", "적 후열 하나를 공격한다. (후열이 비면 전열) 치명타 확률 +15%\n명중 배율 " + SkillTier.Describe(120), s =>
         { s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.BackFirst; s.accuracyMultiplier = 120; s.critBonus = 15; });
-        var lbWeak = Active("Active_LongBow_WeakSpot", "약점 사격", "적 하나를 공격한다. 무너지거나 기절하거나 도발에 걸린 적이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
+        var lbWeak = Active("Active_LongBow_WeakSpot", "약점 사격", "적 하나를 공격한다. 디버프가 걸린 적이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
         { s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.StatusFirst; s.powerVsStatusBonus = 40; });
-        var lbRain = Active("Active_LongBow_ArrowRain", "화살비", "적 후열 전원을 공격한다. 맞은 적은 50% 확률로 다음 행동이 끝날 때까지 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(60), s =>
+        var lbRain = Active("Active_LongBow_ArrowRain", "화살비", "적 후열 전원을 공격한다. 맞은 적은 50% 확률로 행동 2번 동안 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(60), s =>
         { s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 60; s.accuracyDownOnHit = 35; s.accuracyDownChance = 50; });
-        var lbSupply = Passive("Passive_ShortBow_Supply", "군수 보급", "라운드가 끝날 때 HP 비율이 가장 낮은 아군의 HP를 최대 HP의 20% 회복한다.\n단점: 자신 공격 -30%", p =>
-        { p.trigger = PassiveTrigger.RoundEnd; p.chance = 100; p.effect = PassiveEffect.HealLowestAlly; p.value = 20; p.selfAttackPercent = -30; });
-        var lbGuardCounter = Passive("Passive_LongBow_GuardCounter", "방패 뒤 사격", "전열 아군이 가드에 성공하면 공격한 적에게 반격한다.\n공격 배율 " + SkillTier.Describe(80) + "\n단점: 자신 속도 -20%", p =>
-        { p.trigger = PassiveTrigger.FrontAllyGuarded; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 80; p.selfSpeedPercent = -20; });
+        var lbSupply = Passive("Passive_ShortBow_Supply", "군수 보급", "라운드가 끝날 때 HP 비율이 가장 낮은 아군의 HP를 자신 최대 HP의 10%만큼 회복한다.\n단점: 자신 공격 -30%", p =>
+        { p.trigger = PassiveTrigger.RoundEnd; p.chance = 100; p.effect = PassiveEffect.HealLowestAlly; p.value = 10; p.selfAttackPercent = -30; });
+        var lbGuardCounter = Passive("Passive_LongBow_GuardCounter", "방패 뒤 사격", "전열 아군이 가드에 성공하면 50% 확률로 공격한 적에게 반격한다.\n공격 배율 " + SkillTier.Describe(80) + "\n단점: 자신 속도 -20%", p =>
+        { p.trigger = PassiveTrigger.FrontAllyGuarded; p.chance = 50; p.effect = PassiveEffect.Counter; p.counterPower = 80; p.selfSpeedPercent = -20; });
         var lbCover = Passive("Passive_ShortBow_CoverFire", "연계 사격", "전열 아군이 적을 공격해 맞히면 30% 확률로 그 적을 이어서 쏜다.\n공격 배율 " + SkillTier.Describe(80) + "\n단점: 자신 명중 -10%", p =>
         { p.trigger = PassiveTrigger.FrontAllyHit; p.chance = 30; p.effect = PassiveEffect.Counter; p.counterPower = 80; p.selfAccuracyPercent = -10; });
 
@@ -111,8 +114,8 @@ public static class URUnitDataBuilder
         { e.type = LeaderEffectType.ReserveHealAfterBattle; e.percent = 20; });
         var mzShot = Active("Active_MiZhu_Shot", "견제 사격", "적 하나를 공격한다. 대상이 기병 계열이면 피해 2배.", s =>
         { s.usableRow = RowRestriction.BackOnly; s.vsClass = ClassType.Cavalry; s.vsClassDamageMultiplier = 2f; });
-        var mzAid = Passive("Passive_MiZhu_Aid", "군수 보급", "라운드가 끝날 때 HP 비율이 가장 낮은 아군의 HP를 최대 HP의 20% 회복한다.", p =>
-        { p.trigger = PassiveTrigger.RoundEnd; p.chance = 100; p.effect = PassiveEffect.HealLowestAlly; p.value = 20; });
+        var mzAid = Passive("Passive_MiZhu_Aid", "군수 보급", "라운드가 끝날 때 HP 비율이 가장 낮은 아군의 HP를 자신 최대 HP의 10%만큼 회복한다.", p =>
+        { p.trigger = PassiveTrigger.RoundEnd; p.chance = 100; p.effect = PassiveEffect.HealLowestAlly; p.value = 10; });
 
         // ───────── 위 (조조군) ─────────
         // 청주병 (주 컨셉 배수진 · 강타, 연계: 무너뜨리기(강타) · 분노(아군이 쓰러질수록))
@@ -148,7 +151,7 @@ public static class URUnitDataBuilder
         { s.usableRow = RowRestriction.BackOnly; s.powerVsAttackedBonus = 40; });
         var cbMark = Active("Active_Crossbow_Mark", "표적 지정", "적 하나를 공격한다. 맞은 적에게 65% 확률로 표식을 건다.\n공격 배율 " + SkillTier.Describe(70), s =>
         { s.usableRow = RowRestriction.BackOnly; s.physicalPower = 70; s.markChance = 65; });
-        var cbCurtain = Active("Active_Crossbow_Curtain", "화살 장막", "적 전열 전원을 공격한다. 맞은 적은 다음 행동이 끝날 때까지 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(50), s =>
+        var cbCurtain = Active("Active_Crossbow_Curtain", "화살 장막", "적 전열 전원을 공격한다. 맞은 적은 행동 2번 동안 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(50), s =>
         { s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.physicalPower = 50; s.accuracyDownOnHit = 35; });
         var cbCover = Passive("Passive_Crossbow_ShieldCover", "방패 뒤 엄호", "전열 아군이 가드에 성공하면 공격한 적에게 반격한다.\n공격 배율 " + SkillTier.Describe(60) + "\n단점: 자신 회피 -10%", p =>
         { p.trigger = PassiveTrigger.FrontAllyGuarded; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 60; p.selfEvasionPercent = -10; });
@@ -205,7 +208,7 @@ public static class URUnitDataBuilder
 
         // ───────── 유장군 (12-19, GDD 16.4~16.6: 발목 잡기(지연) + 회피) ─────────
         // 판순병 (주 컨셉 회피, 걸침: 강한 적 노리기)
-        var bsRock = Active("Active_Banshun_Rock", "바위 뒤로", "적 하나를 공격한다. 내 다음 행동까지 회피 +30.", s =>
+        var bsRock = Active("Active_Banshun_Rock", "바위 뒤로", "적 하나를 공격한다. 내 행동 2번 동안 회피 +30.", s =>
         { s.evasionUpAfterAttack = 30; });
         var bsGap = Active("Active_Banshun_Gap", "틈 노리기", "적 하나를 공격한다. 나보다 공격이 높은 적이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
         { s.powerVsStrongerBonus = 40; });
@@ -215,7 +218,7 @@ public static class URUnitDataBuilder
         { p.trigger = PassiveTrigger.SelfEvaded; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 70; p.selfAttackPercent = -10; });
         var bsLow = Passive("Passive_Banshun_Low", "몸 낮추기", "자신 회피 +30%. (항상 적용)\n단점: 자신 방어 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.StatOnly; p.selfEvasionPercent = 30; p.selfDefensePercent = -10; });
-        var bsNimble = Passive("Passive_Banshun_Nimble", "날랜 몸", "적의 공격을 회피하면 내 다음 행동이 끝날 때까지 속도 +30%.\n단점: 자신 명중 -10%", p =>
+        var bsNimble = Passive("Passive_Banshun_Nimble", "날랜 몸", "적의 공격을 회피하면 내 행동 2번 동안 속도 +30%.\n단점: 자신 명중 -10%", p =>
         { p.trigger = PassiveTrigger.SelfEvaded; p.effect = PassiveEffect.SpeedUpAfterEvade; p.value = 30; p.selfAccuracyPercent = -10; });
 
         // 동주병 (주 컨셉 방진 가드, 걸침: 공격↓)
@@ -223,7 +226,7 @@ public static class URUnitDataBuilder
         { s.powerPerSameUnitInRow = 15; });
         var dzRanks = Active("Active_Dongzhou_Ranks", "대열 정비", "적 하나를 공격한다. 같은 열의 다른 아군은 각자 다음 행동까지 가드 확률 +20%p.\n공격 배율 " + SkillTier.Describe(80) + "", s =>
         { s.physicalPower = 80; s.rowGuardUpChance = 20; });
-        var dzSweep = Active("Active_Dongzhou_Sweep", "창 휘두르기", "적 전열 전원을 공격한다. 맞은 적은 다음 행동이 끝날 때까지 공격 -30%.\n공격 배율 " + SkillTier.Describe(40) + "", s =>
+        var dzSweep = Active("Active_Dongzhou_Sweep", "창 휘두르기", "적 전열 전원을 공격한다. 맞은 적은 행동 2번 동안 공격 -30%.\n공격 배율 " + SkillTier.Describe(40) + "", s =>
         { s.hitsWholeRow = true; s.physicalPower = 40; s.attackDownOnHit = 30; });
         var dzRow = Passive("Passive_Dongzhou_Row", "동주 대열", "같은 열의 보병 계열 1명마다 (자신 포함) 자신 방어 +10%. (최대 +30%, 항상 적용)\n단점: 자신 속도 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DefensePerRowClass; p.allyClass = ClassType.Infantry; p.value = 10; p.maxValue = 30; p.selfSpeedPercent = -10; });
@@ -237,7 +240,7 @@ public static class URUnitDataBuilder
         { s.usableRow = RowRestriction.BackOnly; s.physicalPower = 80; s.delayChance = 65; });
         var saVital = Active("Active_ShadowArcher_Vital", "급소 저격", "적 하나를 공격한다. 나보다 속도가 낮은 적이면 공격 배율 " + SkillTier.Describe(130) + ".", s =>
         { s.usableRow = RowRestriction.BackOnly; s.powerVsSlowerBonus = 30; });
-        var saScatter = Active("Active_ShadowArcher_Scatter", "흩뿌려 쏘기", "적 후열 전원을 공격한다. 맞은 적은 다음 행동이 끝날 때까지 속도 -50%.\n공격 배율 " + SkillTier.Describe(40) + "", s =>
+        var saScatter = Active("Active_ShadowArcher_Scatter", "흩뿌려 쏘기", "적 후열 전원을 공격한다. 맞은 적은 행동 2번 동안 속도 -50%.\n공격 배율 " + SkillTier.Describe(40) + "", s =>
         { s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 40; s.speedDownOnHit = 50; });
         var saEye = Passive("Passive_ShadowArcher_Eye", "매의 눈", "자신 명중 +12%. (항상 적용)\n단점: 자신 방어 -5%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.StatOnly; p.selfAccuracyPercent = 12; p.selfDefensePercent = -5; });
@@ -265,7 +268,7 @@ public static class URUnitDataBuilder
         { e.type = LeaderEffectType.BackArcherAccCrit; e.allyClass = ClassType.Archer; e.percent = 15; e.maxPercent = 10; });
         var zrSignal = Active("Active_ZhangRen_Signal", "사격 신호", "적 하나를 공격한다. 다른 궁병 계열 아군이 같은 적을 한 번씩 따라 쏜다. (따라 쏘기 공격 배율 " + SkillTier.Describe(60) + ")\n공격 배율 " + SkillTier.Describe(90) + "", s =>
         { s.physicalPower = 90; s.followUpClass = ClassType.Archer; s.followUpPower = 60; });
-        var zrPierce = Active("Active_ZhangRen_Pierce", "꿰뚫는 창", "적 하나를 공격한다. 맞은 적은 다음 행동이 끝날 때까지 공격 -30%.", s =>
+        var zrPierce = Active("Active_ZhangRen_Pierce", "꿰뚫는 창", "적 하나를 공격한다. 맞은 적은 행동 2번 동안 공격 -30%.", s =>
         { s.attackDownOnHit = 30; });
         var zrCut = Active("Active_ZhangRen_Cut", "퇴로 차단", "적 하나를 공격한다. 맞은 적은 65% 확률로 지연된다.\n공격 배율 " + SkillTier.Describe(80) + "", s =>
         { s.physicalPower = 80; s.delayChance = 65; });
@@ -281,7 +284,7 @@ public static class URUnitDataBuilder
         { e.type = LeaderEffectType.AttackByLeaderMissingHp; e.percent = 40; });
         var yyTaunt = Active("Active_YanYan_Taunt", "노장의 도발", "적 하나를 공격한다. 70% 확률로 도발한다.\n공격 배율 " + SkillTier.Describe(80) + "", s =>
         { s.physicalPower = 80; s.taunt = true; s.tauntChance = 70; });
-        var yyHelm = Active("Active_YanYan_Helm", "투구 깨기", "적 하나를 공격한다. 맞은 적은 다음 행동이 끝날 때까지 공격 -30%.", s =>
+        var yyHelm = Active("Active_YanYan_Helm", "투구 깨기", "적 하나를 공격한다. 맞은 적은 행동 2번 동안 공격 -30%.", s =>
         { s.attackDownOnHit = 30; });
         var yyHold = Active("Active_YanYan_Hold", "버티며 찌르기", "적 하나를 공격한다. 내 다음 행동까지 가드 확률 +20%p.", s =>
         { s.selfGuardUpChance = 20; });
@@ -325,7 +328,7 @@ public static class URUnitDataBuilder
         { s.physicalPower = 90; s.critBonus = 15; });
         var ysCharge = Active("Active_LiuXun_Charge", "결사 돌격", "적 하나를 공격한다. 내 HP가 절반 이하면 공격 배율 +50%.", s =>
         { s.powerWhenLowHpBonus = 50; });
-        var ysCheer = Active("Active_LiuXun_Cheer", "독려", "적 하나를 공격한다. HP가 가장 낮은 다른 아군의 HP를 최대 HP의 20% 회복하고, 그 아군의 다음 행동까지 회피 +30.\n공격 배율 " + SkillTier.Describe(70) + "", s =>
+        var ysCheer = Active("Active_LiuXun_Cheer", "독려", "적 하나를 공격한다. HP가 가장 낮은 다른 아군의 HP를 최대 HP의 20% 회복하고, 그 아군의 행동 2번 동안 회피 +30.\n공격 배율 " + SkillTier.Describe(70) + "", s =>
         { s.physicalPower = 70; s.healLowestAllyPercent = 20; s.allyEvasionUp = 30; });
         var ysYouth = Passive("Passive_LiuXun_Youth", "젊은 패기", "자신 속도 +20%. (항상 적용)\n단점: 자신 방어 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.StatOnly; p.selfSpeedPercent = 20; p.selfDefensePercent = -10; });
@@ -352,20 +355,20 @@ public static class URUnitDataBuilder
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.CritVsBound; p.value = 20; p.selfDefensePercent = -10; });
 
         // 계양 기병 (주 컨셉 묶인 적 몰아치기, 걸침: 속도)
-        var gcDrive = Active("Active_GuiyangCavalry_Drive", "몰이 돌격", "적 하나를 공격한다. 묶인 적이면 공격 배율 " + SkillTier.Describe(150) + ". 묶인 적은 후열에 있어도 노릴 수 있다.", s =>
-        { s.targetRule = TargetRule.BoundFirst; s.powerVsBoundBonus = 50; });
+        var gcDrive = Active("Active_GuiyangCavalry_Drive", "몰이 돌격", "적 하나를 공격한다. 묶인 적이면 공격 배율 " + SkillTier.Describe(120) + ". 묶인 적은 후열에 있어도 노릴 수 있다.", s =>
+        { s.targetRule = TargetRule.BoundFirst; s.powerVsBoundBonus = 20; });
         var gcRope = Active("Active_GuiyangCavalry_Rope", "밧줄 던지기", "적 하나를 공격한다. 맞은 적은 40% 확률로 묶인다.\n공격 배율 " + SkillTier.Describe(70), s =>
         { s.physicalPower = 70; s.bindChance = 40; });
         var gcPress = Active("Active_GuiyangCavalry_Press", "몰아붙이기", "적 하나를 공격한다. 이미 묶인 적이면 묶임이 행동 1번 더 이어진다.", s =>
         { s.targetRule = TargetRule.BoundFirst; s.extendBind = true; });
-        var gcChase = Passive("Passive_GuiyangCavalry_Chase", "추격 본능", "적이 묶이면 내 다음 행동이 끝날 때까지 속도 +20%.\n단점: 자신 방어 -10%", p =>
+        var gcChase = Passive("Passive_GuiyangCavalry_Chase", "추격 본능", "적이 묶이면 내 행동 2번 동안 속도 +20%.\n단점: 자신 방어 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.SpeedUpOnBind; p.value = 20; p.selfDefensePercent = -10; });
         var gcControl = Passive("Passive_GuiyangCavalry_Control", "기선 제압", "묶인 적에게 받는 피해 -25%. (항상 적용)\n단점: 자신 회피 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DamageCutFromBound; p.value = 25; p.selfEvasionPercent = -10; });
         var gcSpoils = Passive("Passive_GuiyangCavalry_Spoils", "사냥의 성과", "묶인 적을 쓰러뜨리면 자신을 " + HealTier.Describe(HealTier.Small) + "한다.\n단점: 자신 명중 -5%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.HealOnBoundKill; p.value = HealTier.Small; p.selfAccuracyPercent = -5; });
 
-        // 진응 (1단계 보스, 기믹 '사냥감 지목')
+        // 진응 (1단계 보스, 기믹 '그물줄')
         var cyLeader = Leader("Leader_ChenYing", "사냥 대형", "묶인 적은 우리 부대에게 받는 피해 +15%.", e =>
         { e.type = LeaderEffectType.BoundDamageUp; e.percent = 15; });
         var cyToss = Active("Active_ChenYing_Toss", "비차 던지기", "적 하나를 공격한다. 전열 · 후열 누구든 노릴 수 있고, 맞은 적은 60% 확률로 묶인다.\n공격 배율 " + SkillTier.Describe(80), s =>
@@ -380,8 +383,11 @@ public static class URUnitDataBuilder
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.CritVsBound; p.value = 20; p.selfDefensePercent = -10; });
         var cyBeast = Passive("Passive_ChenYing_Beast", "몰린 맹수", "내 HP가 절반 이하면 공격 +30%. (항상 적용)\n단점: 자신 명중 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.AttackUpWhenLowHp; p.value = 30; p.selfAccuracyPercent = -10; });
-        var gmHunt = Active("Active_Gimmick_HuntMark", "사냥감 지목", "적 하나를 공격한다. 맞으면 반드시 묶인다. [방어] 중이면 피해가 줄고 묶이지 않는다.", s =>
-        { s.physicalPower = 160; s.accuracyMultiplier = 120; s.bindChance = 100; });
+        // 진응 기믹 (12-24, GDD 14.5, ★ 임시 수치). 묶지는 않는다
+        var gmDrag = Active("Active_Gimmick_HuntMark", "끌고 달리기", "그물에 걸린 적을 말로 끌고 달린다. 맞으면 다음 행동을 잃는다.\n공격 배율 " + SkillTier.Describe(160), s =>
+        { s.physicalPower = 160; s.accuracyMultiplier = 200; s.bindChance = 0; });
+        var gmWildSpear = Active("Active_Gimmick_WildSpear", "성난 비차", "말을 잃은 뒤, 라운드가 시작될 때마다 적 하나를 한 번 더 공격한다.\n공격 배율 " + SkillTier.Describe(100), s =>
+        { s.physicalPower = 100; });
 
         // 조인 (보스 · 주 컨셉 가드, 기믹 '방패 뒤의 화살': 후열 궁병이 살아 있으면 버팀칸이 계속 찬다 → 궁수부터)
         var crLeader = Leader("Leader_CaoRen", "방패 뒤의 화살", "라운드가 끝날 때 후열에 궁병 계열 아군이 한 명이라도 살아 있으면 리더의 버팀칸 +2.", e =>
@@ -389,7 +395,7 @@ public static class URUnitDataBuilder
         // 은신처 척후병 (주 컨셉 표식, 연계: 속도 카운터 · 인원수(숨어 쏘기) · 궁병 무리)
         var hsShot = Active("Active_HideoutScout_Shot", "표식 사격", "적 하나를 공격한다. 맞은 적에게 65% 확률로 표식을 건다.\n공격 배율 " + SkillTier.Describe(80), s =>
         { s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.BackFirst; s.physicalPower = 80; s.markChance = 65; });
-        var hsAnkle = Active("Active_HideoutScout_Ankle", "발목 사격", "적 하나를 공격한다. 맞은 적은 다음 행동이 끝날 때까지 속도 -50%.", s =>
+        var hsAnkle = Active("Active_HideoutScout_Ankle", "발목 사격", "적 하나를 공격한다. 맞은 적은 행동 2번 동안 속도 -50%.", s =>
         { s.usableRow = RowRestriction.BackOnly; s.speedDownOnHit = 50; });
         var hsSmoke = Active("Active_HideoutScout_Smoke", "연막 뿌리기", "적 전열 전원을 공격한다. 맞은 적마다 40% 확률로 표식을 건다.\n공격 배율 " + SkillTier.Describe(40), s =>
         { s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.physicalPower = 40; s.markChance = 40; });
@@ -406,12 +412,12 @@ public static class URUnitDataBuilder
         { s.taunt = true; s.tauntChance = 70; });
         var gjRiposte = Active("Active_GuoJun_Riposte", "가맹관 역습", "적 하나를 공격한다. 이번 전투에서 아군이 가드한 횟수 1번마다 위력 +10% (최대 +100%).", s =>
         { s.powerPerTeamGuard = 10; s.powerPerTeamGuardMax = 100; });
-        var gjShout = Active("Active_GuoJun_Shout", "관문 함성", "적 전열 전원을 공격한다. 맞은 적마다 70% 확률로 도발한다.\n공격 배율 " + SkillTier.Describe(60), s =>
-        { s.hitsWholeRow = true; s.taunt = true; s.tauntChance = 70; s.physicalPower = 60; });
+        var gjShout = Active("Active_GuoJun_Shout", "관문 함성", "적 전열 전원을 공격한다. 맞은 적마다 70% 확률로 도발한다.\n공격 배율 " + SkillTier.Describe(40), s =>
+        { s.hitsWholeRow = true; s.taunt = true; s.tauntChance = 70; s.physicalPower = 40; });
         var gjShield = Passive("Passive_GuoJun_Shield", "굳건한 방패", "적의 공격을 50% 확률로 가드한다.\n단점: 자신 공격 -15%", p =>
         { p.trigger = PassiveTrigger.SelfAttacked; p.chance = 50; p.effect = PassiveEffect.Guard; p.guardReduction = 50; p.selfAttackPercent = -15; });
-        var gjCommand = Passive("Passive_GuoJun_Command", "수성 지휘", "같은 열 아군의 가드 확률 +15%. (항상 적용)\n단점: 자신 가드 확률 -20%", p =>
-        { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.GuardChanceAura; p.value = 15; p.selfGuardChance = -20; });
+        var gjCommand = Passive("Passive_GuoJun_Command", "수성 지휘", "같은 열 아군의 가드 확률 +15%. (항상 적용)\n단점: 자신이 가드할 때 막는 피해 -50% → -40%", p =>
+        { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.GuardChanceAura; p.value = 15; p.selfGuardReduction = -10; });
         var gjFortress = Passive("Passive_GuoJun_Fortress", "철옹성", "같은 열 아군이 공격받을 때 50% 확률로 대신 맞는다. (대신 맞은 공격도 가드할 수 있다)\n단점: 자신 방어 -20%", p =>
         { p.trigger = PassiveTrigger.SameRowAllyAttacked; p.chance = 50; p.effect = PassiveEffect.Cover; p.guardReduction = 0; p.selfDefensePercent = -20; });
 
@@ -470,7 +476,7 @@ public static class URUnitDataBuilder
         { s.physicalPower = 0; s.targetsAlly = true; s.healTargetBySelfHpPercent = HealTier.Medium; s.cleanseCount = 1; });
         var mdWound = Active("Active_Medic_OpenWound", "상처 벌리기", "적 하나를 공격한다. 맞은 적에게 걸린 디버프마다 60% 확률로 행동 1번 연장된다.\n공격 배율 " + SkillTier.Describe(80), s =>
         { s.physicalPower = 80; s.extendDebuffChance = 60; });
-        var mdBandage = Passive("Passive_Medic_Bandage", "강화 붕대", "내가 회복시킨 아군은 다음 행동까지 방어 +10%. (항상 적용)\n단점: 자신 HP -10%", p =>
+        var mdBandage = Passive("Passive_Medic_Bandage", "강화 붕대", "내가 회복시킨 아군은 행동 2번 동안 방어 +10%. (항상 적용)\n단점: 자신 HP -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DefenseUpOnHeal; p.value = 10; p.selfHpPercent = -10; });
         var mdPurify = Passive("Passive_Medic_Purify", "정화", "라운드가 끝날 때 25% 확률로 아군 한 명의 디버프 1개를 없앤다.\n단점: 자신 방어 -15%", p =>
         { p.trigger = PassiveTrigger.RoundEnd; p.chance = 25; p.effect = PassiveEffect.RoundEndCleanse; p.value = 1; p.selfDefensePercent = -15; });
@@ -482,10 +488,10 @@ public static class URUnitDataBuilder
         Unit("Unit_LightInfantry", "경보병", Faction.Shu, 2, ClassType.Infantry, WeaponType.Sword, St(110, 42, 18, 120, 25, 5, 10),
             new[] { liStrike, liBash, liPierce }, new[] { liGuard, liRank, liEndure }, "Soldier",
             "방패와 검을 든 가장 기본적인 보병. HP와 방어가 조금 높아 전열에서 버티는 역할을 맡는다. 적의 공격을 방패로 막아내는 기술이 많다.");
-        Unit("Unit_ScoutCavalry", "단창기병", Faction.Shu, 3, ClassType.Cavalry, WeaponType.Spear, St(85, 46, 10, 117, 30, 5, 18),
-            new[] { spFirst, spThrust, spLance }, new[] { spShake, spMobility, spHitRun }, "Lancer",
-            "가장 기본적인 기병. HP는 조금 낮지만 공격이 보병보다 높고 행동이 빠르다. 누구보다 먼저 달려들어 적을 흔들어 놓고, 긴 창으로 앞뒤 적을 한 번에 꿰뚫는다.");
-        Unit("Unit_ShortBowman", "장궁병", Faction.Shu, 2, ClassType.Archer, WeaponType.Bow, St(65, 38, 6, 125, 25, 5, 14),
+        Unit("Unit_ScoutCavalry", "단창기병", Faction.Shu, 3, ClassType.Cavalry, WeaponType.Spear, St(105, 52, 16, 117, 25, 5, 18),
+            new[] { spFirst, spThrust, spLance }, new[] { spGap, spMobility, spShake }, "Lancer",
+            "가장 기본적인 기병. HP는 조금 낮지만 공격이 보병보다 높고 행동이 빠르다. 누구보다 먼저 달려들어 적의 버팀칸을 깎아 놓고, 긴 창으로 앞뒤 적을 한 번에 꿰뚫는다.");
+        Unit("Unit_ShortBowman", "의용궁병", Faction.Shu, 2, ClassType.Archer, WeaponType.Bow, St(65, 38, 6, 125, 25, 5, 14),
             new[] { lbShot, lbWeak, lbRain }, new[] { lbSupply, lbGuardCounter, lbCover }, "Archer",
             "가장 기본적인 궁병. 후열에서 적 후열을 노리고, 전열 아군과 호흡을 맞춰 같은 적에게 화살을 이어 쏜다. HP와 방어가 낮다.",
             defaultPassive: 1);
@@ -515,7 +521,7 @@ public static class URUnitDataBuilder
             new[] { qzCleave, qzFury, qzReckless }, new[] { qzBreak, qzRage, qzLast }, "Armored Axeman",
             "조조가 거둔 황건 출신 정예 보병. 큰 도끼를 휘둘러 한 방 한 방이 강하고 방패로 막아도 소용없다. 동료가 쓰러지고 자신이 다칠수록 더 사나워진다. 다만 명중이 낮고 활에 약하다.",
             playable: false);
-        Unit("Unit_PursuitCavalry", "추격기병", Faction.Wei, 3, ClassType.Cavalry, WeaponType.Spear, St(70, 38, 8, 115, 32, 5, 20),
+        Unit("Unit_PursuitCavalry", "추격기병", Faction.Wei, 3, ClassType.Cavalry, WeaponType.Spear, St(90, 43, 13, 115, 32, 5, 20),
             new[] { puCharge, puDash, puFlank }, new[] { puSwift, puHunt, puChase }, "Orc rider",
             "조조군 기병대의 선봉. HP와 방어는 낮지만 행동이 매우 빨라, 무너져 가는 보병을 끝까지 쫓아가 쓰러뜨리고 기세를 올린다. 창에 약하다.",
             playable: false, defaultPassive: 1);
@@ -545,43 +551,98 @@ public static class URUnitDataBuilder
             leader: zlLeader, playable: false);
         // 탈영병 (12-23 이름 바꿈): 파일 이름은 저장 기록 때문에 그대로 둔다. 진짜 황건적은 조조 편 때 새 유닛으로 만든다
         const string banditDesc = "군대에서 도망쳐 산적 무리에 끼어든 병사. 혼자서는 경보병보다 약하지만, 떼로 몰려 이미 얻어맞은 적이나 표식이 찍힌 적에게 달려든다. 모래를 뿌려 눈을 가리는 비겁한 수도 쓴다.";
+        // 정예 리더 효과 (12-25, 적 전용, ★ 임시 수치): 정예로 나올 때만. 기믹 없이 부대를 단순하게 강하게 만든다
+        var eliteGrunt = Leader("Leader_Elite_YellowTurban", "앞장서기", "부대 전원 공격 +20%.", e =>
+        { e.type = LeaderEffectType.SquadAttackUp; e.percent = 20; });
+        var eliteScout = Leader("Leader_Elite_HideoutScout", "길목 지휘", "부대 전원 명중 +15, 치명 +10%p.", e =>
+        { e.type = LeaderEffectType.SquadAccCrit; e.percent = 15; e.maxPercent = 10; });
         var banditGrunt = Unit("Unit_YellowTurban", "탈영병", Faction.Wei, 2, ClassType.Infantry, WeaponType.Sword, St(100, 38, 16, 115, 24, 4, 9),
-            new[] { ytStrike, ytSand, ytCling }, new[] { ytSandWind, ytHorde, ytFlee }, "Skeleton",
+            new[] { ytSand, ytStrike, ytCling }, new[] { ytSandWind, ytHorde, ytFlee }, "Skeleton",
             banditDesc);
         RefreshText(banditGrunt, "황건적", "탈영병", banditDesc);
         RefreshText(banditGrunt, "산적 졸개", "탈영병", banditDesc); // 12-23에 잠깐 쓴 이름
-        Unit("Unit_HideoutScout", "은신처 척후병", Faction.Wei, 3, ClassType.Archer, WeaponType.Bow, St(68, 34, 5, 117, 24, 4, 13),
+        var hideoutScout = Unit("Unit_HideoutScout", "은신처 척후병", Faction.Wei, 3, ClassType.Archer, WeaponType.Bow, St(68, 34, 5, 117, 24, 4, 13),
             new[] { hsShot, hsAnkle, hsSmoke }, new[] { hsHide, hsPop, hsPack }, "Skeleton Archer",
             "산속 은신처를 지키며 길목을 살피는 도적 무리의 궁수. 적에게 표식을 찍어 동료들이 몰려들게 하고, 발목을 쏘아 빠른 적을 늦춘다. 부하들 뒤에 숨어 쏘는 초반 잡병.");
-        const string chiefDesc = "떠돌던 산적들을 끌어모아 산채를 차린 우두머리. 부하들이 표식을 찍은 적을 다 같이 두들겨 패게 만들고, 큰 도끼로 약해진 적부터 내려찍는다. 맞을수록 사나워진다.";
+        SetElite(banditGrunt, eliteGrunt); // 수치 버전과 따로, 늘 연결 (직접 고친 유닛 수치는 그대로)
+        SetElite(hideoutScout, eliteScout);
+        // 산적두목 기믹 (12-24, GDD 14.5, ★ 임시 수치): 부하 가림막 · 몰매 · 부하 다시 부르기 · 날뛰기
+        var gmMob = Active("Active_Gimmick_MobBlow", "두목의 한 방", "적 하나를 공격한다. 이번 라운드에 몰매를 맞힌 부하가 많을수록 강하다.", s =>
+        { s.physicalPower = 40; });
+        var gmRampage = Active("Active_Gimmick_Rampage", "날뛰기", "적 전열 전원을 공격한다.\n공격 배율 " + SkillTier.Describe(60), s =>
+        { s.hitsWholeRow = true; s.physicalPower = 60; });
+        var gmBanditChief = Gimmick("Gimmick_BanditChief", g =>
+        {
+            g.gimmickName = "몰매";
+            g.description = "예고할 때 무작위 아군 하나에게 '몰매 표적'을 걸고, 다음 라운드가 시작되자마자 그 아군 하나를 부하 전원이 때리고, 산적두목이 바로 이어서 맞힌 부하 수만큼 강한 한 방을 날린다. 부하가 한 명이라도 살아 있으면 산적두목에게 '부하 뒤에 숨기' 버프가 붙어 받는 피해 -90%. 부하가 모두 쓰러지면 산적두목이 무너지고, 2라운드 뒤 부하를 다시 부른다. 부를 때마다 한 명씩 적게 오고, HP가 절반 아래거나 더 올 부하가 없으면 날뛰기를 쓴다.";
+            g.type = BossGimmickType.Mob;
+            g.cancel = BossGimmickCancel.BreakBoss;
+            g.cancelHint = "1턴 뒤";
+            g.warnLine = ""; // 예고는 이름 + "1턴 뒤"만 (12-24)
+            g.fireLine = "저놈부터 조져라! 다 같이 달려들어!";
+            g.cancelLine = "이놈들, 다 어디 갔어?!";
+            g.callLine = "아직 안 끝났다! 다 나와라!";
+            g.rageLine = "오, 오지 마! 다 부숴 버리겠다!";
+            g.skill = gmMob;
+            g.rageSkill = gmRampage;
+            g.targets = 1;
+            g.awakenedTargets = 1;
+            g.firstWarnRound = 1;
+            g.restRounds = 2;
+            g.bossHpPercent = 200;
+            g.followerGuardPercent = 90;
+            g.followerPower = 40;
+            g.powerPerFollowerHit = 40;
+            g.maxFollowerHits = 3;
+            g.callTimes = 2;
+            g.callDelayRounds = 2;
+            g.rageHpPercent = 50;
+            g.halveBreakOnWarn = false;
+        });
+        const string chiefDesc = "떠돌던 산적들을 끌어모아 산채를 차린 우두머리. 비열하고 겁이 많아 늘 부하들 뒤에 숨는다. 부하들이 표식을 찍은 적을 다 같이 두들겨 패게 만들고, 약해진 적에게만 큰 도끼를 휘두른다. 혼자 남으면 사납게 날뛴다.";
         var banditChief = Unit("Unit_BanditChief", "산적두목", Faction.Wei, 5, ClassType.Infantry, WeaponType.Axe, St(140, 56, 22, 110, 23, 8, 11),
             new[] { bcHunt, bcChop, bcSpin }, new[] { bcRage, bcLoot, bcMinion }, "Werebear",
             chiefDesc,
-            leader: bcLeader);
+            leader: bcLeader, gimmick: gmBanditChief);
         if (banditChief.description.StartsWith("황건")) RefreshText(banditChief, "산적두목", "산적두목", chiefDesc);
 
         // 형남 4군 유닛 (그림은 유비 편에 안 나오는 조조군 그림을 임시로 같이 쓴다)
-        Unit("Unit_NetHunter", "그물 사냥꾼", Faction.Jingnan, 3, ClassType.Archer, WeaponType.Bow, St(64, 37, 5, 120, 26, 5, 14),
+        Unit("Unit_NetHunter", "그물 사냥꾼", Faction.Jingnan, 3, ClassType.Archer, WeaponType.Bow, St(64, 37, 5, 120, 26, 5, 17),
             new[] { nhNet, nhPrey, nhWide }, new[] { nhTight, nhSignal, nhVital }, "Priest",
             "형남의 깊은 숲에서 짐승을 잡던 사냥꾼. 그물을 매단 화살로 적을 묶어 피하지도 못하게 만든다. 묶인 적은 동료들의 손쉬운 사냥감이 된다. HP와 방어가 낮고 검에 약하다.",
             playable: false, preferredRow: RowRestriction.BackOnly);
-        Unit("Unit_GuiyangCavalry", "계양 기병", Faction.Jingnan, 3, ClassType.Cavalry, WeaponType.Spear, St(82, 44, 9, 117, 30, 5, 17),
+        Unit("Unit_GuiyangCavalry", "계양 기병", Faction.Jingnan, 3, ClassType.Cavalry, WeaponType.Spear, St(100, 44, 14, 117, 30, 5, 17),
             new[] { gcDrive, gcRope, gcPress }, new[] { gcChase, gcControl, gcSpoils }, "Orc rider",
             "형남 계양 땅의 기병. 사냥감을 몰아서 잡듯, 밧줄로 묶고 여럿이 몰아붙여 쓰러뜨린다. 묶인 적이라면 후열에 숨어도 놓치지 않는다. 창에 약하다.",
             playable: false);
+        // 정예 리더 효과 (12-25, 캠페인 형남 4군, ★ 임시 수치)
+        SetElite(AssetDatabase.LoadAssetAtPath<UnitData>($"{UnitDir}/Unit_NetHunter.asset"), Leader("Leader_Elite_NetHunter", "사냥 신호", "묶인 적이 우리 부대에게 받는 피해 +20%.", e =>
+        { e.type = LeaderEffectType.BoundDamageUp; e.percent = 20; }));
+        SetElite(AssetDatabase.LoadAssetAtPath<UnitData>($"{UnitDir}/Unit_GuiyangCavalry.asset"), Leader("Leader_Elite_GuiyangCavalry", "몰이 선봉", "부대 전원 공격 +20%.", e =>
+        { e.type = LeaderEffectType.SquadAttackUp; e.percent = 20; }));
         var gmChenYing = Gimmick("Gimmick_ChenYing", g =>
         {
-            g.gimmickName = "사냥감 지목";
-            g.description = "보라 선의 아군 하나에게 비차를 힘껏 던져 큰 피해를 주고 묶는다. 지목된 유닛이 [방어] 중이면 피해가 줄고 묶이지 않는다.";
-            g.type = BossGimmickType.Hunt;
+            g.gimmickName = "그물줄";
+            g.description = "라운드가 시작될 때마다 아군 1명에게 말안장에 이은 그물을 던진다. 그물에 걸린 채 공격하면 줄이 팽팽해지고, 또 공격하면 바로 말에 끌려간다. 팽팽한 줄이 3개가 되는 순간 진응이 말에서 떨어져 무너지고 그물이 모두 풀린다. 아군이 모두 그물에 걸리면 전원이 끌려간다. 말을 탄 동안 받는 피해 -80%, 부하는 -50%. 두 번 떨어지면 말이 달아나고 부하들도 도망치며 (부하가 먼저 모두 쓰러지면 스스로 말을 버린다), 그 뒤로는 라운드가 시작될 때마다 한 번 더 공격한다.";
+            g.type = BossGimmickType.Rope;
             g.cancel = BossGimmickCancel.BreakBoss;
-            g.cancelHint = "진응 무너뜨리기 · 지목된 유닛은 [방어]로 버티기";
-            g.warnLine = "저놈이 오늘의 사냥감이다. 놓치지 마라!";
-            g.fireLine = "비차를 받아라!";
-            g.cancelLine = "쳇, 사냥감이 덤벼들다니...!";
-            g.skill = gmHunt;
-            g.targets = 1;
+            g.cancelHint = "";
+            g.warnLine = "사냥감이 많구나. 그물을 던져라!";
+            g.callLine = "한 놈도 빠짐없이 걸렸구나!";
+            g.fireLine = "어디 한번 끌려와 봐라!";
+            g.cancelLine = "줄이... 이놈들이 나를 당겨?!";
+            g.rageLine = "말 따위 없어도, 이 비차 하나면 충분하다!";
+            g.skill = gmDrag;
+            g.rageSkill = gmWildSpear;
+            g.targets = 1; // 12-24: 2 → 1. 바로 터지게 바꾸니 2명이면 참지 않아도 낙마가 너무 쉬웠다
             g.awakenedTargets = 2;
+            g.bossHpPercent = 180;
+            g.rideGuardPercent = 80;
+            g.rideFollowerGuardPercent = 50;
+            g.alternateSkills = true;
+            g.ropeNeed = 3;
+            g.ropeFalls = 2;
+            g.halveBreakOnWarn = false;
         });
         const string chenYingDesc = "형남 계양의 장수. 사냥꾼 출신으로, 말을 달리며 쇠창 비차를 던져 사냥감을 잡는다. 한번 지목한 사냥감은 끝까지 놓치지 않는다. 창에 약하다.";
         var chenYing = Unit("Unit_ChenYing", "진응", Faction.Jingnan, 5, ClassType.Cavalry, WeaponType.Spear, St(135, 48, 16, 135, 28, 7, 17),
@@ -602,7 +663,7 @@ public static class URUnitDataBuilder
             playable: false);
         var shadowArcher = Unit("Unit_ShadowArcher", "그림자 사수", Faction.LiuZhang, 3, ClassType.Archer, WeaponType.Bow, St(60, 42, 3, 128, 40, 6, 15),
             new[] { saLeg, saVital, saScatter }, new[] { saEye, saBind, saCover }, "Archer",
-            "촉의 험한 산길 곳곳에 숨어 있는 날쌘 사수. 장궁병보다 한발 빠르고 화살도 매섭다. 다리를 쏘아 적의 차례를 늦추고, 자기보다 굼뜬 적의 급소를 노리며, 굼뜬 적의 공격은 가볍게 피한다. 대신 한 번 맞으면 크게 다친다. 검에 약하다.",
+            "촉의 험한 산길 곳곳에 숨어 있는 날쌘 사수. 의용궁병보다 한발 빠르고 화살도 매섭다. 다리를 쏘아 적의 차례를 늦추고, 자기보다 굼뜬 적의 급소를 노리며, 굼뜬 적의 공격은 가볍게 피한다. 대신 한 번 맞으면 크게 다친다. 검에 약하다.",
             playable: false, defaultPassive: 1, preferredRow: RowRestriction.BackOnly);
         Unit("Unit_MountainAxe", "산악 도끼병", Faction.LiuZhang, 3, ClassType.Infantry, WeaponType.Axe, St(110, 50, 14, 105, 18, 8, 8),
             new[] { maChop, maBlock, maFinish }, new[] { maRegen, maHeavy, maProp }, "Armored Axeman",
@@ -685,6 +746,28 @@ public static class URUnitDataBuilder
             "유장의 맏아들. 낙성에서 1년 가까이 성을 지켜 내며 유비군을 막았다. 쓰러진 병사도 다시 일으켜 세우는 끈질긴 농성이 특기. 창과 활에 약하다.",
             leader: ysLeader, playable: false, preferredRow: RowRestriction.BackOnly, gimmick: gmLiuXun);
 
+        // 고유 패시브 (12-25, GDD 13.1): 유닛마다 하나, 처음부터 늘 켜져 있고 단점이 없다. 보스 장수는 예전처럼 패시브 3개
+        Innate("Unit_LightInfantry", liGuard);
+        Innate("Unit_ScoutCavalry", spGap);
+        Innate("Unit_ShortBowman", lbCover);
+        Innate("Unit_GuoJun", gjShield);
+        Innate("Unit_MiZhu", mzAid);
+        Innate("Unit_ZhaoYun", zyValor);
+        Innate("Unit_Ronin", rnParry);
+        Innate("Unit_Medic", mdBandage);
+        Innate("Unit_YellowTurban", ytHorde);
+        Innate("Unit_HideoutScout", hsPop);
+        Innate("Unit_NetHunter", nhTight);
+        Innate("Unit_GuiyangCavalry", gcChase);
+        Innate("Unit_Banshun", bsStep);
+        Innate("Unit_Dongzhou", dzBrace);
+        Innate("Unit_ShadowArcher", saBind);
+        Innate("Unit_MountainAxe", maProp);
+        Innate("Unit_Qingzhou", qzRage);
+        Innate("Unit_PursuitCavalry", puHunt);
+        Innate("Unit_Crossbow", cbBreak);
+        Innate("Unit_TigerCavalry", hbEscort);
+
         BuildPersuadeTalk();
         AssetDatabase.SaveAssets();
         Debug.Log("[URUnitDataBuilder] 유닛 데이터 준비 완료 (Assets/Data). 다음: 4. 웨이브 데이터 만들기");
@@ -748,6 +831,8 @@ public static class URUnitDataBuilder
         s.delayChance = 0;
         s.powerVsActedBonus = 0;
         s.defenseIgnorePercent = 0;
+        s.targetDefenseDamagePercent = 0;
+        s.targetDefensePowerCap = 0;
         s.unguardable = false;
         s.wholeRowBackFirst = false;
         s.hitsLine = false;
@@ -808,6 +893,7 @@ public static class URUnitDataBuilder
         s.selfHpPercent = s.selfAttackPercent = s.selfDefensePercent = s.selfAccuracyPercent = 0;
         s.selfEvasionPercent = s.selfCritPercent = s.selfSpeedPercent = 0;
         s.selfGuardChance = 0;
+        s.selfGuardReduction = 0;
         s.allyClass = ClassType.Cavalry;
         s.maxValue = 0;
         s.damageFromFasterPercent = 0;
@@ -829,6 +915,39 @@ public static class URUnitDataBuilder
         e.builderVersion = DataVersion;
         EditorUtility.SetDirty(e);
         return e;
+    }
+
+    /// <summary>
+    /// 고유 패시브를 연결하고 그 패시브의 단점을 없앤다 (수치와 설명의 "단점" 줄). 장점 수치는 건드리지 않으므로 인스펙터에서 고친 값은 남는다.
+    /// 위의 Passive(...) 정의에는 예전 단점이 그대로 적혀 있지만, 메뉴를 돌릴 때마다 여기서 지워진다.
+    /// </summary>
+    private static void Innate(string unitFile, PassiveSkillData p)
+    {
+        var u = AssetDatabase.LoadAssetAtPath<UnitData>($"{UnitDir}/{unitFile}.asset");
+        if (u == null || p == null) { Debug.LogWarning($"[URUnitDataBuilder] 고유 패시브를 연결할 수 없습니다: {unitFile}"); return; }
+        p.selfHpPercent = Mathf.Max(0, p.selfHpPercent);
+        p.selfAttackPercent = Mathf.Max(0, p.selfAttackPercent);
+        p.selfDefensePercent = Mathf.Max(0, p.selfDefensePercent);
+        p.selfAccuracyPercent = Mathf.Max(0, p.selfAccuracyPercent);
+        p.selfEvasionPercent = Mathf.Max(0, p.selfEvasionPercent);
+        p.selfCritPercent = Mathf.Max(0, p.selfCritPercent);
+        p.selfSpeedPercent = Mathf.Max(0, p.selfSpeedPercent);
+        p.selfGuardChance = Mathf.Max(0, p.selfGuardChance);
+        p.selfGuardReduction = Mathf.Max(0, p.selfGuardReduction);
+        p.rowDefensePercent = Mathf.Max(0, p.rowDefensePercent);
+        p.damageFromFasterPercent = 0;
+        int cut = p.description.IndexOf("\n단점:");
+        if (cut >= 0) p.description = p.description.Substring(0, cut);
+        EditorUtility.SetDirty(p);
+        u.innatePassive = p;
+        EditorUtility.SetDirty(u);
+    }
+
+    /// <summary>정예로 나올 때 부대에 주는 리더 효과를 연결한다.</summary>
+    private static void SetElite(UnitData u, LeaderEffectData effect)
+    {
+        u.eliteEffect = effect;
+        EditorUtility.SetDirty(u);
     }
 
     /// <summary>유닛별 버팀칸 (0 = 일반 3 · 리더 4) · 약점 무기. 보스는 8, 약점 없는 정예(호표기)는 2. (GDD 14.2 · 16장, 정해지지 않은 유닛은 12-17 임시)</summary>
@@ -1066,6 +1185,16 @@ public static class URUnitDataBuilder
         g.skill = null;
         g.reviveHpPercent = 50;
         g.awakenedReviveHpPercent = 70;
+        g.bossHpPercent = 100;
+        g.followerGuardPercent = 0;
+        g.callTimes = 0;
+        g.rageSkill = null;
+        g.rideGuardPercent = 0;
+        g.rideFollowerGuardPercent = 0;
+        g.alternateSkills = false;
+        g.ropeNeed = 3;
+        g.ropeFalls = 2;
+        g.halveBreakOnWarn = true;
         setup(g);
         g.builderVersion = DataVersion;
         EditorUtility.SetDirty(g);

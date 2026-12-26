@@ -34,7 +34,7 @@ namespace UnicornRogue.Battle
         public Text autoButtonLabel;
         public Text speedButtonLabel;
         public Text fxButtonLabel;
-        [Tooltip("사기 붕괴 컷인 (연출 3단계)")]
+        [Tooltip("보스 기믹 컷인")]
         public CutInView cutIn;
         public Button nextRoundButton;
         public Text modeButtonLabel;
@@ -106,30 +106,16 @@ namespace UnicornRogue.Battle
             UpdateLabels();
         }
 
-        /// <summary>사기 붕괴 컷인 (연출 3단계): 이긴 쪽 리더(없으면 아무나)의 실루엣 + "적군 사기 붕괴!".</summary>
-        private IEnumerator CollapseCutIn(BattleEvent e)
-        {
-            if (cutIn == null || sim == null) yield break;
-            Team winner = e.morale > 0 ? Team.Ally : Team.Enemy;
-            BattleUnit face = sim.Leader(winner);
-            if (face == null) foreach (var u in sim.units) if (u.team == winner && u.IsAlive) { face = u; break; }
-            Sprite sp = face != null && face.data.idleFrames != null && face.data.idleFrames.Length > 0 ? face.data.idleFrames[0] : null;
-            bool ally = winner == Team.Ally;
-            yield return cutIn.Play(sp, ally, ally ? "적군 사기 붕괴!" : "아군 사기 붕괴!",
-                ally ? "적 전원 버팀칸 −1" : "아군 전원 버팀칸 −1",
-                ally ? new Color(0.45f, 0.7f, 1f) : new Color(1f, 0.4f, 0.35f), speed);
-        }
-
-        /// <summary>보스 기믹 컷인 (GDD 14.5): 예고 = 기믹 이름 + 예고 대사, 발동 = 기믹 이름 + 발동 대사.</summary>
+        /// <summary>보스 기믹 컷인 (GDD 14.5): 예고 = 기믹 이름 + 예고 대사 (대사가 없으면 '1턴 뒤'), 발동 = 기믹 이름 + 발동 대사. 저절로 넘어간다 (수동 모드는 조금 더 오래).</summary>
         private IEnumerator GimmickCutIn(BattleEvent e)
         {
             if (cutIn == null || e.actor == null) yield break;
             var d = e.actor.data;
             Sprite sp = d.idleFrames != null && d.idleFrames.Length > 0 ? d.idleFrames[0] : null;
-            string sub = string.IsNullOrEmpty(e.line) ? d.unitName : $"{d.unitName}: \"{e.line}\"";
+            string sub = string.IsNullOrEmpty(e.line) ? (string.IsNullOrEmpty(e.hint) ? d.unitName : e.hint) : $"{d.unitName}: \"{e.line}\"";
             bool warn = e.gimmickPhase == GimmickPhase.Warn;
-            yield return cutIn.Play(sp, false, warn ? $"{e.label} (예고)" : e.label + "!", sub,
-                warn ? new Color(0.8f, 0.4f, 1f) : new Color(1f, 0.3f, 0.35f), speed);
+            yield return cutIn.Play(sp, false, warn ? (string.IsNullOrEmpty(e.line) ? e.label : $"{e.label} (예고)") : e.label + "!", sub,
+                warn ? new Color(0.8f, 0.4f, 1f) : new Color(1f, 0.3f, 0.35f), speed, BattleMode.Manual ? CutInView.GimmickHoldSeconds : 0f);
         }
 
         /// <summary>연출: 보통 → 빠르게 → 끄기 (저장됨).</summary>
@@ -145,7 +131,7 @@ namespace UnicornRogue.Battle
         {
             int seed = randomSeed != 0 ? randomSeed : System.Environment.TickCount;
             sim = new BattleSimulator(seed);
-            if (moraleBar != null) moraleBar.SetInstant(0);
+            if (moraleBar != null) moraleBar.SetInstant(sim.Morale);
             if (intentLines != null) intentLines.Bind(sim, views);
             if (gimmickBanner != null) gimmickBanner.Hide(true);
             views.Clear();
@@ -157,7 +143,12 @@ namespace UnicornRogue.Battle
             Place(allyBack,   Team.Ally,  Row.Back,  allySlots, 3);
             Place(enemyFront, Team.Enemy, Row.Front, enemySlots, 0);
             Place(enemyBack,  Team.Enemy, Row.Back,  enemySlots, 3);
-            if (testBossGimmick) sim.EnableBossGimmick(sim.Leader(Team.Enemy), UnicornRogue.BossAwakening.TestAwakened);
+            if (testBossGimmick)
+            {
+                var boss = sim.Leader(Team.Enemy);
+                sim.EnableBossGimmick(boss, UnicornRogue.BossAwakening.TestAwakened);
+                if (boss != null && views.TryGetValue(boss, out var bossView)) bossView.Bind(boss); // 기믹으로 늘어난 HP · 상태 네모 다시
+            }
 
             if (turnOrderBar != null) turnOrderBar.Clear();
             roundText.text = "준비 (전멸할 때까지)";
@@ -230,9 +221,9 @@ namespace UnicornRogue.Battle
                     Log = AppendLog,
                     SetRoundText = t => roundText.text = t,
                     OnBattleEnd = e => { resultText.text = e.message.TrimStart('■', ' '); auto = false; },
-                    CollapseCutIn = CollapseCutIn,
                     GimmickCutIn = GimmickCutIn,
                     GimmickBanner = gimmickBanner,
+                    Lines = intentLines,
                     Morale = moraleBar,
                     TurnBar = turnOrderBar,
                     Command = commandPanel,

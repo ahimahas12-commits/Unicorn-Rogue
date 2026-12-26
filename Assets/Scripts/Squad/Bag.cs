@@ -12,6 +12,8 @@ namespace UnicornRogue
         public ItemKind kind;
         public ClassType bookClass;
         public int count = 1;
+        /// <summary>캠페인: 이번 웨이브에서 얻은 것 (전멸하면 잃는다, 12-25)</summary>
+        public bool fromThisWave;
 
         public string Name => ItemInfo.Name(kind, bookClass);
     }
@@ -31,10 +33,10 @@ namespace UnicornRogue
     /// <summary>아이템 이름 · 설명 · 수치 (★ 임시 수치).</summary>
     public static class ItemInfo
     {
-        /// <summary>약초: 실제 HP 수치로 회복 (12-22, 사용자). 탕약 · 화타의 비약은 최대 HP의 %.</summary>
-        public const int HealSmallAmount = 30;
-        /// <summary>주먹밥: 고른 아군이 있는 열의 아군마다 회복하는 실제 HP (12-23, 약초보다 낮게)</summary>
-        public const int HealRowAmount = 15;
+        /// <summary>약초: 최대 HP의 % (12-24: 성장폭이 커져 실제 수치 30에서 바꿈)</summary>
+        public const int HealSmallPercent = 30;
+        /// <summary>주먹밥: 고른 아군이 있는 열의 아군마다 회복하는 최대 HP의 % (12-24: 실제 수치 15에서 바꿈, 약초보다 낮게)</summary>
+        public const int HealRowPercent = 15;
         public const int HealMediumPercent = 50, HealLargePercent = 100;
         public const int RevivePercent = 30;
         public const int WarDrumMorale = 1;
@@ -77,13 +79,13 @@ namespace UnicornRogue
         {
             switch (k)
             {
-                case ItemKind.Book: return $"{CampaignProgress.ClassShort(c)} 유닛의 숙련도를 올리는 책. 메인 화면에서 쓴다. (최대 {Bag.BookStack}권)";
-                case ItemKind.HealSmall: return $"아군 한 명의 HP를 {HealSmallAmount} 회복한다.";
-                case ItemKind.HealRow: return $"전열이나 후열 중 한 열의 아군 모두 HP를 {HealRowAmount}씩 회복한다.";
+                case ItemKind.Book: return $"{CampaignProgress.ClassShort(c)} 유닛의 숙련도를 올리는 책. " + (RunState.InCampaign ? "지도의 [연구소]에서 쓴다." : $"메인 화면에서 쓴다. (최대 {Bag.BookStack}권)");
+                case ItemKind.HealSmall: return $"아군 한 명의 HP를 최대 HP의 {HealSmallPercent}% 회복한다.";
+                case ItemKind.HealRow: return $"전열이나 후열 중 한 열의 아군 모두 HP를 최대 HP의 {HealRowPercent}%씩 회복한다.";
                 case ItemKind.HealMedium: return $"아군 한 명의 HP를 최대 HP의 {HealMediumPercent}% 회복한다.";
                 case ItemKind.HealLarge: return "아군 한 명의 HP를 모두 회복한다.";
                 case ItemKind.Revive: return $"쓰러진 아군 한 명을 HP {RevivePercent}%로 일으킨다.";
-                case ItemKind.WarDrum: return $"다음 전투를 사기 +{WarDrumMorale}로 시작한다.";
+                case ItemKind.WarDrum: return $"다음 전투를 시작할 때 사기 +{WarDrumMorale}.";
                 case ItemKind.Wine: return $"다음 전투 동안 아군 모두 공격 +{WinePercent}%.";
                 default: return "";
             }
@@ -107,13 +109,13 @@ namespace UnicornRogue
 
         public static bool IsHeal(ItemKind k) => k == ItemKind.HealSmall || k == ItemKind.HealRow || k == ItemKind.HealMedium || k == ItemKind.HealLarge;
 
-        /// <summary>이 유닛에게 쓰면 차오르는 HP 비율 (약초 = 실제 수치 ÷ 최대 HP, 나머지 = %).</summary>
+        /// <summary>이 유닛에게 쓰면 차오르는 HP 비율 (최대 HP의 %).</summary>
         public static float HealRatio(ItemKind k, SquadMember m)
         {
             switch (k)
             {
-                case ItemKind.HealSmall: return m != null ? (float)HealSmallAmount / m.MaxHp : 0f;
-                case ItemKind.HealRow: return m != null ? (float)HealRowAmount / m.MaxHp : 0f;
+                case ItemKind.HealSmall: return HealSmallPercent / 100f;
+                case ItemKind.HealRow: return HealRowPercent / 100f;
                 case ItemKind.HealMedium: return HealMediumPercent / 100f;
                 case ItemKind.HealLarge: return HealLargePercent / 100f;
                 default: return 0f;
@@ -142,7 +144,8 @@ namespace UnicornRogue
         public const int BaseCapacity = 3;
         /// <summary>공적 상점에서 모두 늘렸을 때 (화면에 만들어 두는 칸 수)</summary>
         public const int MaxCapacity = 5;
-        public static int Capacity => Mathf.Min(MaxCapacity, BaseCapacity + MetaProgress.BagExtra);
+        /// <summary>지금 쓸 수 있는 칸 수. 캠페인은 PR의 공적 상점과 상관없이 처음 칸 수 (12-25)</summary>
+        public static int Capacity => RunState.InCampaign ? BaseCapacity : Mathf.Min(MaxCapacity, BaseCapacity + MetaProgress.BagExtra);
         public const int BookStack = 5;
 
         public readonly List<BagItem> items = new List<BagItem>();

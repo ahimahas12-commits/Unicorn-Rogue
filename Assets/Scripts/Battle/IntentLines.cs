@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -43,6 +44,7 @@ namespace UnicornRogue.Battle
             this.sim = sim;
             this.views = views;
             if (turnOrderBar != null) turnOrderBar.BindViews(views); // 순서 바 카드의 해골 (12-23)
+            throwLine = null;
             HideAll();
         }
 
@@ -74,12 +76,47 @@ namespace UnicornRogue.Battle
             else HideWeaknesses();
             // 보스 기믹 예고: 보스 → 노리는 아군 보라 선 (늘 보임)
             if (sim != null && views != null && !sim.IsOver && sim.GimmickWarned && sim.GimmickBoss != null
+                && sim.Gimmick.type != BossGimmickType.Mob // 몰매는 선 대신 아군에게 '몰매 표적' 디버프 (12-24)
                 && views.TryGetValue(sim.GimmickBoss, out var bv) && bv != null)
                 foreach (var t in sim.GimmickLineTargets())
                     if (t != null && views.TryGetValue(t, out var gv) && gv != null)
                         pairs.Add((bv.transform.position, gv.transform.position, true));
             Draw();
             DrawPreviews();
+        }
+
+        // ── 던지는 포물선 (진응의 그물, 12-24): 던진 유닛에서 대상까지 한 번 그어지고 사라진다 ──
+        [Tooltip("포물선이 그어지는 · 사라지는 시간 (초)")]
+        public float throwDrawSeconds = 0.4f;
+        public float throwFadeSeconds = 0.25f;
+        private LineRenderer throwLine; // 던지는 동안만 (선 목록의 마지막 것)
+
+        /// <summary>from에서 to까지 보라색 포물선이 그어진 뒤 흐려지며 사라진다.</summary>
+        public IEnumerator PlayThrow(UnitSlotView from, UnitSlotView to, float speed)
+        {
+            if (from == null || to == null || lines == null || lines.Length == 0) yield break;
+            var lr = lines[lines.Length - 1];
+            if (lr == null) yield break;
+            MakeGradients(lr);
+            throwLine = lr;
+            speed = Mathf.Max(0.1f, speed);
+            lr.colorGradient = gimmickGradient;
+            for (float t = 0f; t < throwDrawSeconds; t += Time.deltaTime * speed)
+            {
+                SetArc(lr, from.transform.position, to.transform.position, Mathf.SmoothStep(0f, 1f, t / throwDrawSeconds));
+                lr.widthMultiplier = gimmickWidth;
+                lr.enabled = true;
+                yield return null;
+            }
+            SetArc(lr, from.transform.position, to.transform.position, 1f);
+            for (float t = 0f; t < throwFadeSeconds; t += Time.deltaTime * speed)
+            {
+                lr.widthMultiplier = gimmickWidth * (1f - t / throwFadeSeconds); // 가늘어지며 사라짐
+                yield return null;
+            }
+            lr.enabled = false;
+            lr.widthMultiplier = 1f;
+            throwLine = null;
         }
 
         private void DrawPreviews()
@@ -125,33 +162,42 @@ namespace UnicornRogue.Battle
             for (int i = 0; i < lines.Length; i++)
             {
                 var lr = lines[i];
-                if (lr == null) continue;
+                if (lr == null || lr == throwLine) continue;
                 if (i >= pairs.Count) { if (lr.enabled) lr.enabled = false; continue; }
                 lr.enabled = true;
-                if (normalGradient == null)
-                {
-                    normalGradient = lr.colorGradient;
-                    gimmickGradient = new Gradient();
-                    gimmickGradient.SetKeys(
-                        new[] { new GradientColorKey(gimmickColor, 0f), new GradientColorKey(gimmickColor, 1f) },
-                        new[] { new GradientAlphaKey(0.5f, 0f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(1f, 1f) });
-                }
+                MakeGradients(lr);
                 bool g = pairs[i].gimmick;
                 lr.colorGradient = g ? gimmickGradient : normalGradient;
                 lr.widthMultiplier = g ? gimmickWidth : 1f;
-                var a = pairs[i].from + Vector3.up * anchorHeight;
-                var b = pairs[i].to + Vector3.up * anchorHeight;
-                float h = arcBase + Vector3.Distance(a, b) * arcPerDistance;
-                int n = Mathf.Max(2, segments);
-                lr.positionCount = n;
-                for (int k = 0; k < n; k++)
-                {
-                    float t = k / (float)(n - 1);
-                    var p = Vector3.Lerp(a, b, t);
-                    p.y += 4f * h * t * (1f - t);
-                    p.z = 0f;
-                    lr.SetPosition(k, p);
-                }
+                SetArc(lr, pairs[i].from, pairs[i].to, 1f);
+            }
+        }
+
+        private void MakeGradients(LineRenderer lr)
+        {
+            if (normalGradient != null) return;
+            normalGradient = lr.colorGradient;
+            gimmickGradient = new Gradient();
+            gimmickGradient.SetKeys(
+                new[] { new GradientColorKey(gimmickColor, 0f), new GradientColorKey(gimmickColor, 1f) },
+                new[] { new GradientAlphaKey(0.5f, 0f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(1f, 1f) });
+        }
+
+        /// <summary>두 유닛 사이 포물선의 점들. part = 앞에서부터 그리는 비율 (0 ~ 1).</summary>
+        private void SetArc(LineRenderer lr, Vector3 from, Vector3 to, float part)
+        {
+            var a = from + Vector3.up * anchorHeight;
+            var b = to + Vector3.up * anchorHeight;
+            float h = arcBase + Vector3.Distance(a, b) * arcPerDistance;
+            int n = Mathf.Max(2, segments);
+            lr.positionCount = n;
+            for (int k = 0; k < n; k++)
+            {
+                float t = part * k / (n - 1);
+                var p = Vector3.Lerp(a, b, t);
+                p.y += 4f * h * t * (1f - t);
+                p.z = 0f;
+                lr.SetPosition(k, p);
             }
         }
 

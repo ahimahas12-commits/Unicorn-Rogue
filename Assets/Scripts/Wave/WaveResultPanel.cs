@@ -13,7 +13,7 @@ namespace UnicornRogue.Wave
     /// 차례대로 보여준다:
     ///   ① 제목 (승리 / 퇴각 / 전멸) → ② 유닛 카드가 하나씩 → ③ 경험치 게이지가 차오름
     ///      (꽉 차면 "Lv UP!" + 레벨 숫자 + 오른 능력치 · 새 기술 · 특성, 넘친 경험치는 다음 레벨로)
-    ///   → ④ 보상 아이콘이 하나씩 (군자금은 숫자가 올라감) → ⑤ 결과 글 (점령도 · 상처) → ⑥ [지도로]
+    ///   → ④ 보상 아이콘이 하나씩 (군자금은 숫자가 올라감) → ⑤ 결과 글 (수비 · 얻은 땅 · 상처) → ⑥ [지도로]
     /// 클릭 · 스페이스 · 엔터 = 바로 끝 장면으로.
     /// 오브젝트는 빌드 스크립트(Tools > Unicorn Rogue > 4. 전투 씬 만들기)가 만들고, 여기서는 글 · 색 · 보이기만 바꾼다.
     /// </summary>
@@ -190,7 +190,7 @@ namespace UnicornRogue.Wave
                 if (!SetupCard(i)) continue;
                 cards[i].transform.localScale = Vector3.one;
                 var er = ExpOf(i);
-                var m = squad.slots[i];
+                var m = MemberAt(i);
                 SetExpBar(i, m.level, m.exp, er != null ? er.gained : 0);
                 if (er != null && er.levelUps.Count > 0) ShowLevelUps(i, er, er.levelUps.Count);
             }
@@ -202,11 +202,18 @@ namespace UnicornRogue.Wave
         private SquadMember.ExpResult ExpOf(int i) =>
             report != null && report.exp != null && i < report.exp.Length ? report.exp[i] : null;
 
+        /// <summary>이 칸의 유닛: 결과를 반영하기 직전의 부대 (전사한 유닛도 보인다)</summary>
+        private SquadMember MemberAt(int i)
+        {
+            if (report != null && report.members != null) return i < report.members.Length ? report.members[i] : null;
+            return squad != null && !squad.IsEmpty(i) ? squad.slots[i] : null;
+        }
+
         /// <summary>카드를 처음 상태 (경험치 반영 전 레벨 · 게이지)로 채운다. 빈 칸이면 false.</summary>
         private bool SetupCard(int i)
         {
             if (cards[i] == null) return false;
-            var m = squad != null && !squad.IsEmpty(i) ? squad.slots[i] : null;
+            var m = MemberAt(i);
             cards[i].SetActive(m != null);
             if (m == null) return false;
             float hp = hpBefore != null && i < hpBefore.Length ? hpBefore[i] : m.hpRatio;
@@ -217,7 +224,7 @@ namespace UnicornRogue.Wave
             nameTexts[i].text = (m.IsLeader ? "★" : "") + m.data.unitName + (SquadState.IsReserve(i) ? " <size=18><color=#aaaaaa>대기</color></size>" : "");
             nameTexts[i].color = dead ? deadColor : normalColor;
             int cur = dead ? 0 : Mathf.Max(1, Mathf.RoundToInt(m.MaxHp * hp));
-            hpTexts[i].text = dead ? "쓰러짐" : $"HP {cur} / {m.MaxHp}";
+            hpTexts[i].text = dead ? (m.IsKilled && !m.IsLeader ? "전사" : m.wounds > 0 ? $"쓰러짐 · 상처 {m.wounds}" : "쓰러짐") : $"HP {cur} / {m.MaxHp}";
             hpTexts[i].color = dead ? deadColor : new Color(0.8f, 0.82f, 0.86f);
             var er = ExpOf(i);
             int startLv = er != null ? er.startLevel : m.level;
@@ -305,8 +312,8 @@ namespace UnicornRogue.Wave
                 if (rewardEmptyText != null)
                 {
                     rewardEmptyText.gameObject.SetActive(true);
-                    rewardEmptyText.text = report != null && report.outcome == WaveOutcome.Lost && report.lootGold > 0
-                        ? $"모아 둔 전리품 (군자금 {report.lootGold})을 잃었다" : "얻은 보상 없음";
+                    rewardEmptyText.text = report != null && report.outcome == WaveOutcome.Lost && report.battlesWon > 0
+                        ? "이번 웨이브에서 얻은 것을 잃었다" : "얻은 보상 없음";
                 }
                 yield break;
             }

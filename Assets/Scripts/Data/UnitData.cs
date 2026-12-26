@@ -35,6 +35,8 @@ namespace UnicornRogue
         [Tooltip("리더 유닛인가. 부대에는 리더가 1명 들어간다.")]
         public bool isLeader;
         public LeaderEffectData leaderEffect;
+        [Tooltip("정예 (적 전용)로 나올 때 부대에 주는 리더 효과. 없으면 정예여도 능력치만 오른다 (1번 메뉴가 채움)")]
+        public LeaderEffectData eliteEffect;
 
         [Header("보스 기믹 (GDD 14.5, 적 보스로 나올 때만)")]
         public BossGimmickData bossGimmick;
@@ -68,21 +70,19 @@ namespace UnicornRogue
         [Header("장착 스킬")]
         public ActiveSkillData activeSkill;
         public PassiveSkillData passiveSkill;
+        [Tooltip("고유 패시브 (12-25): 이 유닛이 처음부터 늘 갖는 패시브 하나. 비어 있으면 (보스 장수) 아래 패시브 3개를 쓴다 (1번 메뉴가 채움)")]
+        public PassiveSkillData innatePassive;
 
         [Header("배울 수 있는 스킬 (각 3개)")]
-        [Tooltip("숙련도 0 / 2 / 4 단계에 열린다 (적은 Lv.1 / 8 / 15)")]
+        [Tooltip("첫 기술은 처음부터, 나머지는 병법서로 해금하고 기술마다 한 번 강화한다 (적은 Lv.1 / 8 / 15에 열림, 강화 없음)")]
         public ActiveSkillData[] learnableActives = new ActiveSkillData[3];
-        [Tooltip("숙련도 1 / 3 / 5 단계에 열린다 (적은 Lv.4 / 12 / 18)")]
+        [Tooltip("보스 장수의 패시브 (이긴 횟수 · 웨이브 데이터로 정함). 다른 유닛은 고유 패시브 하나만 쓴다")]
         public PassiveSkillData[] learnablePassives = new PassiveSkillData[3];
 
         /// <summary>액티브 1·2·3번째를 배우는 레벨 (12-22부터 적만 — 아군은 숙련도로만 연다).</summary>
         public static readonly int[] ActiveLearnLevels = { 1, 8, 15 };
-        /// <summary>패시브 1·2·3번째를 배우는 레벨 (적만).</summary>
-        public static readonly int[] PassiveLearnLevels = { 4, 12, 18 };
-        /// <summary>액티브 1·2·3번째에 필요한 숙련도 단계 (12-22: 아군은 숙련도만 채우면 레벨과 상관없이 열림)</summary>
-        public static readonly int[] ActiveMasterySteps = { 0, 2, 4 };
-        /// <summary>패시브 1·2·3번째에 필요한 숙련도 단계</summary>
-        public static readonly int[] PassiveMasterySteps = { 1, 3, 5 };
+        /// <summary>이 유닛이 쓸 수 있는 패시브: 고유 패시브 하나, 보스 장수는 3개까지.</summary>
+        public PassiveSkillData[] Passives => innatePassive != null ? new[] { innatePassive } : learnablePassives;
 
         [HideInInspector] public int builderVersion;
 

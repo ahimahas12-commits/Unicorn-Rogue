@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f18a338e192c4091b9e14903e8e3106, type: 3}
+  m_Name: Wave_Home_Bandit_T2_Boss
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.WaveData
+  waveName: "\uC0B0\uC801\uB450\uBAA9 \uD1A0\uBC8C 2\uB2E8\uACC4"
+  introText: "\uB2EC\uC544\uB0AC\uB358 \uC0B0\uC801\uB450\uBAA9\uC774 \uBD80\uD558\uB97C
+    \uB354 \uBAA8\uC544 \uB3CC\uC544\uC654\uB2E4.\n\uC774\uBC88\uC5D0\uC57C\uB9D0\uB85C
+    \uB05D\uC744 \uB0B8\uB2E4."
+  clearText: "\uC0B0\uC801\uB450\uBAA9\uC744 \uC644\uC804\uD788 \uBB3C\uB9AC\uCCE4\uB2E4!
+    \uC2E0\uC57C\uC5D0 \uD3C9\uD654\uAC00 \uB3CC\uC544\uC654\uB2E4."
+  background: {fileID: 21300000, guid: e1788f1ba82a347cd8fe097854bf53b8, type: 3}
+  battles:
+  - title: "\uBCF4\uC2A4: \uC0B0\uC801\uB450\uBAA9"
+    isBoss: 1
+    candidates:
+    - name: "\uC0B0\uC801\uB450\uBAA9 \uBCF8\uB300"
+      appearText: "\uC0B0\uC801\uB450\uBAA9\uC774 \uB354 \uB9CE\uC740 \uBD80\uD558\uB97C
+        \uB04C\uACE0 \uB3CC\uC544\uC654\uB2E4!"
+      slots:
+      - unit: {fileID: 11400000, guid: 9c732a790d1f44bf8a1cc3e0792c9447, type: 2}
+        activeIndex: 0
+        passiveIndex: -1
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 9c732a790d1f44bf8a1cc3e0792c9447, type: 2}
+        activeIndex: 1
+        passiveIndex: -1
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 9f314d61cf1104efaa416a0491b3d1dd, type: 2}
+        activeIndex: 0
+        passiveIndex: -1
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 56d5ce5b400f44d458ccf34bf4626663, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 9f314d61cf1104efaa416a0491b3d1dd, type: 2}
+        activeIndex: 0
+        passiveIndex: -1
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      fixedSlots: 1
+      awakenedAppearText: 
+      awakenedSlots: []
+      awakened: 0
+    pool: []
+    minUnits: 5
+    maxUnits: 5
+  builderVersion: 3

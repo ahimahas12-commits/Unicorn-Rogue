@@ -91,10 +91,12 @@ namespace UnicornRogue
             foreach (var p in on)
                 if (p != null && p.effect == PassiveEffect.Guard && p.trigger == PassiveTrigger.SelfAttacked
                     && (!battle || RowUtil.CanUse(p.usableRow, row))) { guard = p; break; }
-            if (guard == null) return 0;
+            int gear = 0; // 방패 (아이템): 가드 패시브가 없어도 가드한다
+            foreach (var p in on) if (p != null) gear += p.gearGuardChance;
+            if (guard == null) return gear;
 
             baseChance = guard.chance;
-            int chance = guard.chance;
+            int chance = guard.chance + gear;
             foreach (var p in on) if (p != null) chance += p.selfGuardChance;
             if (slots[slot].HasTrait(TraitId.ShieldSkill)) chance += TraitTable.ShieldSkillGuard; // 방패 숙련
             if (battle)
@@ -115,6 +117,14 @@ namespace UnicornRogue
         {
             if (IsEmpty(slot) || slot >= BattleSlots || slots[slot].IsDead) return 1f;
             Row row = IsFront(slot) ? Row.Front : Row.Back;
+            float banner = 1f; // 대열 깃발 (아이템): 같은 열의 다른 아군 1명마다
+            foreach (var p in slots[slot].OnPassives)
+            {
+                if (p == null || p.effect != PassiveEffect.DefensePerRowAlly) continue;
+                int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots, n = 0;
+                for (int i = from; i < to; i++) if (i != slot && !IsEmpty(i) && !slots[i].IsDead) n++;
+                banner = 1f + n * p.value / 100f;
+            }
             foreach (var p in slots[slot].OnPassives)
             {
                 if (p == null || p.effect != PassiveEffect.DefensePerRowClass || !RowUtil.CanUse(p.usableRow, row)) continue;
@@ -123,9 +133,9 @@ namespace UnicornRogue
                     if (!IsEmpty(i) && !slots[i].IsDead && (slots[i].data.classTypes & p.allyClass) != 0) n++;
                 int bonus = n * p.value;
                 if (p.maxValue > 0) bonus = System.Math.Min(bonus, p.maxValue);
-                return 1f + bonus / 100f;
+                return banner * (1f + bonus / 100f);
             }
-            return 1f;
+            return banner;
         }
 
         /// <summary>의형제 (특성): 같은 열 같은 병종 다른 아군 1명마다 방어 +% (출진 칸만, 1 = 그대로). 전투 계산 (BattleSimulator.Defense)과 같게.</summary>

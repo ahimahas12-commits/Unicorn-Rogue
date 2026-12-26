@@ -15,7 +15,7 @@ MonoBehaviour:
   skillName: "\uD45C\uC2DD \uD130\uB728\uB9AC\uAE30"
   description: "\uD45C\uC2DD \uAC78\uB9B0 \uC801\uC744 \uACF5\uACA9\uD558\uBA74 \uC704\uB825
     +40%. \uB300\uC2E0 \uADF8 \uD45C\uC2DD\uC740 \uD480\uB9B0\uB2E4. (\uD56D\uC0C1
-    \uC801\uC6A9)\n\uB2E8\uC810: \uC790\uC2E0 \uBC29\uC5B4 -15%"
+    \uC801\uC6A9)"
   usableRow: 0
   trigger: 3
   chance: 100
@@ -34,10 +34,11 @@ MonoBehaviour:
   rowDefensePercent: 0
   selfHpPercent: 0
   selfAttackPercent: 0
-  selfDefensePercent: -15
+  selfDefensePercent: 0
   selfAccuracyPercent: 0
   selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

@@ -489,9 +489,30 @@ MonoBehaviour:
     candidates:
     - name: "\uC0B0\uC801\uB450\uBAA9 \uBCF8\uB300"
       appearText: "\uACF0 \uAC19\uC740 \uB369\uCE58\uC758 \uC0B0\uC801\uB450\uBAA9\uC774
-        \uB3C4\uB07C\uB97C \uB4E4\uACE0 \uB098\uD0C0\uB0AC\uB2E4!"
+        \uBD80\uD558\uB4E4 \uB4A4\uC5D0 \uC228\uC5B4 \uC18C\uB9AC\uB97C \uC9C0\uB978\uB2E4!"
       slots:
       - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 9c732a790d1f44bf8a1cc3e0792c9447, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 9f314d61cf1104efaa416a0491b3d1dd, type: 2}
         activeIndex: 0
         passiveIndex: 0
         passiveIndices: 
@@ -505,28 +526,7 @@ MonoBehaviour:
         activeIndices: 
         elite: 0
         startRagePercent: 0
-      - unit: {fileID: 0}
-        activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 
-        activeIndices: 
-        elite: 0
-        startRagePercent: 0
-      - unit: {fileID: 0}
-        activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 
-        activeIndices: 
-        elite: 0
-        startRagePercent: 0
-      - unit: {fileID: 0}
-        activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 
-        activeIndices: 
-        elite: 0
-        startRagePercent: 0
-      - unit: {fileID: 0}
+      - unit: {fileID: 11400000, guid: 9f314d61cf1104efaa416a0491b3d1dd, type: 2}
         activeIndex: 0
         passiveIndex: 0
         passiveIndices: 
@@ -538,9 +538,37 @@ MonoBehaviour:
       awakenedSlots: []
       awakened: 0
     - name: "\uC0B0\uCC44 \uC55E \uC9C4\uC9C0"
-      appearText: "\uC0B0\uC801\uB450\uBAA9\uC774 \uBD80\uD558\uB4E4\uC744 \uAC70\uB290\uB9AC\uACE0
+      appearText: "\uC0B0\uC801\uB450\uBAA9\uC774 \uBD80\uD558\uB4E4\uC744 \uC55E\uC138\uC6CC
         \uC0B0\uCC44 \uC55E\uC744 \uB9C9\uC544\uC120\uB2E4!"
       slots:
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 9c732a790d1f44bf8a1cc3e0792c9447, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 0}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
+      - unit: {fileID: 11400000, guid: 9f314d61cf1104efaa416a0491b3d1dd, type: 2}
+        activeIndex: 0
+        passiveIndex: 0
+        passiveIndices: 
+        activeIndices: 
+        elite: 0
+        startRagePercent: 0
       - unit: {fileID: 11400000, guid: 56d5ce5b400f44d458ccf34bf4626663, type: 2}
         activeIndex: 0
         passiveIndex: 0
@@ -548,35 +576,7 @@ MonoBehaviour:
         activeIndices: 
         elite: 0
         startRagePercent: 0
-      - unit: {fileID: 0}
-        activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 
-        activeIndices: 
-        elite: 0
-        startRagePercent: 0
-      - unit: {fileID: 0}
-        activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 
-        activeIndices: 
-        elite: 0
-        startRagePercent: 0
-      - unit: {fileID: 0}
-        activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 
-        activeIndices: 
-        elite: 0
-        startRagePercent: 0
-      - unit: {fileID: 0}
-        activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 
-        activeIndices: 
-        elite: 0
-        startRagePercent: 0
-      - unit: {fileID: 0}
+      - unit: {fileID: 11400000, guid: 9f314d61cf1104efaa416a0491b3d1dd, type: 2}
         activeIndex: 0
         passiveIndex: 0
         passiveIndices: 
@@ -596,6 +596,6 @@ MonoBehaviour:
       activeIndex: 0
       passiveIndex: 0
       weight: 2
-    minUnits: 3
-    maxUnits: 3
-  builderVersion: 4
+    minUnits: 4
+    maxUnits: 4
+  builderVersion: 8

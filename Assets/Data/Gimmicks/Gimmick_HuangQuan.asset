@@ -32,6 +32,23 @@ MonoBehaviour:
   awakenedCounterBonus: 30
   reviveHpPercent: 50
   awakenedReviveHpPercent: 70
+  bossHpPercent: 100
+  followerGuardPercent: 0
+  followerPower: 50
+  powerPerFollowerHit: 60
+  maxFollowerHits: 3
+  callTimes: 0
+  callDelayRounds: 2
+  callLine: 
+  rageSkill: {fileID: 0}
+  rageHpPercent: 50
+  rageLine: 
+  halveBreakOnWarn: 1
+  rideGuardPercent: 0
+  rideFollowerGuardPercent: 0
+  ropeNeed: 3
+  ropeFalls: 2
+  alternateSkills: 0
   firstWarnRound: 2
   restRounds: 2
-  builderVersion: 28
+  builderVersion: 49

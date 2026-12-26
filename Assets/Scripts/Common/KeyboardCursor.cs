@@ -4,6 +4,9 @@ using UnityEngine.InputSystem;
 
 namespace UnicornRogue
 {
+    /// <summary>흰 테두리를 그리지 않는 칸 (고르면 스스로 금색으로 표시하는 것: 지도의 땅, 편성의 유닛 칸).</summary>
+    public interface INoCursorFrame { }
+
     /// <summary>
     /// 키보드 커서 (씬마다 하나, 빌드 스크립트가 만든다). 지금 고른 버튼 위에 얇은 흰 테두리를 그린다.
     ///   · 방향키 이동 · 엔터 누르기는 유니티 UI 기본 기능 (EventSystem), 스페이스는 여기서 엔터와 똑같이
@@ -70,7 +73,7 @@ namespace UnicornRogue
                 lastSelected = cur;
                 top.LastSelected = cur;
             }
-            SetFrame(cur != null && cur.activeInHierarchy ? cur.transform as RectTransform : null);
+            SetFrame(cur != null && cur.activeInHierarchy && cur.GetComponent<INoCursorFrame>() == null ? cur.transform as RectTransform : null);
         }
 
         private void SetFrame(RectTransform target)

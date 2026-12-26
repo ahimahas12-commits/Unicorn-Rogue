@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: Passive_GuoJun_Shield
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
   skillName: "\uAD73\uAC74\uD55C \uBC29\uD328"
-  description: "\uC801\uC758 \uACF5\uACA9\uC744 50% \uD655\uB960\uB85C \uAC00\uB4DC\uD55C\uB2E4.\n\uB2E8\uC810:
-    \uC790\uC2E0 \uACF5\uACA9 -15%"
+  description: "\uC801\uC758 \uACF5\uACA9\uC744 50% \uD655\uB960\uB85C \uAC00\uB4DC\uD55C\uB2E4."
   usableRow: 0
   trigger: 0
   chance: 50
@@ -32,11 +31,12 @@ MonoBehaviour:
   damageFromFasterPercent: 0
   rowDefensePercent: 0
   selfHpPercent: 0
-  selfAttackPercent: -15
+  selfAttackPercent: 0
   selfDefensePercent: 0
   selfAccuracyPercent: 0
   selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

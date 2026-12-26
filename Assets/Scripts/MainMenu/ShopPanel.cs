@@ -12,6 +12,10 @@ namespace UnicornRogue.MainMenu
         public static readonly ClassType[] BookClasses = { ClassType.Infantry, ClassType.Archer, ClassType.Cavalry };
 
         public const int RowCount = 6;
+        /// <summary>테스트 버튼이 주는 공적</summary>
+        public const int TestMerit = 50;
+        /// <summary>테스트 버튼이 주는 병법서 (계열마다)</summary>
+        public const int TestBooks = 5;
         private const int StartRow = 3, ReserveRow = 4, BagRow = 5;
 
         [Header("빌드 스크립트가 연결")]
@@ -47,6 +51,22 @@ namespace UnicornRogue.MainMenu
                 default: ok = MetaProgress.BuyBook(BookClasses[i]); done = $"{ItemInfo.Name(ItemKind.Book, BookClasses[i])}를 1권 샀다."; break;
             }
             if (messageText != null) messageText.text = ok ? $"<color=#7dff8a>{done}</color>" : "<color=#ff8a7a>공적이 모자라다.</color>";
+            Refresh();
+        }
+
+        /// <summary>[테스트: 공적 +50] (12-24, 시험용).</summary>
+        public void OnClickTestMerit()
+        {
+            MetaProgress.AddMerit(TestMerit);
+            if (messageText != null) messageText.text = "";
+            Refresh();
+        }
+
+        /// <summary>[테스트: 병법서 +5] (12-24, 시험용): 보 · 궁 · 기 모두.</summary>
+        public void OnClickTestBooks()
+        {
+            foreach (var c in BookClasses) MetaProgress.AddBooks(c, TestBooks);
+            if (messageText != null) messageText.text = "";
             Refresh();
         }
 

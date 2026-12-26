@@ -13,37 +13,1500 @@ MonoBehaviour:
   m_Name: Campaign_Main
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.CampaignData
   playerRegionName: "\uC2E0\uC57C"
-  playerColor: {r: 0.25, g: 0.45, b: 0.85, a: 1}
-  playerMapPosition: {x: 520, y: 640}
+  playerColor: {r: 0.27, g: 0.62, b: 0.33, a: 1}
+  playerMapPosition: {x: 739, y: 449}
+  playerLands:
+  - "\uC2E0\uC57C"
   factions:
   - factionName: "\uC870\uC870\uAD70"
     rulerName: "\uC870\uC870"
     regionName: "\uD5C8\uCC3D"
-    color: {r: 0.78, g: 0.25, b: 0.2, a: 1}
-    mapPosition: {x: 840, y: 360}
-    occupationGoal: 3
+    color: {r: 0.235, g: 0.375, b: 0.61, a: 1}
+    mapPosition: {x: 914, y: 376}
+    lands:
+    - "\uD5C8\uCC3D"
+    - "\uB099\uC591"
+    - "\uC5C5"
+    - "\uC9C4\uC591"
+    - "\uBD81\uD3C9"
+    - "\uBD81\uD574"
+    - "\uD558\uBE44"
     bookClass: 2
-    stages:
-    - normalWave: {fileID: 11400000, guid: b98619dd832554e3fa8a51dda5edbe73, type: 2}
-      bossWave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
-    - normalWave: {fileID: 11400000, guid: d1498b4c0f9d143e894e86eecf46bd29, type: 2}
-      bossWave: {fileID: 11400000, guid: 12c374e0efb874e6ab1d9205a7663641, type: 2}
+    capitalOpenAfter: 5
+    displayOnly: 0
+    rulerUnit: {fileID: 0}
   - factionName: "\uC720\uC7A5\uAD70"
     rulerName: "\uC720\uC7A5"
-    regionName: "\uC775\uC8FC"
-    color: {r: 0.3, g: 0.6, b: 0.35, a: 1}
-    mapPosition: {x: 220, y: 380}
-    occupationGoal: 3
+    regionName: "\uC131\uB3C4"
+    color: {r: 0.58, g: 0.38, b: 0.78, a: 1}
+    mapPosition: {x: 364, y: 515}
+    lands:
+    - "\uC131\uB3C4"
+    - "\uAC15\uC8FC"
+    - "\uAC74\uB155"
     bookClass: 1
-    stages:
-    - normalWave: {fileID: 11400000, guid: e79c5859f60b84adb94bd993c6055eeb, type: 2}
-      bossWave: {fileID: 11400000, guid: b340c2196235b4944b178d7d411da9c2, type: 2}
-    - normalWave: {fileID: 11400000, guid: 05af30a0e332d4169a940f8ebf8fbaea, type: 2}
-      bossWave: {fileID: 11400000, guid: dadb0954d75cc49d08fb6547e517cd90, type: 2}
-  homeWaves:
-  - {fileID: 11400000, guid: 0fc6e6673d6b6498bb36f4a90fa1976d, type: 2}
-  - {fileID: 11400000, guid: 582c2ef23e889466abb43d73429b4ee1, type: 2}
-  - {fileID: 11400000, guid: 55bd20732156546b3b6f198fdc8004f6, type: 2}
+    capitalOpenAfter: 0
+    displayOnly: 0
+    rulerUnit: {fileID: 0}
+  - factionName: "\uD615\uB0A8 4\uAD70"
+    rulerName: "\uC870\uBC94"
+    regionName: "\uC7A5\uC0AC"
+    color: {r: 0.92, g: 0.5, b: 0.18, a: 1}
+    mapPosition: {x: 724, y: 640}
+    lands:
+    - "\uC7A5\uC0AC"
+    bookClass: 2
+    capitalOpenAfter: 0
+    displayOnly: 0
+    rulerUnit: {fileID: 0}
+  - factionName: "\uB9C8\uB4F1\uAD70"
+    rulerName: "\uB9C8\uB4F1"
+    regionName: "\uBB34\uC704"
+    color: {r: 0.5, g: 0.33, b: 0.2, a: 1}
+    mapPosition: {x: 300, y: 230}
+    lands:
+    - "\uBB34\uC704"
+    bookClass: 2
+    capitalOpenAfter: 0
+    displayOnly: 1
+    rulerUnit: {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+  - factionName: "\uC7A5\uB85C\uAD70"
+    rulerName: "\uC7A5\uB85C"
+    regionName: "\uD55C\uC911"
+    color: {r: 0.2, g: 0.6, b: 0.62, a: 1}
+    mapPosition: {x: 545, y: 432}
+    lands:
+    - "\uD55C\uC911"
+    bookClass: 2
+    capitalOpenAfter: 0
+    displayOnly: 1
+    rulerUnit: {fileID: 11400000, guid: afe145527f73147e4ac8b0d8d9afcaab, type: 2}
+  - factionName: "\uC190\uAD8C\uAD70"
+    rulerName: "\uC190\uAD8C"
+    regionName: "\uAC74\uC5C5"
+    color: {r: 0.78, g: 0.2, b: 0.2, a: 1}
+    mapPosition: {x: 1080, y: 490}
+    lands:
+    - "\uAC74\uC5C5"
+    - "\uC2DC\uC0C1"
+    - "\uD68C\uACC4"
+    bookClass: 2
+    capitalOpenAfter: 0
+    displayOnly: 1
+    rulerUnit: {fileID: 11400000, guid: 8b5b0a7b6f29543e7b67f7865f041819, type: 2}
+  - factionName: "\uC0AC\uC12D\uAD70"
+    rulerName: "\uC0AC\uC12D"
+    regionName: "\uAD50\uC9C0"
+    color: {r: 0.93, g: 0.55, b: 0.7, a: 1}
+    mapPosition: {x: 745, y: 800}
+    lands:
+    - "\uAD50\uC9C0"
+    bookClass: 2
+    capitalOpenAfter: 0
+    displayOnly: 1
+    rulerUnit: {fileID: 11400000, guid: 33265c2ad56d548389dbd23455c2bbd6, type: 2}
+  lands:
+  - landName: "\uBD81\uD3C9"
+    defense: 3
+    neighbors:
+    - "\uC9C4\uC591"
+    - "\uC5C5"
+    originUnits:
+    - {fileID: 11400000, guid: a6c60b34665f644d3829619869035598, type: 2}
+    trait:
+      traitName: "\uB113\uC740 \uBC8C\uD310"
+      effectText: "\uAE30\uBCD1 \uACF5\uACA9 +20%"
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 20
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: 6f26c323cf2564eb5a7b23f836f70c7f, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: dfaa0d7f90af442a8862d3f83741dce6, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uC9C4\uC591"
+    defense: 3
+    neighbors:
+    - "\uBD81\uD3C9"
+    - "\uC5C5"
+    - "\uB099\uC591"
+    - "\uC7A5\uC548"
+    - "\uBB34\uC704"
+    originUnits: []
+    trait:
+      traitName: "\uD5D8\uD55C \uACE0\uC6D0"
+      effectText: "\uB514\uBC84\uD504 \uD655\uB960 +20%p"
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 20
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: b7f70218d37ca4ecb8a1a9d5fb2e51a3, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: ff636f95fe930453199ed7419850df1a, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uC5C5"
+    defense: 4
+    neighbors:
+    - "\uBD81\uD3C9"
+    - "\uC9C4\uC591"
+    - "\uBD81\uD574"
+    - "\uD5C8\uCC3D"
+    - "\uB099\uC591"
+    originUnits:
+    - {fileID: 11400000, guid: 3225c3f5b482543289212b6f860b4627, type: 2}
+    trait:
+      traitName: "\uB192\uC740 \uB204\uB300"
+      effectText: "\uD6C4\uC5F4 \uACF5\uACA9 +20%"
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 20
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: 8a66c3ca1358c4a248310a75e94fae30, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: 7310d9bed8a78476ab476506d0bb65ef, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uBD81\uD574"
+    defense: 3
+    neighbors:
+    - "\uC5C5"
+    - "\uD558\uBE44"
+    - "\uD5C8\uCC3D"
+    originUnits:
+    - {fileID: 11400000, guid: 6642b45e6d0474de48b62e2fdac9622e, type: 2}
+    trait:
+      traitName: "\uBC14\uB2E4 \uC548\uAC1C"
+      effectText: "\uBAA8\uB4E0 \uC720\uB2DB \uBA85\uC911 \u221220"
+      accuracy: -20
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: da36073acde974ed9b474d63abbe9444, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: 09f02bb1cf78147cfa7de0e8245997c2, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uD558\uBE44"
+    defense: 3
+    neighbors:
+    - "\uBD81\uD574"
+    - "\uD5C8\uCC3D"
+    - "\uAC74\uC5C5"
+    originUnits: []
+    trait:
+      traitName: "\uBB3C\uC5D0 \uC7A0\uAE34 \uC131"
+      effectText: "\uAE30\uBCD1 \uC18D\uB3C4 \u221230%"
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: -30
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: 4fd0c07cc6b894cb69bea733da35b89b, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: b27c12699d3f346a9b77ca7d9758b019, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uD5C8\uCC3D"
+    defense: 5
+    neighbors:
+    - "\uC5C5"
+    - "\uBD81\uD574"
+    - "\uD558\uBE44"
+    - "\uB099\uC591"
+    - "\uC2E0\uC57C"
+    - "\uAC15\uD558"
+    - "\uAC74\uC5C5"
+    originUnits:
+    - {fileID: 11400000, guid: 00e0803a4d6154fdc806ed20f6b24ecf, type: 2}
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 13
+      routes: []
+      bossRoute:
+        label: "\uBCF8\uAC70\uC9C0"
+        wave: {fileID: 11400000, guid: 12c374e0efb874e6ab1d9205a7663641, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 3
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uB099\uC591"
+    defense: 4
+    neighbors:
+    - "\uC9C4\uC591"
+    - "\uC5C5"
+    - "\uD5C8\uCC3D"
+    - "\uC7A5\uC548"
+    - "\uC2E0\uC57C"
+    originUnits: []
+    trait:
+      traitName: "\uBD88\uD0C4 \uC61B \uB3C4\uC74D"
+      effectText: "\uBAA8\uB4E0 \uC720\uB2DB \uD68C\uD53C \u221220"
+      accuracy: 0
+      evasion: -20
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: cabcb484f0256403786a3e238cb752e6, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: bf815e86f64a541d78dc1a812f69c6f8, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uC7A5\uC548"
+    defense: 5
+    neighbors:
+    - "\uC9C4\uC591"
+    - "\uB099\uC591"
+    - "\uBB34\uC704"
+    - "\uD55C\uC911"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: e6535ccff31d34242b0d13d9142cb9de, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: 667e809ffe9814dfa91b659e0a285a58, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uBB34\uC704"
+    defense: 3
+    neighbors:
+    - "\uC9C4\uC591"
+    - "\uC7A5\uC548"
+    - "\uD55C\uC911"
+    - "\uC131\uB3C4"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 10
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: 0957c4efb028d4a10913da793514a29d, type: 2}
+        battleGold: 35
+        clearGold: 45
+        battleExp: 35
+        clearExp: 35
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: f10554413251543178413fa0cc2711f3, type: 2}
+        battleGold: 40
+        clearGold: 130
+        battleExp: 35
+        clearExp: 105
+        merit: 8
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: 2cc12f48b9cf24e719758bcb2ee69ea0, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uD55C\uC911"
+    defense: 4
+    neighbors:
+    - "\uC7A5\uC548"
+    - "\uBB34\uC704"
+    - "\uC2E0\uC57C"
+    - "\uC131\uB3C4"
+    - "\uAC15\uC8FC"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 0
+      routes: []
+      bossRoute:
+        label: 
+        wave: {fileID: 0}
+        battleGold: 0
+        clearGold: 0
+        battleExp: 0
+        clearExp: 0
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  - landName: "\uC2E0\uC57C"
+    defense: 5
+    neighbors:
+    - "\uD5C8\uCC3D"
+    - "\uB099\uC591"
+    - "\uD55C\uC911"
+    - "\uAC15\uC8FC"
+    - "\uAC15\uD558"
+    originUnits:
+    - {fileID: 11400000, guid: 9c732a790d1f44bf8a1cc3e0792c9447, type: 2}
+    - {fileID: 11400000, guid: 9f314d61cf1104efaa416a0491b3d1dd, type: 2}
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 0
+      routes: []
+      bossRoute:
+        label: 
+        wave: {fileID: 0}
+        battleGold: 0
+        clearGold: 0
+        battleExp: 0
+        clearExp: 0
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  - landName: "\uC131\uB3C4"
+    defense: 5
+    neighbors:
+    - "\uBB34\uC704"
+    - "\uD55C\uC911"
+    - "\uAC15\uC8FC"
+    - "\uAC74\uB155"
+    originUnits:
+    - {fileID: 11400000, guid: 4771926d112274529bfd7aee8ae8df55, type: 2}
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 9
+      routes: []
+      bossRoute:
+        label: "\uBCF8\uAC70\uC9C0"
+        wave: {fileID: 11400000, guid: dadb0954d75cc49d08fb6547e517cd90, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 1
+          count: 3
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uAC15\uC8FC"
+    defense: 4
+    neighbors:
+    - "\uD55C\uC911"
+    - "\uC2E0\uC57C"
+    - "\uC131\uB3C4"
+    - "\uAC74\uB155"
+    - "\uC7A5\uC0AC"
+    originUnits:
+    - {fileID: 11400000, guid: 201029b73820646278c0de45d60af6aa, type: 2}
+    trait:
+      traitName: "\uC881\uC740 \uC0B0\uAE38"
+      effectText: "\uBCF4\uBCD1 \uBC29\uC5B4 +20%"
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 20
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 7
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: 8aa10666d4dfa41d49e262906f9f68de, type: 2}
+        battleGold: 30
+        clearGold: 40
+        battleExp: 30
+        clearExp: 30
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: 1090926df9b6e4277ae8716538625ad8, type: 2}
+        battleGold: 35
+        clearGold: 115
+        battleExp: 30
+        clearExp: 90
+        merit: 6
+        clearBooks:
+        - bookClass: 1
+          count: 2
+        - bookClass: 4
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: b340c2196235b4944b178d7d411da9c2, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 1
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uAC74\uB155"
+    defense: 4
+    neighbors:
+    - "\uC131\uB3C4"
+    - "\uAC15\uC8FC"
+    - "\uAD50\uC9C0"
+    originUnits:
+    - {fileID: 11400000, guid: f6b9e3f4472a547529c352f9c2e682ed, type: 2}
+    - {fileID: 11400000, guid: 865e4719891304bf28590c4126cbced6, type: 2}
+    trait:
+      traitName: "\uAE4A\uC740 \uBC00\uB9BC"
+      effectText: "\uD68C\uBCF5\uB7C9 \u221250%"
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: -50
+    stage:
+      enemyLevel: 7
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: e1a4525a3bb52482ea680a81d4bb1113, type: 2}
+        battleGold: 30
+        clearGold: 40
+        battleExp: 30
+        clearExp: 30
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: 880b5e9f1d8804599900d26d1d6b25c5, type: 2}
+        battleGold: 35
+        clearGold: 115
+        battleExp: 30
+        clearExp: 90
+        merit: 6
+        clearBooks:
+        - bookClass: 1
+          count: 2
+        - bookClass: 4
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC7A5\uC218"
+        wave: {fileID: 11400000, guid: b340c2196235b4944b178d7d411da9c2, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 80
+        clearExp: 40
+        merit: 15
+        clearBooks:
+        - bookClass: 1
+          count: 2
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 1
+  - landName: "\uAC15\uD558"
+    defense: 3
+    neighbors:
+    - "\uD5C8\uCC3D"
+    - "\uC2E0\uC57C"
+    - "\uC7A5\uC0AC"
+    - "\uAC74\uC5C5"
+    - "\uC2DC\uC0C1"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 0
+      routes: []
+      bossRoute:
+        label: 
+        wave: {fileID: 0}
+        battleGold: 0
+        clearGold: 0
+        battleExp: 0
+        clearExp: 0
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  - landName: "\uC7A5\uC0AC"
+    defense: 5
+    neighbors:
+    - "\uAC15\uC8FC"
+    - "\uAC15\uD558"
+    - "\uC2DC\uC0C1"
+    - "\uAD50\uC9C0"
+    originUnits:
+    - {fileID: 11400000, guid: afe145527f73147e4ac8b0d8d9afcaab, type: 2}
+    - {fileID: 11400000, guid: 75bb8ba70795a4989b464e22365be36d, type: 2}
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 5
+      routes:
+      - label: "\uC815\uCC30"
+        wave: {fileID: 11400000, guid: 1b552256e41f64f3ba463ca9ebf230b2, type: 2}
+        battleGold: 25
+        clearGold: 35
+        battleExp: 25
+        clearExp: 25
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      - label: "\uACF5\uB7B5"
+        wave: {fileID: 11400000, guid: 069b8c49b7dc747868cf0258881c7f5e, type: 2}
+        battleGold: 30
+        clearGold: 100
+        battleExp: 25
+        clearExp: 75
+        merit: 5
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 4
+          count: 1
+        betterLastReward: 1
+        defenseDown: 2
+        levelRises: 1
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+      bossRoute:
+        label: "\uC9C4\uC751"
+        wave: {fileID: 11400000, guid: a5319173b512544a68fce6714fa29d61, type: 2}
+        battleGold: 30
+        clearGold: 370
+        battleExp: 70
+        clearExp: 30
+        merit: 10
+        clearBooks:
+        - bookClass: 2
+          count: 2
+        - bookClass: 1
+          count: 1
+        - bookClass: 4
+          count: 1
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  - landName: "\uAC74\uC5C5"
+    defense: 4
+    neighbors:
+    - "\uD558\uBE44"
+    - "\uD5C8\uCC3D"
+    - "\uAC15\uD558"
+    - "\uD68C\uACC4"
+    - "\uC2DC\uC0C1"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 0
+      routes: []
+      bossRoute:
+        label: 
+        wave: {fileID: 0}
+        battleGold: 0
+        clearGold: 0
+        battleExp: 0
+        clearExp: 0
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  - landName: "\uD68C\uACC4"
+    defense: 3
+    neighbors:
+    - "\uAC74\uC5C5"
+    - "\uC2DC\uC0C1"
+    - "\uAD50\uC9C0"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 0
+      routes: []
+      bossRoute:
+        label: 
+        wave: {fileID: 0}
+        battleGold: 0
+        clearGold: 0
+        battleExp: 0
+        clearExp: 0
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  - landName: "\uC2DC\uC0C1"
+    defense: 3
+    neighbors:
+    - "\uAC15\uD558"
+    - "\uC7A5\uC0AC"
+    - "\uAC74\uC5C5"
+    - "\uD68C\uACC4"
+    - "\uAD50\uC9C0"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 0
+      routes: []
+      bossRoute:
+        label: 
+        wave: {fileID: 0}
+        battleGold: 0
+        clearGold: 0
+        battleExp: 0
+        clearExp: 0
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  - landName: "\uAD50\uC9C0"
+    defense: 3
+    neighbors:
+    - "\uAC74\uB155"
+    - "\uC7A5\uC0AC"
+    - "\uD68C\uACC4"
+    - "\uC2DC\uC0C1"
+    originUnits: []
+    trait:
+      traitName: 
+      effectText: 
+      accuracy: 0
+      evasion: 0
+      backAttackPercent: 0
+      cavalryAttackPercent: 0
+      cavalrySpeedPercent: 0
+      infantryDefensePercent: 0
+      debuffChance: 0
+      healPercent: 0
+    stage:
+      enemyLevel: 0
+      routes: []
+      bossRoute:
+        label: 
+        wave: {fileID: 0}
+        battleGold: 0
+        clearGold: 0
+        battleExp: 0
+        clearExp: 0
+        merit: 0
+        clearBooks: []
+        betterLastReward: 0
+        defenseDown: 1
+        levelRises: 0
+        noCards: 0
+        bossExtraTargets: 0
+        bossStep: 0
+  homeStages:
+  - enemyLevel: 1
+    routes:
+    - label: "\uC815\uCC30"
+      wave: {fileID: 11400000, guid: 647b0864caa2742d4bfc55205ed4468d, type: 2}
+      battleGold: 20
+      clearGold: 20
+      battleExp: 15
+      clearExp: 15
+      merit: 0
+      clearBooks: []
+      betterLastReward: 0
+      defenseDown: 1
+      levelRises: 0
+      noCards: 0
+      bossExtraTargets: 0
+      bossStep: 0
+    - label: "\uACF5\uB7B5"
+      wave: {fileID: 11400000, guid: 0984f9628608b48ffb8875970fa670ec, type: 2}
+      battleGold: 25
+      clearGold: 75
+      battleExp: 15
+      clearExp: 55
+      merit: 3
+      clearBooks:
+      - bookClass: 4
+        count: 1
+      - bookClass: 1
+        count: 1
+      betterLastReward: 1
+      defenseDown: 2
+      levelRises: 1
+      noCards: 0
+      bossExtraTargets: 0
+      bossStep: 0
+    bossRoute:
+      label: "\uB450\uBAA9"
+      wave: {fileID: 11400000, guid: 5a1ab7dabb5674acd89d60a14f79de93, type: 2}
+      battleGold: 25
+      clearGold: 275
+      battleExp: 50
+      clearExp: 20
+      merit: 5
+      clearBooks:
+      - bookClass: 1
+        count: 2
+      - bookClass: 4
+        count: 1
+      betterLastReward: 0
+      defenseDown: 1
+      levelRises: 0
+      noCards: 0
+      bossExtraTargets: 0
+      bossStep: 0
+  - enemyLevel: 3
+    routes:
+    - label: "\uC815\uCC30"
+      wave: {fileID: 11400000, guid: 7ef5148e43eb24ff98f210bfef49451d, type: 2}
+      battleGold: 20
+      clearGold: 20
+      battleExp: 15
+      clearExp: 15
+      merit: 0
+      clearBooks: []
+      betterLastReward: 0
+      defenseDown: 1
+      levelRises: 0
+      noCards: 0
+      bossExtraTargets: 0
+      bossStep: 0
+    - label: "\uACF5\uB7B5"
+      wave: {fileID: 11400000, guid: 679ccb7a088bb4a2a8fd44111819eb62, type: 2}
+      battleGold: 25
+      clearGold: 75
+      battleExp: 15
+      clearExp: 55
+      merit: 3
+      clearBooks:
+      - bookClass: 4
+        count: 1
+      - bookClass: 1
+        count: 1
+      betterLastReward: 1
+      defenseDown: 2
+      levelRises: 1
+      noCards: 0
+      bossExtraTargets: 0
+      bossStep: 0
+    bossRoute:
+      label: "\uB450\uBAA9"
+      wave: {fileID: 11400000, guid: 4a017053decd54515b1811c596b2be0f, type: 2}
+      battleGold: 25
+      clearGold: 275
+      battleExp: 50
+      clearExp: 20
+      merit: 5
+      clearBooks:
+      - bookClass: 1
+        count: 2
+      - bookClass: 4
+        count: 1
+      betterLastReward: 0
+      defenseDown: 1
+      levelRises: 0
+      noCards: 0
+      bossExtraTargets: 1
+      bossStep: 0
+  - enemyLevel: 4
+    routes:
+    - label: "\uC815\uCC30"
+      wave: {fileID: 11400000, guid: 147a5f32bff644001a8b93573860f121, type: 2}
+      battleGold: 20
+      clearGold: 20
+      battleExp: 15
+      clearExp: 15
+      merit: 0
+      clearBooks: []
+      betterLastReward: 0
+      defenseDown: 1
+      levelRises: 0
+      noCards: 1
+      bossExtraTargets: 0
+      bossStep: 0
+    - label: "\uACF5\uB7B5"
+      wave: {fileID: 11400000, guid: 26c40c6702b024051817a7028aeed109, type: 2}
+      battleGold: 25
+      clearGold: 75
+      battleExp: 15
+      clearExp: 55
+      merit: 0
+      clearBooks: []
+      betterLastReward: 1
+      defenseDown: 2
+      levelRises: 1
+      noCards: 1
+      bossExtraTargets: 0
+      bossStep: 0
+    bossRoute:
+      label: 
+      wave: {fileID: 0}
+      battleGold: 0
+      clearGold: 0
+      battleExp: 0
+      clearExp: 0
+      merit: 0
+      clearBooks: []
+      betterLastReward: 0
+      defenseDown: 1
+      levelRises: 0
+      noCards: 0
+      bossExtraTargets: 0
+      bossStep: 0
+  events:
+  - id: bandits
+    title: "\uC0B0\uC801 \uD1A0\uBC8C"
+    summary: "\uC2E0\uC57C\uB97C \uC5B4\uC9C0\uB7FD\uD788\uB294 \uC0B0\uC801\uC744
+      \uBAB0\uC544\uB0B8\uB2E4"
+    targetFaction: 
+    extraLands: []
+    flagPosition: {x: 739, y: 560}
+    after: []
+    ready: 1
+    companion: {fileID: 0}
+    companionUnits: []
+    companionLine: 
+    aftermath: []
+  - id: changsha
+    title: "\uC7A5\uC0AC \uD3C9\uC815"
+    summary: "\uAC15\uD558\uB97C \uC9C0\uB098 \uD615\uB0A8 4\uAD70\uC758 \uC7A5\uC0AC\uB85C
+      \uD5A5\uD55C\uB2E4"
+    targetFaction: "\uD615\uB0A8 4\uAD70"
+    extraLands:
+    - "\uAC15\uD558"
+    flagPosition: {x: 850, y: 672}
+    after:
+    - bandits
+    ready: 1
+    companion: {fileID: 11400000, guid: 099114071c24a4b72a9c4e8107a1002b, type: 2}
+    companionUnits:
+    - {fileID: 11400000, guid: 2ea671f90708040b09b399d2afd9b546, type: 2}
+    - {fileID: 11400000, guid: 2ea671f90708040b09b399d2afd9b546, type: 2}
+    companionLine: "\uC0C1\uC0B0\uC758 \uC870\uC790\uB8E1, \uB9D0\uC744 \uB2EC\uB824
+      \uC654\uC2B5\uB2C8\uB2E4. \uC55E\uAE38\uC740 \uC81C\uAC00 \uC5F4\uACA0\uC2B5\uB2C8\uB2E4!"
+    aftermath: []
+  - id: hanzhong
+    title: "\uD55C\uC911 \uACF5\uACA9"
+    summary: "\uC7A5\uB85C\uAC00 \uC9C0\uD0A4\uB294 \uD55C\uC911\uC73C\uB85C \uD5A5\uD55C\uB2E4"
+    targetFaction: "\uC7A5\uB85C\uAD70"
+    extraLands: []
+    flagPosition: {x: 420, y: 372}
+    after:
+    - bandits
+    ready: 0
+    companion: {fileID: 0}
+    companionUnits: []
+    companionLine: 
+    aftermath: []
+  - id: shu
+    title: "\uC785\uCD09"
+    summary: "\uC720\uC7A5\uC774 \uB2E4\uC2A4\uB9AC\uB294 \uC775\uC8FC\uB85C \uB4E4\uC5B4\uAC04\uB2E4"
+    targetFaction: "\uC720\uC7A5\uAD70"
+    extraLands: []
+    flagPosition: {x: 395, y: 628}
+    after:
+    - changsha
+    ready: 1
+    companion: {fileID: 11400000, guid: 766b34346ecff4f37b176f4f9ca50b6f, type: 2}
+    companionUnits:
+    - {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+    - {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+    - {fileID: 11400000, guid: 01fd6d0bd81de4353be6ae6ebcf93285, type: 2}
+    companionLine: "\uBA3C \uAE38\uC5D0 \uD654\uC0B4\uACFC \uAD70\uB7C9\uC744 \uCC59\uACA8
+      \uC654\uC2B5\uB2C8\uB2E4. \uC800\uB3C4 \uD568\uAED8 \uAC00\uACA0\uC2B5\uB2C8\uB2E4."
+    aftermath:
+    - land: "\uAD50\uC9C0"
+      faction: "\uC190\uAD8C\uAD70"
+    - land: "\uC7A5\uC548"
+      faction: "\uC870\uC870\uAD70"
+  - id: jiaozhi
+    title: "\uC0AC\uC12D \uC815\uBC8C"
+    summary: "\uC0AC\uC12D\uC774 \uB2E4\uC2A4\uB9AC\uB294 \uB0A8\uCABD \uAD50\uC9C0\uB85C
+      \uD5A5\uD55C\uB2E4"
+    targetFaction: "\uC0AC\uC12D\uAD70"
+    extraLands: []
+    flagPosition: {x: 930, y: 868}
+    after:
+    - changsha
+    ready: 0
+    companion: {fileID: 0}
+    companionUnits: []
+    companionLine: 
+    aftermath: []
+  - id: zhanglu
+    title: "\uC7A5\uB85C \uC804\uD22C"
+    summary: "\uC775\uC8FC\uC758 \uBD81\uCABD \uBB38, \uD55C\uC911\uC744 \uCE5C\uB2E4"
+    targetFaction: "\uC7A5\uB85C\uAD70"
+    extraLands: []
+    flagPosition: {x: 420, y: 372}
+    after:
+    - shu
+    ready: 0
+    companion: {fileID: 0}
+    companionUnits: []
+    companionLine: 
+    aftermath: []
+  - id: cao
+    title: "\uC870\uC870 \uACB0\uC804"
+    summary: "\uCC9C\uD558\uB97C \uAC78\uACE0 \uC870\uC870\uC640 \uB9DE\uBD99\uB294\uB2E4"
+    targetFaction: "\uC870\uC870\uAD70"
+    extraLands: []
+    flagPosition: {x: 1010, y: 236}
+    after:
+    - shu
+    ready: 1
+    companion: {fileID: 0}
+    companionUnits: []
+    companionLine: 
+    aftermath: []
+  eventLevels: 0100000005000000070000000a000000
+  eventCapitalLevels: 0100000007000000090000000d000000
+  spareJoinLeader: {fileID: 11400000, guid: cd4bd4e560aaa408f9e1a9005623ab98, type: 2}
   prStories:
   - storyName: "\uC720\uBE44 \uD3B8"
     faction: 0
@@ -63,3 +1526,7 @@ MonoBehaviour:
   clearText: "\uBAA8\uB4E0 \uC801 \uC138\uB825\uC744 \uBA78\uB9DD\uC2DC\uCF30\uB2E4!\n\uCC9C\uD558\uAC00
     \uC6B0\uB9AC \uC190\uC5D0 \uB4E4\uC5B4\uC654\uB2E4. (\uAC8C\uC784 \uD074\uB9AC\uC5B4)"
   builderVersion: 8
+  homeStagesVersion: 3
+  landsVersion: 2
+  mapColorVersion: 2
+  eventsVersion: 1

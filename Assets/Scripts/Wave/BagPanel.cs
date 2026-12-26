@@ -32,7 +32,7 @@ namespace UnicornRogue.Wave
         [Tooltip("아군 칸마다 HP 게이지 채움 (왼쪽 기준, 가로 크기로 비율)")]
         public RectTransform[] targetHpFills;
         public Image[] targetHpFillImages;
-        [Tooltip("위: 공적")]
+        [Tooltip("위: 공적 (PR) · 모은 전리품 (캠페인)")]
         public Text moneyText;
         public Button closeButton;
         public Color emptySlotColor = new Color(0.22f, 0.23f, 0.28f, 1f);
@@ -46,7 +46,7 @@ namespace UnicornRogue.Wave
         public Color targetColor = new Color(0.3f, 0.4f, 0.55f);
         public Color targetOffColor = new Color(0.22f, 0.24f, 0.3f);
 
-        private PrRun pr;
+        private RunItems runItems;
         private SquadState squad;
         private BagItem selected;
         private Action closed;
@@ -54,16 +54,18 @@ namespace UnicornRogue.Wave
 
         public bool IsOpen => gameObject.activeSelf;
 
-        public void Open(PrRun run, SquadState s, Action onClosed)
+        public void Open(RunItems run, SquadState s, Action onClosed)
         {
-            pr = run;
+            runItems = run;
             squad = s;
             closed = onClosed;
             selected = null;
             animating = false;
             transform.SetAsLastSibling();
             gameObject.SetActive(true);
-            SetMessage("쓸 아이템을 고르세요. (회복 · 부활은 아군을 고른다 · 전고 · 탁주는 다음 전투에 적용)");
+            var c = runItems as CampaignProgress;
+            SetMessage(c != null && c.HealFactor != 1f ? $"쓸 아이템을 고르세요.  <color=#9fd8ff>땅 특성 「{c.AttackingTrait.traitName}」 {c.AttackingTrait.effectText}</color>"
+                : "쓸 아이템을 고르세요. (회복 · 부활은 아군을 고른다 · 전고 · 탁주는 다음 전투에 적용)");
             Refresh();
             SelectFirstSlot();
         }
@@ -71,8 +73,8 @@ namespace UnicornRogue.Wave
         public void OnClickSlot(int i)
         {
             if (animating) return;
-            if (pr == null || i < 0 || i >= pr.bag.items.Count) return;
-            var it = pr.bag.items[i];
+            if (runItems == null || i < 0 || i >= runItems.bag.items.Count) return;
+            var it = runItems.bag.items[i];
             if (ItemInfo.NeedsTarget(it.kind))
             {
                 selected = it;
@@ -85,7 +87,7 @@ namespace UnicornRogue.Wave
                 return;
             }
             selected = null;
-            string result = pr.UseItem(it, null, out string why);
+            string result = runItems.UseItem(it, null, out string why);
             SetMessage(result ?? why);
             Refresh();
             // 12-22: 누른 칸에 커서를 그대로 (병법서처럼 지금 못 쓰는 물건을 눌러도 첫 칸으로 튀지 않게)
@@ -96,13 +98,13 @@ namespace UnicornRogue.Wave
         public void OnClickTarget(int i)
         {
             if (animating) return;
-            if (pr == null || selected == null || squad == null || squad.IsEmpty(i)) return;
+            if (runItems == null || selected == null || squad == null || squad.IsEmpty(i)) return;
             var m = squad.slots[i];
             // HP가 바뀔 아군들 (주먹밥 = 그 열 모두, 나머지 = 고른 한 명)과 쓰기 전 값
             var healed = new List<HealFrom>();
-            foreach (var x in selected.kind == ItemKind.HealRow ? pr.HealRowTargets(m) : new List<SquadMember> { m })
+            foreach (var x in selected.kind == ItemKind.HealRow ? runItems.HealRowTargets(m) : new List<SquadMember> { m })
                 healed.Add(new HealFrom { slot = squad.IndexOf(x), member = x, ratio = x.IsDead ? 0f : x.hpRatio, hp = x.CurrentHp });
-            string result = pr.UseItem(selected, m, out string why);
+            string result = runItems.UseItem(selected, m, out string why);
             if (result == null) { SetMessage(why); Refresh(); return; }
             selected = null;
             StartCoroutine(HealAnim(healed, result));
@@ -160,7 +162,7 @@ namespace UnicornRogue.Wave
 
         private void Refresh()
         {
-            var items = pr != null ? pr.bag.items : null;
+            var items = runItems != null ? runItems.bag.items : null;
             for (int i = 0; slots != null && i < slots.Length; i++)
             {
                 var it = items != null && i < items.Count ? items[i] : null;
@@ -172,19 +174,19 @@ namespace UnicornRogue.Wave
                 if (i < slotNames.Length && slotNames[i] != null)
                     slotNames[i].text = !open ? "<color=#666666>잠긴 칸</color>" : it == null ? "<color=#888888>빈 칸</color>"
                         : (it == selected ? "<color=#ffd27a>▶ </color>" : "") + it.Name + (it.count > 1 ? $" ×{it.count}" : "");
-                if (i < slotDescs.Length && slotDescs[i] != null) slotDescs[i].text = it != null ? ItemInfo.Desc(it.kind, it.bookClass) : open ? "" : "<color=#666666>메인 화면 공적 상점에서 늘린다.</color>";
+                if (i < slotDescs.Length && slotDescs[i] != null) slotDescs[i].text = it != null ? ItemInfo.Desc(it.kind, it.bookClass) : open ? "" : RunState.InCampaign ? "" : "<color=#666666>메인 화면 공적 상점에서 늘린다.</color>";
             }
             bool targeting = selected != null;
             // 아군은 늘 실제 진형처럼 보인다. 아이템을 고르면 쓸 수 있는 아군만 누를 수 있다 (12-21)
             if (targetRoot != null) targetRoot.SetActive(true);
             if (targetTitle != null) targetTitle.text = targeting ? $"<color=#ffd27a>「{selected.Name}」을(를) 쓸 아군을 고르세요</color>" : "부대";
-            if (moneyText != null) moneyText.text = pr != null ? $"공적 <color=#9fd0ff>{pr.merit}</color>" : "";
+            if (moneyText != null) moneyText.text = runItems != null ? runItems.MoneyText : "";
             for (int i = 0; targetButtons != null && i < targetButtons.Length; i++)
             {
                 var b = targetButtons[i];
                 if (b == null) continue;
                 var m = squad != null && !squad.IsEmpty(i) ? squad.slots[i] : null;
-                bool can = targeting && m != null && pr.CanUseOn(selected.kind, m);
+                bool can = targeting && m != null && runItems.CanUseOn(selected.kind, m);
                 b.interactable = can;
                 var img = b.GetComponent<Image>();
                 if (img != null) img.color = m == null ? emptySlotColor : !targeting || can ? targetColor : targetOffColor;

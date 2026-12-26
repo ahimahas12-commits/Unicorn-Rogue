@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: Passive_MountainAxe_Prop
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
   skillName: "\uBC84\uD300\uBAA9"
-  description: "\uBC84\uD300\uCE78 +1. (\uD56D\uC0C1 \uC801\uC6A9)\n\uB2E8\uC810:
-    \uC790\uC2E0 \uD68C\uD53C -10%"
+  description: "\uBC84\uD300\uCE78 +1. (\uD56D\uC0C1 \uC801\uC6A9)"
   usableRow: 0
   trigger: 3
   chance: 100
@@ -35,8 +34,9 @@ MonoBehaviour:
   selfAttackPercent: 0
   selfDefensePercent: 0
   selfAccuracyPercent: 0
-  selfEvasionPercent: -10
+  selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

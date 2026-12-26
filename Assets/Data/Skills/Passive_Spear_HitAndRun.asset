@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: Passive_Spear_HitAndRun
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
   skillName: "\uCE58\uACE0 \uBE60\uC9C0\uAE30"
-  description: "\uACF5\uACA9\uD55C \uB4A4 \uB0B4 \uB2E4\uC74C \uD589\uB3D9\uC774
-    \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uD68C\uD53C +20. (\uD56D\uC0C1 \uC801\uC6A9)\n\uB2E8\uC810:
-    \uC790\uC2E0 \uACF5\uACA9 -10%"
+  description: "\uACF5\uACA9\uD55C \uB4A4 \uB0B4 \uD589\uB3D9 2\uBC88 \uB3D9\uC548
+    \uD68C\uD53C +20. (\uD56D\uC0C1 \uC801\uC6A9)\n\uB2E8\uC810: \uC790\uC2E0 \uACF5\uACA9
+    -10%"
   usableRow: 0
   trigger: 3
   chance: 100
@@ -40,4 +40,5 @@ MonoBehaviour:
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

@@ -17,10 +17,10 @@ namespace UnicornRogue
         public int[] passiveIndices = new int[0];
         [Tooltip("이 전투에서 쓸 수 있는 액티브 번호 (비어 있으면 3개 모두) — 보스별 기술 제한")]
         public int[] activeIndices = new int[0];
-        [Tooltip("정예 (지금은 표시용 · 패시브는 passiveIndices로 하나 더 켬)")]
+        [Tooltip("정예 (12-25): 레벨 +1 · 버팀칸 +1 · 금색 테두리 · 회유 불가 · 유닛의 정예 리더 효과 (UnitData.eliteEffect)")]
         public bool elite;
 
-        /// <summary>정예로 표시하고 자신을 돌려준다 (빌드 스크립트용).</summary>
+        /// <summary>정예로 만들고 자신을 돌려준다 (빌드 스크립트용).</summary>
         public EnemyUnitEntry Elite() { elite = true; return this; }
 
         /// <summary>쓸 수 있는 액티브를 이 번호들로 제한하고 자신을 돌려준다 (빌드 스크립트용).</summary>
@@ -106,9 +106,11 @@ namespace UnicornRogue
         public EnemyFormation Generate(System.Random rng) => Generate(rng, null);
 
         /// <summary>forceAwakened: true/false = 각성 편성을 쓸지 정함 (PR 모드), null = 메인 화면 테스트 스위치.</summary>
-        public EnemyFormation Generate(System.Random rng, bool? forceAwakened)
+        /// <summary>bossPick: 나올 후보 부대 번호 (-1 = 무작위). 지도에서 이번 턴의 보스를 미리 보여줬을 때 쓴다.</summary>
+        public EnemyFormation Generate(System.Random rng, bool? forceAwakened, int bossPick = -1)
         {
-            var baseF = candidates != null && candidates.Length > 0 ? candidates[rng.Next(candidates.Length)] : null;
+            var baseF = candidates != null && candidates.Length > 0
+                ? candidates[bossPick >= 0 && bossPick < candidates.Length ? bossPick : rng.Next(candidates.Length)] : null;
             bool awakened = baseF != null && (forceAwakened ?? BossAwakening.TestAwakened) && baseF.HasAwakened;
             var src = baseF == null ? null : awakened ? baseF.awakenedSlots : baseF.slots;
             var f = new EnemyFormation

@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uAD00\uD1B5 \uB3CC\uACA9"
   description: "\uC801 \uC804\uC5F4\uACFC \uD6C4\uC5F4\uC744 \uD568\uAED8 \uACF5\uACA9\uD55C\uB2E4.\n\uACF5\uACA9
-    \uBC30\uC728 -(\uC18C)"
+    \uBC30\uC728 --(\uC911)"
   usableRow: 0
   targetRule: 0
-  physicalPower: 80
+  physicalPower: 60
   accuracyMultiplier: 100
   heavyBreak: 0
   hitCount: 1
@@ -39,6 +39,8 @@ MonoBehaviour:
   powerVsActedBonus: 0
   powerVsNotActedBonus: 0
   defenseIgnorePercent: 0
+  targetDefenseDamagePercent: 0
+  targetDefensePowerCap: 0
   unguardable: 0
   critBonus: 0
   powerVsStatusBonus: 0
@@ -68,8 +70,12 @@ MonoBehaviour:
   selfGuardUpChance: 0
   healLowestAllyPercent: 0
   allyEvasionUp: 0
+  bindChance: 0
+  powerVsBoundBonus: 0
+  powerVsDebuffedBonus: 0
+  extendBind: 0
   targetsAlly: 0
   healTargetBySelfHpPercent: 0
   cleanseCount: 0
   healLowestBySelfHpPercent: 0
-  builderVersion: 28
+  builderVersion: 49

@@ -25,6 +25,7 @@ MonoBehaviour:
   playable: 0
   isLeader: 0
   leaderEffect: {fileID: 0}
+  eliteEffect: {fileID: 0}
   bossGimmick: {fileID: 0}
   breakSlots: 2
   weaknesses: 
@@ -67,6 +68,7 @@ MonoBehaviour:
     speed: 9
   activeSkill: {fileID: 11400000, guid: 0eaa6c397ddde431cb7cbfbdccbafba4, type: 2}
   passiveSkill: {fileID: 11400000, guid: c9d4855c418934f378a1bc68f4ee9260, type: 2}
+  innatePassive: {fileID: 11400000, guid: c9d4855c418934f378a1bc68f4ee9260, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: 0eaa6c397ddde431cb7cbfbdccbafba4, type: 2}
   - {fileID: 11400000, guid: 8ae6520e38da4416fb05c07b26828d9a, type: 2}
@@ -75,4 +77,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f5ba8d8ec6fd645c9aa02a8d87333965, type: 2}
   - {fileID: 11400000, guid: c9d4855c418934f378a1bc68f4ee9260, type: 2}
   - {fileID: 11400000, guid: b7aa1d35b94da4593b6f3254cd089b38, type: 2}
-  builderVersion: 28
+  builderVersion: 49

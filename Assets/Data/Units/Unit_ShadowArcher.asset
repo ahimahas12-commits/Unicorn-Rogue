@@ -18,8 +18,8 @@ MonoBehaviour:
   classTypes: 4
   weaponType: 2
   description: "\uCD09\uC758 \uD5D8\uD55C \uC0B0\uAE38 \uACF3\uACF3\uC5D0 \uC228\uC5B4
-    \uC788\uB294 \uB0A0\uC318 \uC0AC\uC218. \uC7A5\uAD81\uBCD1\uBCF4\uB2E4 \uD55C\uBC1C
-    \uBE60\uB974\uACE0 \uD654\uC0B4\uB3C4 \uB9E4\uC12D\uB2E4. \uB2E4\uB9AC\uB97C
+    \uC788\uB294 \uB0A0\uC318 \uC0AC\uC218. \uC758\uC6A9\uAD81\uBCD1\uBCF4\uB2E4
+    \uD55C\uBC1C \uBE60\uB974\uACE0 \uD654\uC0B4\uB3C4 \uB9E4\uC12D\uB2E4. \uB2E4\uB9AC\uB97C
     \uC3D8\uC544 \uC801\uC758 \uCC28\uB840\uB97C \uB2A6\uCD94\uACE0, \uC790\uAE30\uBCF4\uB2E4
     \uAD7C\uB72C \uC801\uC758 \uAE09\uC18C\uB97C \uB178\uB9AC\uBA70, \uAD7C\uB72C
     \uC801\uC758 \uACF5\uACA9\uC740 \uAC00\uBCCD\uAC8C \uD53C\uD55C\uB2E4. \uB300\uC2E0
@@ -28,6 +28,7 @@ MonoBehaviour:
   playable: 0
   isLeader: 0
   leaderEffect: {fileID: 0}
+  eliteEffect: {fileID: 0}
   bossGimmick: {fileID: 0}
   breakSlots: 3
   weaknesses: 00000000
@@ -71,6 +72,7 @@ MonoBehaviour:
     speed: 15
   activeSkill: {fileID: 11400000, guid: dac00d9b8728b4250a3f3ca197e87e2a, type: 2}
   passiveSkill: {fileID: 11400000, guid: f28d9e5421d0d4086a730072fcdfd525, type: 2}
+  innatePassive: {fileID: 11400000, guid: f28d9e5421d0d4086a730072fcdfd525, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: dac00d9b8728b4250a3f3ca197e87e2a, type: 2}
   - {fileID: 11400000, guid: b3f119f056ac54f8a837fabc04ce1a3c, type: 2}
@@ -79,4 +81,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: fbcbaeeff3d0a4847a483ad1995d1a72, type: 2}
   - {fileID: 11400000, guid: f28d9e5421d0d4086a730072fcdfd525, type: 2}
   - {fileID: 11400000, guid: 71a431b152a6a4893aeb9c64b56cbcb5, type: 2}
-  builderVersion: 28
+  builderVersion: 49

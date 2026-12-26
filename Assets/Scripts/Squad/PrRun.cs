@@ -11,13 +11,15 @@ namespace UnicornRogue
     ///   적 레벨 = 아군 예상 레벨 (전투 번호로 계산) 언저리 ~ 살짝 위, 레벨에 따라 쓰는 기술이 늘어난다 (EnemyLevels).
     /// 웨이브는 CampaignData.prStories의 것을 순서대로 WaveController에 넘긴다.
     /// </summary>
-    public class PrRun
+    public class PrRun : RunItems
     {
         /// <summary>한 단계 = 전투 5번 (일반 4 + 보스 1)</summary>
         public const int BattlesPerSegment = 5;
 
         public readonly PrStory story;
         public readonly SquadState squad;
+        protected override SquadState ItemSquad => squad;
+        public override string MoneyText => $"공적 <color=#9fd0ff>{merit}</color>";
 
         /// <summary>지금 단계 번호 (0 = 산적 토벌)</summary>
         public int segment;
@@ -26,8 +28,12 @@ namespace UnicornRogue
         /// <summary>이긴 전투 수</summary>
         public int battlesWon;
 
-        public PrRun(SquadState squad, PrStory story, int startSegment = 0)
+        /// <summary>보스 테스트 (12-24, 시험용): startSegment 단계의 보스와 한 번만 싸우고 메인 화면으로. 얻는 것도 남는 것도 없다.</summary>
+        public readonly bool bossTest;
+
+        public PrRun(SquadState squad, PrStory story, int startSegment = 0, bool bossTest = false)
         {
+            this.bossTest = bossTest;
             this.startSegment = Mathf.Clamp(startSegment, 0, story.stages.Length - 1);
             segment = this.startSegment;
             this.squad = squad;
@@ -115,48 +121,9 @@ namespace UnicornRogue
         public readonly List<UnitData> recruited = new List<UnitData>();
         private bool savedToMeta;
 
-        /// <summary>회유한 유닛이 들어갈 칸: 빈 대기 칸 → 빈 출진 칸 (그 유닛에 맞는 열 먼저, 다음 전투부터 싸움). 모두 찼으면 -1.</summary>
-        public int FreeSlotFor(UnitData data)
+        protected override void OnRecruited(SquadMember m)
         {
-            for (int i = SquadState.BattleSlots; i < SquadState.TotalSlots; i++) if (squad.IsOpen(i) && squad.IsEmpty(i)) return i;
-            return FreeBattleSlot(squad, data);
-        }
-
-        /// <summary>빈 출진 칸: 궁병 계열은 후열, 나머지는 전열 먼저 (없으면 다른 열, 모두 찼으면 -1).</summary>
-        public static int FreeBattleSlot(SquadState squad, UnitData data)
-        {
-            bool back = PrTestSquad.IsBackUnit(data);
-            for (int pass = 0; pass < 2; pass++)
-                for (int i = 0; i < SquadState.BattleSlots; i++)
-                    if (squad.IsEmpty(i) && SquadState.IsFront(i) != (back == (pass == 0))) return i;
-            return -1;
-        }
-
-        /// <summary>회유한 유닛은 잃은 HP의 이만큼 (%)을 회복하고 들어온다 (12-23, 사용자).</summary>
-        public const int RecruitHealLostPercent = 50;
-
-        /// <summary>회유한 유닛이 들어올 때의 HP 비율 (예: 40% → 70%).</summary>
-        public static float RecruitHpRatio(float hpRatio)
-        {
-            float r = Mathf.Clamp01(hpRatio);
-            return r + (1f - r) * RecruitHealLostPercent / 100f;
-        }
-
-        /// <summary>
-        /// 회유한 적을 slot (대기 칸, 또는 빈 출진 칸)에 넣는다 (그 적의 레벨 그대로, 잃은 HP의 절반 회복, 특성은 새로 뽑음).
-        /// 그 칸에 유닛이 있으면 내보내고 바꾼다 (12-23). 리더 칸은 바꿀 수 없다 (null).
-        /// </summary>
-        public SquadMember Recruit(UnitData data, int level, float hpRatio, int slot, System.Random rng)
-        {
-            if (data == null || !squad.IsOpen(slot) || (!SquadState.IsReserve(slot) && !squad.IsEmpty(slot))) return null;
-            if (!squad.IsEmpty(slot) && squad.slots[slot].IsLeader) return null;
-            var m = new SquadMember(data, Mathf.Min(level, SquadMember.MaxLevel), 0);
-            m.SetEnemyGrowth(); // 지금 레벨까지의 성장 (적으로 있을 때와 같은 평균값)
-            m.RollTraits(rng);
-            m.hpRatio = RecruitHpRatio(hpRatio);
-            squad.slots[slot] = m;
-            if (!recruited.Contains(data)) recruited.Add(data);
-            return m;
+            if (!recruited.Contains(m.data)) recruited.Add(m.data);
         }
 
         /// <summary>
@@ -165,7 +132,7 @@ namespace UnicornRogue
         /// </summary>
         public void SaveToMeta(bool cleared, int battleReached)
         {
-            if (savedToMeta) return;
+            if (savedToMeta || bossTest) return;
             savedToMeta = true;
             var sum = new RunSummary
             {
@@ -289,13 +256,6 @@ namespace UnicornRogue
         //   이미 가진 아이템 (병법서는 5권 찬 것)은 나오지 않는다. 쓰러진 아군이 있으면 환혼단이 잘 나온다.
         // ─────────────────────────────────────────────────────
 
-        public readonly Bag bag = new Bag();
-        /// <summary>전고: 다음 전투 시작 사기 + (전투를 시작하면 0)</summary>
-        public int pendingMorale;
-        /// <summary>탁주: 다음 전투 동안 아군 공격 +% (전투를 시작하면 0)</summary>
-        public int pendingAttackPercent;
-
-        public const int RewardChoices = 3;
         /// <summary>주먹밥 (한 열 회복)이 나오는 마지막 전투 (화타의 비약이 나오기 전까지, 12-23)</summary>
         public const int HealRowLastBattle = 17;
 
@@ -320,97 +280,11 @@ namespace UnicornRogue
             var heal = HealTier(battleNumber, bossBattle);
             if (!bag.IsMaxed(heal, ClassType.None)) pool.Add((new RewardOption { kind = heal }, 3));
             if (battleNumber <= HealRowLastBattle && !bag.IsMaxed(ItemKind.HealRow, ClassType.None)) pool.Add((new RewardOption { kind = ItemKind.HealRow }, 2));
-            bool anyDead = false;
-            for (int i = 0; i < SquadState.TotalSlots; i++) if (!squad.IsEmpty(i) && squad.slots[i].IsDead) anyDead = true;
-            if (!bag.IsMaxed(ItemKind.Revive, ClassType.None)) pool.Add((new RewardOption { kind = ItemKind.Revive }, anyDead ? 3 : 1));
+            if (!bag.IsMaxed(ItemKind.Revive, ClassType.None)) pool.Add((new RewardOption { kind = ItemKind.Revive }, AnyDead ? 3 : 1));
             if (!bag.IsMaxed(ItemKind.WarDrum, ClassType.None)) pool.Add((new RewardOption { kind = ItemKind.WarDrum }, 1));
             if (!bag.IsMaxed(ItemKind.Wine, ClassType.None)) pool.Add((new RewardOption { kind = ItemKind.Wine }, 1));
 
-            var list = new List<RewardOption>();
-            while (list.Count < RewardChoices && pool.Count > 0)
-            {
-                int total = 0;
-                foreach (var p in pool) total += p.w;
-                int r = rng.Next(total), k = 0;
-                for (; k < pool.Count - 1; k++) { if (r < pool[k].w) break; r -= pool[k].w; }
-                list.Add(pool[k].o);
-                pool.RemoveAt(k);
-            }
-            return list;
-        }
-
-        /// <summary>보상 한 장을 받는다. 가방이 꽉 차 못 받으면 false (discard = 대신 버릴 칸, 있으면 버리고 받는다).</summary>
-        public bool TakeReward(RewardOption o, BagItem discard = null)
-        {
-            if (o == null) return false;
-            if (!bag.CanAdd(o.kind, o.bookClass))
-            {
-                if (discard == null) return false;
-                bag.Discard(discard);
-            }
-            return bag.Add(o.kind, o.bookClass);
-        }
-
-        /// <summary>주먹밥: 이 아군이 있는 열에서 HP를 회복할 아군들 (출진 칸 · 살아 있고 · 다친 유닛). 고른 유닛이 쓰러졌거나 대기 칸이면 없음.</summary>
-        public List<SquadMember> HealRowTargets(SquadMember target)
-        {
-            var list = new List<SquadMember>();
-            int slot = target != null ? squad.IndexOf(target) : -1;
-            if (slot < 0 || SquadState.IsReserve(slot) || target.IsDead) return list;
-            int from = SquadState.IsFront(slot) ? 0 : SquadState.FrontSlots;
-            for (int i = from; i < from + SquadState.FrontSlots; i++)
-                if (!squad.IsEmpty(i) && ItemInfo.CanUseOn(ItemKind.HealRow, squad.slots[i])) list.Add(squad.slots[i]);
-            return list;
-        }
-
-        /// <summary>가방에서 이 아이템을 쓸 때 이 아군을 고를 수 있나.</summary>
-        public bool CanUseOn(ItemKind k, SquadMember m) =>
-            k == ItemKind.HealRow ? HealRowTargets(m).Count > 0 : ItemInfo.CanUseOn(k, m);
-
-        /// <summary>
-        /// 아이템을 쓴다. target = 회복 · 부활 대상 (아니면 null). 성공하면 결과 문장, 못 쓰면 null + why.
-        /// </summary>
-        public string UseItem(BagItem it, SquadMember target, out string why)
-        {
-            why = null;
-            if (it == null) { why = "아이템이 없다."; return null; }
-            var k = it.kind;
-            string name = it.Name;
-            if (k == ItemKind.Book) { why = "병법서는 PR이 끝난 뒤 메인 화면에서 쓴다."; return null; }
-            if (k == ItemKind.HealRow)
-            {
-                var row = HealRowTargets(target);
-                if (row.Count == 0) { why = "HP가 줄어든 아군이 있는 열을 고르세요."; return null; }
-                foreach (var m in row) m.hpRatio = Mathf.Min(1f, m.hpRatio + ItemInfo.HealRatio(k, m));
-                bag.UseOne(it);
-                return $"「{name}」 사용 → {(SquadState.IsFront(squad.IndexOf(target)) ? "전열" : "후열")} 아군 {row.Count}명 HP 회복";
-            }
-            if (ItemInfo.NeedsTarget(k))
-            {
-                if (!ItemInfo.CanUseOn(k, target)) { why = k == ItemKind.Revive ? "쓰러진 아군에게만 쓸 수 있다." : "HP가 줄어든 아군에게만 쓸 수 있다."; return null; }
-                if (k == ItemKind.Revive) target.hpRatio = ItemInfo.RevivePercent / 100f;
-                else target.hpRatio = Mathf.Min(1f, target.hpRatio + ItemInfo.HealRatio(k, target));
-                bag.UseOne(it);
-                return k == ItemKind.Revive
-                    ? $"「{name}」 사용 → {target.data.unitName} 부활! (HP {target.CurrentHp}/{target.MaxHp})"
-                    : $"「{name}」 사용 → {target.data.unitName} HP {target.CurrentHp}/{target.MaxHp}";
-            }
-            if (k == ItemKind.WarDrum)
-            {
-                if (pendingMorale > 0) { why = "이미 다음 전투에 전고를 울리기로 했다."; return null; }
-                pendingMorale = ItemInfo.WarDrumMorale;
-                bag.UseOne(it);
-                return $"「전고」 사용 → 다음 전투를 사기 +{ItemInfo.WarDrumMorale}로 시작한다.";
-            }
-            if (k == ItemKind.Wine)
-            {
-                if (pendingAttackPercent > 0) { why = "이미 다음 전투에 탁주를 돌렸다."; return null; }
-                pendingAttackPercent = ItemInfo.WinePercent;
-                bag.UseOne(it);
-                return $"「탁주」 사용 → 다음 전투 동안 아군 공격 +{ItemInfo.WinePercent}%.";
-            }
-            why = "쓸 수 없는 아이템이다.";
-            return null;
+            return PickRewards(pool, rng);
         }
     }
 }

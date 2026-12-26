@@ -9,7 +9,7 @@ namespace UnicornRogue.MainMenu
     /// 키보드: 커서가 오면 정보 보기, 스페이스/엔터 = 집기 → 다른 칸에서 스페이스/엔터 = 자리 바꾸기.
     /// </summary>
     public class FormationSlotView : MonoBehaviour,
-        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, ISelectHandler, ISubmitHandler
+        IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropHandler, ISelectHandler, ISubmitHandler, INoCursorFrame
     {
         [Header("빌드 스크립트가 연결")]
         public FormationView owner;
@@ -22,8 +22,11 @@ namespace UnicornRogue.MainMenu
         public Color deadTint = new Color(0.35f, 0.35f, 0.35f, 0.6f);
         [Tooltip("회복소에 있는 유닛 색 (잠김)")]
         public Color recoveringTint = new Color(0.45f, 0.55f, 0.75f, 0.6f);
-        [Tooltip("칸 위 상태 글 (회복소 남은 턴 · 쓰러짐 · 리더 상처)")]
+        [Tooltip("칸 위 상태 글 (회복소 남은 턴 · 쓰러짐 · 상처)")]
         public Text statusText;
+        [Tooltip("상태 글 색: 보통 · 상처가 하나만 더 생기면 끝")]
+        public Color statusColor = new Color(1f, 0.85f, 0.45f);
+        public Color criticalColor = new Color(1f, 0.4f, 0.35f);
         [Tooltip("HP 바 (빈 칸이면 숨김)")]
         public GameObject hpRoot;
         [Tooltip("HP 바 채움 (왼쪽 기준, 가로 크기로 HP 비율 표시)")]
@@ -36,7 +39,11 @@ namespace UnicornRogue.MainMenu
             anim.SetPlaying(has && member.CanFight);
             if (anim.target != null)
                 anim.target.color = !has ? Color.white : member.IsRecovering ? recoveringTint : member.IsDead ? deadTint : Color.white;
-            if (statusText != null) statusText.text = has ? StatusOf(member) : locked ? "잠긴 칸" : "";
+            if (statusText != null)
+            {
+                statusText.text = has ? StatusOf(member) : locked ? "잠긴 칸" : "";
+                statusText.color = has && member.IsCritical ? criticalColor : statusColor;
+            }
             frame.color = selected ? selectedColor : normalColor;
             if (hpRoot != null) hpRoot.SetActive(has);
             if (hpFill != null) hpFill.localScale = new Vector3(has ? Mathf.Clamp01(member.hpRatio) : 0f, 1f, 1f);
@@ -46,9 +53,9 @@ namespace UnicornRogue.MainMenu
         public static string StatusOf(SquadMember m)
         {
             if (m.recovery == RecoveryKind.Revive) return $"부활 {m.recoveryTurns}턴";
-            if (m.recovery == RecoveryKind.Heal) return $"치료 {m.recoveryTurns}턴";
-            if (m.IsDead) return "쓰러짐";
-            if (m.wounds > 0) return $"상처 {m.wounds}";
+            if (m.recovery == RecoveryKind.Cure) return $"치료 {m.recoveryTurns}턴";
+            if (m.IsDead) return m.wounds > 0 ? $"쓰러짐 · 상처 {m.wounds}" : "쓰러짐";
+            if (m.wounds > 0) return $"상처 {m.wounds} / {SquadMember.MaxWounds}";
             return "";
         }
 

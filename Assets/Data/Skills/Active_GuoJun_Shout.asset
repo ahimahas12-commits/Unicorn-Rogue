@@ -15,10 +15,10 @@ MonoBehaviour:
   skillName: "\uAD00\uBB38 \uD568\uC131"
   description: "\uC801 \uC804\uC5F4 \uC804\uC6D0\uC744 \uACF5\uACA9\uD55C\uB2E4.
     \uB9DE\uC740 \uC801\uB9C8\uB2E4 70% \uD655\uB960\uB85C \uB3C4\uBC1C\uD55C\uB2E4.\n\uACF5\uACA9
-    \uBC30\uC728 --(\uC911)"
+    \uBC30\uC728 ---(\uB300)"
   usableRow: 0
   targetRule: 0
-  physicalPower: 60
+  physicalPower: 40
   accuracyMultiplier: 100
   heavyBreak: 0
   hitCount: 1
@@ -40,6 +40,8 @@ MonoBehaviour:
   powerVsActedBonus: 0
   powerVsNotActedBonus: 0
   defenseIgnorePercent: 0
+  targetDefenseDamagePercent: 0
+  targetDefensePowerCap: 0
   unguardable: 0
   critBonus: 0
   powerVsStatusBonus: 0
@@ -70,7 +72,6 @@ MonoBehaviour:
   healLowestAllyPercent: 0
   allyEvasionUp: 0
   bindChance: 0
-  speedDownOnBind: 0
   powerVsBoundBonus: 0
   powerVsDebuffedBonus: 0
   extendBind: 0
@@ -78,4 +79,4 @@ MonoBehaviour:
   healTargetBySelfHpPercent: 0
   cleanseCount: 0
   healLowestBySelfHpPercent: 0
-  builderVersion: 28
+  builderVersion: 49

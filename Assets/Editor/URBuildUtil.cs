@@ -6,6 +6,26 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 using UnicornRogue;
 
+/// <summary>
+/// 버튼 색 규칙 (12-25, GDD 12.3): 같은 행동은 어디서나 같은 색. 버튼을 새로 만들 때는 여기서 고른다.
+/// 버튼이 아닌 것 (보상 칸 등)의 바탕에는 이 색을 쓰지 않는다.
+/// </summary>
+public static class URButtonColor
+{
+    /// <summary>싸우러 나간다: 출진 준비 · 출진</summary>
+    public static readonly Color Go = new Color(0.80f, 0.30f, 0.22f);
+    /// <summary>한다 · 좋다: 확인</summary>
+    public static readonly Color Confirm = new Color(0.27f, 0.56f, 0.36f);
+    /// <summary>값을 내고 고른 것에게 한다: 해금 · 강화 · 부활 · 상처 치료 · 모병 ([확인] 바로 위라 헷갈리지 않게 보라)</summary>
+    public static readonly Color Upgrade = new Color(0.50f, 0.32f, 0.70f);
+    /// <summary>다른 창으로 들어간다: 회복소 · 모병소 · 편성 · 가기 · 시설 아이콘. 어두운 바탕 + 회색 테두리 (금색 테두리는 "다 키운 유닛"만)</summary>
+    public static readonly Color Open = new Color(0.13f, 0.135f, 0.18f), OpenEdge = new Color(0.34f, 0.36f, 0.44f);
+    /// <summary>되돌아간다 · 무른다: 뒤로 · 메인으로 · 빼기</summary>
+    public static readonly Color Back = new Color(0.36f, 0.37f, 0.45f);
+    /// <summary>여럿 중 하나 고르기: 고른 것 (노랑) · 안 고른 것</summary>
+    public static readonly Color Selected = new Color(0.78f, 0.58f, 0.16f), Unselected = new Color(0.27f, 0.29f, 0.37f);
+}
+
 public static class URBuildUtil
 {
     private const string SelectFramePath = "Assets/Art/UI/UR_SelectFrame.png";

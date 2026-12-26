@@ -43,7 +43,7 @@ MonoBehaviour:
         activeIndices: 
         elite: 0
         startRagePercent: 0
-      - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      - unit: {fileID: 11400000, guid: 75bb8ba70795a4989b464e22365be36d, type: 2}
         activeIndex: 0
         passiveIndex: -1
         passiveIndices: 
@@ -295,7 +295,7 @@ MonoBehaviour:
         activeIndices: 
         elite: 0
         startRagePercent: 0
-      - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      - unit: {fileID: 11400000, guid: 75bb8ba70795a4989b464e22365be36d, type: 2}
         activeIndex: 0
         passiveIndex: -1
         passiveIndices: 
@@ -421,7 +421,7 @@ MonoBehaviour:
         activeIndices: 
         elite: 0
         startRagePercent: 0
-      - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      - unit: {fileID: 11400000, guid: 75bb8ba70795a4989b464e22365be36d, type: 2}
         activeIndex: 0
         passiveIndex: -1
         passiveIndices: 
@@ -583,10 +583,10 @@ MonoBehaviour:
       appearText: "\uC9C4\uC751: \"\uC870\uBC94 \uD0DC\uC218\uC758 \uBA85\uC774\uB2E4.
         \uC774 \uBE44\uCC28\uB85C \uB124\uB188\uB4E4\uC744 \uC0AC\uB0E5\uD574 \uC8FC\uB9C8!\""
       slots:
-      - unit: {fileID: 11400000, guid: 1eb358ded5f1d4158a01cc90bddfbbc4, type: 2}
+      - unit: {fileID: 11400000, guid: 75bb8ba70795a4989b464e22365be36d, type: 2}
         activeIndex: 0
-        passiveIndex: 0
-        passiveIndices: 00000000
+        passiveIndex: 1
+        passiveIndices: 01000000
         activeIndices: 
         elite: 0
         startRagePercent: 0
@@ -626,7 +626,7 @@ MonoBehaviour:
         elite: 0
         startRagePercent: 0
       fixedSlots: 1
-      awakenedAppearText: "\uC9C4\uC751(\uAC01\uC131): \"\uC774\uBC88\uC5D4 \uB458\uC744
+      awakenedAppearText: "\uC9C4\uC751(\uAC01\uC131): \"\uC774\uBC88\uC5D4 \uC14B\uC744
         \uD55C\uAEBC\uBC88\uC5D0 \uC7A1\uB294\uB2E4. \uADF8\uBB3C\uC744 \uD3BC\uCCD0\uB77C!\""
       awakenedSlots:
       - unit: {fileID: 11400000, guid: 75bb8ba70795a4989b464e22365be36d, type: 2}
@@ -695,4 +695,4 @@ MonoBehaviour:
       weight: 1
     minUnits: 6
     maxUnits: 6
-  builderVersion: 4
+  builderVersion: 8

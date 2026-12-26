@@ -9,7 +9,7 @@ namespace UnicornRogue.MainMenu
     ///   왼쪽 = 유닛 상세, 가운데 = 유닛 목록 (리더 / 일반 유닛, 고르고 "추가"), 오른쪽 = 고른 유닛 (출진 6 + 대기 4) + [캠페인] [PR].
     ///   리더를 먼저 1명 골라야 일반 유닛을 추가할 수 있다.
     ///   잠긴 장수는 검은 실루엣 + 여는 조건. 일반 유닛은 고른 리더의 세력 이야기에서 얻은 것만 (기본 유닛 셋은 누구나, 12-23).
-    ///   숙련도 · 공적 상점 · 캠페인은 조건을 채우면 하나씩 열린다 (MetaProgress).
+    ///   숙련도 · 공적 상점은 조건을 채우면 하나씩 열린다 (MetaProgress).
     /// 오브젝트는 빌드 스크립트가 만들고, 여기서는 보이기/숨기기와 내용만 바꾼다.
     /// </summary>
     public class MainMenuController : MonoBehaviour
@@ -26,7 +26,7 @@ namespace UnicornRogue.MainMenu
         public Text reserveCountText;
         [Tooltip("가진 재화 한 줄 (공적 · 병법서, 유닛 목록 맨 위, 12-21)")]
         public Text currencyText;
-        [Tooltip("캠페인 모드 (미축으로 클리어하면 열림, 아직 동작 없음)")]
+        [Tooltip("캠페인 모드 (천하 지도, 처음부터 열림)")]
         public Button campaignButton;
         public Text campaignButtonText;
         [Tooltip("PR 모드 (전투 집중 시험 모드): 바로 전투로")]
@@ -45,6 +45,8 @@ namespace UnicornRogue.MainMenu
         public ShopPanel shopPanel;
         [Tooltip("[PR]을 누르면 뜨는 구간 고르기 창 (12-23, 시험용)")]
         public StagePickPanel stagePanel;
+        [Tooltip("저장이 있을 때 [캠페인]을 누르면 뜨는 창: 이어하기 · 새로 시작 (12-25)")]
+        public CampaignMenuPanel campaignPanel;
         public Button shopButton;
         [Tooltip("테스트 창 (12-23: 메인 화면의 테스트 버튼을 모은 곳)")]
         public GameObject testPanel;
@@ -102,6 +104,7 @@ namespace UnicornRogue.MainMenu
             if (testPanel != null) testPanel.SetActive(false);
             if (shopPanel != null) shopPanel.gameObject.SetActive(false);
             if (stagePanel != null) stagePanel.gameObject.SetActive(false);
+            if (campaignPanel != null) campaignPanel.gameObject.SetActive(false);
             FillStartSquad();
 
             if (units != null && units.Length > 0) OnClickListUnit(Mathf.Max(0, System.Array.FindIndex(units, u => MetaProgress.IsUnlocked(u, StoryFaction))));
@@ -146,9 +149,17 @@ namespace UnicornRogue.MainMenu
             return last == 0 || last == 8 ? "로" : "으로";
         }
 
-        /// <summary>테스트: 미리 정한 시작 부대를 넣는다 (곽준 + 경보병 1 + 장궁병 2, 3번 메뉴가 채움).</summary>
+        /// <summary>테스트: 미리 정한 시작 부대를 넣는다 (곽준 + 경보병 1 + 의용궁병 2, 3번 메뉴가 채움).</summary>
         private void FillStartSquad()
         {
+            // 보스 테스트에서 돌아왔으면 짜 두었던 부대 그대로 (12-24)
+            var kept = RunState.MenuSquad;
+            RunState.MenuSquad = null;
+            if (kept != null)
+            {
+                for (int i = 0; i < SquadState.TotalSlots; i++) Squad.slots[i] = kept.slots[i];
+                return;
+            }
             if (startSquad == null) return;
             for (int i = 0; i < SquadState.BattleSlots && i < startSquad.Length; i++)
                 if (startSquad[i] != null && Squad.IsEmpty(i) && Squad.Count < MetaProgress.StartUnits)
@@ -270,12 +281,6 @@ namespace UnicornRogue.MainMenu
             return null;
         }
 
-        /// <summary>테스트: 예전 천하 지도 (캠페인을 새로 만들 때까지 여기서만).</summary>
-        public void OnClickTestMap()
-        {
-            if (CanStart) StartWave();
-        }
-
         // ── 공적 상점 ──
 
         public void OnClickShop()
@@ -328,15 +333,8 @@ namespace UnicornRogue.MainMenu
         private void OpenMastery(UnitData data)
         {
             if (masteryPanel == null || data == null || !MetaProgress.MasteryOpen) return;
-            int before = MetaProgress.Mastery(data);
             masteryPanel.Open(data, () =>
             {
-                for (int s = 0; s < SquadState.TotalSlots; s++)
-                {
-                    if (Squad.IsEmpty(s)) continue;
-                    if (Squad.slots[s].data == data) Squad.slots[s].TurnOnNewPassives(before); // 숙련도로 새로 연 패시브는 켠 채로
-                    Squad.slots[s].ClampToLearned();
-                }
                 RedrawDetail();
                 RefreshAll();
             });
@@ -371,8 +369,48 @@ namespace UnicornRogue.MainMenu
         /// <summary>시작할 수 있나: 리더가 있고 출진 칸에 싸울 유닛이 있다.</summary>
         private bool CanStart => Squad.HasLeader && Squad.AliveBattleCount > 0;
 
-        /// <summary>[캠페인]: 미축으로 클리어하면 열린다. PR을 다 만든 뒤에 새로 만들 예정이라 지금은 아무 일도 하지 않는다 (12-23).</summary>
-        public void OnClickCampaign() { }
+        /// <summary>캠페인을 시작할 수 있나: 리더 포함 4명까지 (PR 상점에서 늘린 시작 인원은 쓰지 않는다, 12-25).</summary>
+        private bool CanStartCampaign => CanStart && Squad.Count <= MetaProgress.BaseStartUnits;
+
+        /// <summary>[캠페인] (12-25: 처음부터 열려 있음): 저장이 없으면 지금 부대로 바로 시작, 있으면 이어하기 · 새로 시작을 고른다.</summary>
+        public void OnClickCampaign()
+        {
+            if (campaign == null)
+            {
+                Debug.LogError("[MainMenu] 천하 지도 데이터가 없습니다. 2번 → 3번 메뉴를 다시 실행하세요.");
+                return;
+            }
+            if (!CampaignSave.Exists || campaignPanel == null)
+            {
+                StartNewCampaign();
+                return;
+            }
+            bool ok = CampaignSave.TryLoad(campaign, FindUnit, out var squad, out var progress);
+            campaignPanel.Open(ok ? SaveInfo(squad, progress) : null, CanStartCampaign,
+                CanStartCampaign ? $"지금 고른 부대 {Squad.Count}명으로 처음부터" : !CanStart ? "리더와 출진할 유닛을 먼저 고르세요" : $"리더 포함 {MetaProgress.BaseStartUnits}명까지만 데려갈 수 있습니다",
+                () =>
+                {
+                    RunState.ResumeCampaign(squad, progress);
+                    SceneManager.LoadScene(RunState.MapSceneName);
+                }, StartNewCampaign);
+        }
+
+        private void StartNewCampaign()
+        {
+            if (!CanStartCampaign) return;
+            Squad.RollTraitsForRun(); // 캠페인 시작: 특성을 뽑는다
+            RunState.BeginCampaign(Squad, campaign);
+            RunState.Campaign.autosave = true; // 지도에 들어가면 저장 (예전 저장을 덮어쓴다)
+            SceneManager.LoadScene(RunState.MapSceneName);
+        }
+
+        /// <summary>저장 요약: 리더 · 인원 · 턴 · 군자금 / 신야 산적 상태.</summary>
+        private static string SaveInfo(SquadState squad, CampaignProgress c)
+        {
+            var leader = squad.slots[squad.LeaderSlot];
+            string home = c.HomeLine();
+            return $"{leader.data.unitName} Lv.{leader.level} · {(c.squads.Count > 1 ? $"부대 {c.squads.Count}개" : $"부대 {squad.Count}명")} · {c.turn}턴 · 군자금 {c.gold}" + (home != "" ? "\n" + home : "");
+        }
 
         /// <summary>[PR] → 고른 리더의 이야기 전투로 (GDD 19장). 지금은 유비 편 하나.</summary>
         public void OnClickPr()
@@ -384,7 +422,7 @@ namespace UnicornRogue.MainMenu
                 Debug.LogError("[MainMenu] PR: 이야기 데이터가 없습니다. 2번 → 3번 메뉴를 다시 실행하세요.");
                 return;
             }
-            if (stagePanel != null) stagePanel.Open(story, Squad.BattleCount, i => StartPr(story, i));
+            if (stagePanel != null) stagePanel.Open(story, Squad.BattleCount, i => StartPr(story, i), i => StartBossTest(story, i));
             else StartPr(story, 0);
         }
 
@@ -408,6 +446,14 @@ namespace UnicornRogue.MainMenu
             SceneManager.LoadScene(RunState.WaveSceneName);
         }
 
+        /// <summary>보스만 테스트 (12-24, 시험용): 지금 부대의 사본을 그 보스를 만날 때의 예상 레벨로 키워 보스전 하나만 한다.</summary>
+        private void StartBossTest(PrStory story, int stage)
+        {
+            Squad.reserveOpen = MetaProgress.ReserveSlots;
+            RunState.BeginBossTest(PrTestSquad.RaisedCopy(Squad, PrTestSquad.BossLevel(stage), new System.Random()), Squad, story, stage);
+            SceneManager.LoadScene(RunState.WaveSceneName);
+        }
+
         /// <summary>그 세력의 이야기. 아직 없으면 (테스트로 고른 다른 세력 장수) 첫 이야기.</summary>
         private PrStory PrStoryFor(Faction faction)
         {
@@ -420,19 +466,6 @@ namespace UnicornRogue.MainMenu
                     if (first == null) first = st;
                 }
             return first;
-        }
-
-        /// <summary>캠페인 시작 → 천하 지도로.</summary>
-        private void StartWave()
-        {
-            if (campaign == null)
-            {
-                Debug.LogError("[MainMenu] 천하 지도 데이터가 없습니다. 2번 → 3번 메뉴를 다시 실행하세요.");
-                return;
-            }
-            Squad.RollTraitsForRun(); // 한 판 시작: 특성을 뽑는다
-            RunState.BeginCampaign(Squad, campaign);
-            SceneManager.LoadScene(RunState.MapSceneName);
         }
 
         // ── 화면 갱신 ──
@@ -476,13 +509,9 @@ namespace UnicornRogue.MainMenu
                     + $"보병서 <color=#9fd0ff>{MetaProgress.Books(ClassType.Infantry)}</color>    궁병서 <color=#9fd0ff>{MetaProgress.Books(ClassType.Archer)}</color>    "
                     + $"기병서 <color=#9fd0ff>{MetaProgress.Books(ClassType.Cavalry)}</color>";
             reserveCountText.text = $"대기 {MetaProgress.ReserveSlots}칸  <size=18>회유로 채움</size>";
-            if (campaignButton != null) campaignButton.interactable = MetaProgress.CampaignOpen;
+            if (campaignButton != null) campaignButton.interactable = CanStartCampaign || CampaignSave.Exists;
             if (campaignButtonText != null)
-            {
-                var need = FindUnit(MetaProgress.CampaignNeed);
-                campaignButtonText.text = "캠페인\n<size=18>" + (MetaProgress.CampaignOpen ? "준비 중"
-                    : need != null ? $"{need.unitName}{Ro(need.unitName)} 클리어" : "잠김") + "</size>";
-            }
+                campaignButtonText.text = CanStart && !CanStartCampaign && !CampaignSave.Exists ? $"캠페인\n<size=18>{MetaProgress.BaseStartUnits}명까지</size>" : "캠페인";
             if (prButton != null) prButton.interactable = CanStart;
 
             if (skillTestText != null)

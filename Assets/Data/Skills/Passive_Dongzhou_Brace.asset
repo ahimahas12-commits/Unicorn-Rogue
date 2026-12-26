@@ -15,7 +15,7 @@ MonoBehaviour:
   skillName: "\uCC3D \uC138\uC6B0\uAE30"
   description: "\uAE30\uBCD1\uC5D0\uAC8C \uACF5\uACA9\uBC1B\uC73C\uBA74 (\uB9DE\uB4E0
     \uBE57\uB098\uAC00\uB4E0) 50% \uD655\uB960\uB85C \uBC18\uACA9\uD55C\uB2E4.\n\uACF5\uACA9
-    \uBC30\uC728 -(\uC18C)\n\uB2E8\uC810: \uC790\uC2E0 \uD68C\uD53C -10%"
+    \uBC30\uC728 -(\uC18C)"
   usableRow: 0
   trigger: 11
   chance: 50
@@ -36,8 +36,9 @@ MonoBehaviour:
   selfAttackPercent: 0
   selfDefensePercent: 0
   selfAccuracyPercent: 0
-  selfEvasionPercent: -10
+  selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

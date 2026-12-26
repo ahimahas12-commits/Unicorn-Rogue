@@ -12,19 +12,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 665842763781842ecbb43fa9e87142ad, type: 3}
   m_Name: Gimmick_ChenYing
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.BossGimmickData
-  gimmickName: "\uC0AC\uB0E5\uAC10 \uC9C0\uBAA9"
-  description: "\uBCF4\uB77C \uC120\uC758 \uC544\uAD70 \uD558\uB098\uC5D0\uAC8C \uBE44\uCC28\uB97C
-    \uD798\uAECF \uB358\uC838 \uD070 \uD53C\uD574\uB97C \uC8FC\uACE0 \uBB36\uB294\uB2E4.
-    \uC9C0\uBAA9\uB41C \uC720\uB2DB\uC774 [\uBC29\uC5B4] \uC911\uC774\uBA74 \uD53C\uD574\uAC00
-    \uC904\uACE0 \uBB36\uC774\uC9C0 \uC54A\uB294\uB2E4."
+  gimmickName: "\uADF8\uBB3C\uC904"
+  description: "\uB77C\uC6B4\uB4DC\uAC00 \uC2DC\uC791\uB420 \uB54C\uB9C8\uB2E4 \uC544\uAD70
+    1\uBA85\uC5D0\uAC8C \uB9D0\uC548\uC7A5\uC5D0 \uC774\uC740 \uADF8\uBB3C\uC744
+    \uB358\uC9C4\uB2E4. \uADF8\uBB3C\uC5D0 \uAC78\uB9B0 \uCC44 \uACF5\uACA9\uD558\uBA74
+    \uC904\uC774 \uD33D\uD33D\uD574\uC9C0\uACE0, \uB610 \uACF5\uACA9\uD558\uBA74
+    \uBC14\uB85C \uB9D0\uC5D0 \uB04C\uB824\uAC04\uB2E4. \uD33D\uD33D\uD55C \uC904\uC774
+    3\uAC1C\uAC00 \uB418\uB294 \uC21C\uAC04 \uC9C4\uC751\uC774 \uB9D0\uC5D0\uC11C
+    \uB5A8\uC5B4\uC838 \uBB34\uB108\uC9C0\uACE0 \uADF8\uBB3C\uC774 \uBAA8\uB450 \uD480\uB9B0\uB2E4.
+    \uC544\uAD70\uC774 \uBAA8\uB450 \uADF8\uBB3C\uC5D0 \uAC78\uB9AC\uBA74 \uC804\uC6D0\uC774
+    \uB04C\uB824\uAC04\uB2E4. \uB9D0\uC744 \uD0C4 \uB3D9\uC548 \uBC1B\uB294 \uD53C\uD574
+    -80%, \uBD80\uD558\uB294 -50%. \uB450 \uBC88 \uB5A8\uC5B4\uC9C0\uBA74 \uB9D0\uC774
+    \uB2EC\uC544\uB098\uACE0 \uBD80\uD558\uB4E4\uB3C4 \uB3C4\uB9DD\uCE58\uBA70 (\uBD80\uD558\uAC00
+    \uBA3C\uC800 \uBAA8\uB450 \uC4F0\uB7EC\uC9C0\uBA74 \uC2A4\uC2A4\uB85C \uB9D0\uC744
+    \uBC84\uB9B0\uB2E4), \uADF8 \uB4A4\uB85C\uB294 \uB77C\uC6B4\uB4DC\uAC00 \uC2DC\uC791\uB420
+    \uB54C\uB9C8\uB2E4 \uD55C \uBC88 \uB354 \uACF5\uACA9\uD55C\uB2E4."
   type: 4
   cancel: 0
-  cancelHint: "\uC9C4\uC751 \uBB34\uB108\uB728\uB9AC\uAE30 \xB7 \uC9C0\uBAA9\uB41C
-    \uC720\uB2DB\uC740 [\uBC29\uC5B4]\uB85C \uBC84\uD2F0\uAE30"
-  warnLine: "\uC800\uB188\uC774 \uC624\uB298\uC758 \uC0AC\uB0E5\uAC10\uC774\uB2E4.
-    \uB193\uCE58\uC9C0 \uB9C8\uB77C!"
-  fireLine: "\uBE44\uCC28\uB97C \uBC1B\uC544\uB77C!"
-  cancelLine: "\uCCC7, \uC0AC\uB0E5\uAC10\uC774 \uB364\uBCBC\uB4E4\uB2E4\uB2C8...!"
+  cancelHint: 
+  warnLine: "\uC0AC\uB0E5\uAC10\uC774 \uB9CE\uAD6C\uB098. \uADF8\uBB3C\uC744 \uB358\uC838\uB77C!"
+  fireLine: "\uC5B4\uB514 \uD55C\uBC88 \uB04C\uB824\uC640 \uBD10\uB77C!"
+  cancelLine: "\uC904\uC774... \uC774\uB188\uB4E4\uC774 \uB098\uB97C \uB2F9\uACA8?!"
   skill: {fileID: 11400000, guid: fd7207e8dea3049fc8b7ac2f64680aa1, type: 2}
   follower: {fileID: 0}
   targets: 1
@@ -32,6 +40,24 @@ MonoBehaviour:
   awakenedCounterBonus: 30
   reviveHpPercent: 50
   awakenedReviveHpPercent: 70
+  bossHpPercent: 180
+  followerGuardPercent: 0
+  followerPower: 50
+  powerPerFollowerHit: 60
+  maxFollowerHits: 3
+  callTimes: 0
+  callDelayRounds: 2
+  callLine: "\uD55C \uB188\uB3C4 \uBE60\uC9D0\uC5C6\uC774 \uAC78\uB838\uAD6C\uB098!"
+  rageSkill: {fileID: 11400000, guid: 0237b7d8ecfd543d1a8bd47314bfbec0, type: 2}
+  rageHpPercent: 50
+  rageLine: "\uB9D0 \uB530\uC704 \uC5C6\uC5B4\uB3C4, \uC774 \uBE44\uCC28 \uD558\uB098\uBA74
+    \uCDA9\uBD84\uD558\uB2E4!"
+  halveBreakOnWarn: 0
+  rideGuardPercent: 80
+  rideFollowerGuardPercent: 50
+  ropeNeed: 3
+  ropeFalls: 2
+  alternateSkills: 1
   firstWarnRound: 2
   restRounds: 2
-  builderVersion: 28
+  builderVersion: 49

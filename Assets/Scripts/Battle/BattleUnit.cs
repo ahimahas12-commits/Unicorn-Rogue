@@ -38,28 +38,28 @@ namespace UnicornRogue.Battle
         public bool stunned;
         /// <summary>이 라운드까지는 기절에 다시 걸리지 않는다.</summary>
         public int stunImmuneUntilRound;
-        /// <summary>명중 감소 (화살비). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>명중 감소 (화살비). 이 유닛의 행동 2번이 끝나면 풀린다 (BattleSimulator.StatTurns).</summary>
         public int accuracyDown;
-        /// <summary>방어 감소 % (흔들기). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>방어 감소 % (흔들기). 이 유닛의 행동 2번이 끝나면 풀린다 (BattleSimulator.StatTurns).</summary>
         public int defenseDownPercent;
-        /// <summary>회피 상승 (치고 빠지기). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>회피 상승 (치고 빠지기). 이 유닛의 행동 2번이 끝나면 풀린다 (BattleSimulator.StatTurns).</summary>
         public int evasionUp;
-        /// <summary>속도 감소 % (발목 사격). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>속도 감소 % (발목 사격). 이 유닛의 행동 2번이 끝나면 풀린다 (BattleSimulator.StatTurns).</summary>
         public int speedDownPercent;
-        /// <summary>공격 감소 % (GDD 18.4). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>공격 감소 % (GDD 18.4). 이 유닛의 행동 2번이 끝나면 풀린다 (BattleSimulator.StatTurns).</summary>
         public int attackDownPercent;
-        /// <summary>표식: 이 유닛을 치는 적의 명중률 +20%p, 받는 피해 +10%. 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>표식: 이 유닛을 치는 적의 명중률 +20%p, 받는 피해 +25%. 행동 2번이 끝나거나 표식 터뜨리기에 쓰이면 풀린다.</summary>
         public bool marked;
         /// <summary>몰매: 표식이 걸린 동안 맞은 횟수 (표식이 풀리면 0).</summary>
         public int markHits;
-        /// <summary>속도 상승 % (날랜 몸). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>속도 상승 % (날랜 몸). 이 유닛의 행동 2번이 끝나면 풀린다 (BattleSimulator.StatTurns).</summary>
         public int speedUpPercent;
         /// <summary>바위 뒤로: 이번 행동이 끝나면 걸 회피 상승</summary>
         public int pendingEvasionUp;
-        /// <summary>방어 상승 % (베고 막기). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>방어 상승 % (베고 막기). 이 유닛의 행동 2번이 끝나면 풀린다 (BattleSimulator.StatTurns).</summary>
         public int defenseUpPercent;
         public int pendingDefenseUp;
-        /// <summary>가드 불가 (방패 꿰기). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
+        /// <summary>가드 불가 (가드 파괴). 이 유닛의 다음 행동 1번이 끝나면 풀린다.</summary>
         public bool guardBroken;
         /// <summary>마지막으로 공격한 적 · 그 라운드 (농성 반격 같은 '스스로 대상을 고르는 효과'가 쓴다, 12-22)</summary>
         public BattleUnit lastAttackTarget;
@@ -68,31 +68,53 @@ namespace UnicornRogue.Battle
         public float breakCarry;
         /// <summary>낙성 농성 (리더 효과): HP 1로 버티기를 이미 썼나</summary>
         public bool lastStandUsed;
+        /// <summary>낙성의 인장 (아이템): HP 1로 버티기를 이미 썼나</summary>
+        public bool lastStandSelfUsed;
         /// <summary>지연 (GDD 14.4): 차례가 라운드 맨 뒤로 밀린다 (이미 움직였으면 다음 라운드 맨 뒤). 이 유닛이 행동하면 풀린다.</summary>
         public bool delayed;
         /// <summary>이 라운드까지는 지연에 다시 걸리지 않는다.</summary>
         public int delayImmuneUntilRound;
-        /// <summary>묶임 (형남, 12-23): 다음 행동이 끝날 때까지 회피 0 · 속도 -10% · 패시브가 발동하지 않음 (보스는 패시브 유지).</summary>
+        /// <summary>묶임 (형남): 행동 2번이 끝날 때까지 (12-25, 전에는 1번) 회피 0 · 속도 -10% · 패시브가 발동하지 않음 (보스는 패시브 유지).</summary>
         public bool bound;
-        /// <summary>묶임이 행동 1번 더 이어지나 (몰아붙이기)</summary>
+        /// <summary>묶임이 다음 행동 뒤에 행동 몇 번 더 이어지나 (걸릴 때 1, 몰아붙이기로 +1)</summary>
         public int boundExtra;
         /// <summary>이 라운드까지는 다시 묶이지 않는다.</summary>
         public int boundImmuneUntilRound;
         /// <summary>추격 본능: 이번 행동이 끝나면 걸 속도 상승 %</summary>
         public int pendingSpeedUp;
         /// <summary>묶여서 패시브가 발동하지 않는 상태인가. 적 보스(리더)는 묶여도 패시브가 그대로다. (능력치 ±는 묶여도 그대로)</summary>
-        public bool PassivesOff => bound && !(team == Team.Enemy && IsLeader);
+        public bool BindPassivesOff => bound && !(team == Team.Enemy && IsLeader);
+        /// <summary>지금 패시브가 발동하지 않는 상태인가: 묶임 또는 무너짐 (무너짐은 보스도, 12-24).</summary>
+        public bool PassivesOff => broken || BindPassivesOff;
         /// <summary>이번 라운드에 공격받았나 (몰려 베기).</summary>
         public bool attackedThisRound;
 
-        // 물고 늘어지기: 디버프마다 '행동 1번 더' 남은 횟수 (0이면 다음 행동 뒤 풀림)
+        // 다음 행동 뒤에 '행동 몇 번 더' 남나 (0이면 다음 행동 뒤 풀림). 능력치 ↑↓는 걸릴 때 1, 물고 늘어지기로 연장되면 +1
         public int stunExtra, tauntExtra, markExtra, accuracyDownExtra, defenseDownExtra, speedDownExtra, attackDownExtra;
+        public int evasionUpExtra, speedUpExtra, defenseUpExtra;
+
+        // 보스 기믹 '몰매' (화면 표시용, BattleSimulator가 맞춘다)
+        /// <summary>부하가 살아 있어서 받는 피해 −% (0 = 없음)</summary>
+        public int followerGuardPercent;
+        /// <summary>몰매 (산적두목): 이번 몰매에서 부하가 맞힌 횟수 · 그만큼 커진 마지막 한 방의 공격 배율 (+%). 0 = 없음</summary>
+        public int mobStack, mobStackPower;
+
+        /// <summary>몰매 표적 (디버프, 산적두목 기믹): 예고부터 몰매가 끝나거나 취소될 때까지</summary>
+        public bool mobTarget;
+
+        // 보스 기믹 '그물줄' (진응, BattleSimulator가 맞춘다)
+        /// <summary>그물줄 (디버프): 0 없음 · 1 그물 · 2 팽팽 · 3 끌려감 (바로 터진다)</summary>
+        public int ropeStage;
+        /// <summary>보스가 말을 타고 있어서 받는 피해 −% (보스 · 부하, 0 = 없음) · 지금 팽팽한 줄 수 · 말에서 떨어지는 줄 수 (줄 수는 보스만)</summary>
+        public int rideGuardPercent, ropeTaut, ropeNeed;
 
         // 무너짐 (GDD 14.2)
         /// <summary>버팀칸 최대 (UnitData.breakSlots, 최소 1)</summary>
         public int breakMax;
         /// <summary>남은 버팀칸</summary>
         public int breakSlots;
+        /// <summary>무너져서 이미 행동을 한 번 잃었나 (그 라운드가 끝나면 일어난다)</summary>
+        public bool brokenTurnLost;
         /// <summary>무너짐: 다음 행동이 취소되고, 그때까지 받는 피해 +50% · 디버프 100%</summary>
         public bool broken;
 
@@ -113,7 +135,7 @@ namespace UnicornRogue.Battle
         public int extraActionRound;
         /// <summary>방패 세우기: 다음 행동까지 가드 확률 +%p</summary>
         public int guardUpChance;
-        /// <summary>[방어] 명령 (12-21): 차례를 넘기고 다음 행동까지 받는 피해 −50%</summary>
+        /// <summary>[방어] 명령 (12-21): 차례를 넘기고 다음 행동까지 받는 피해 −50%, 버팀칸이 깎이지 않음</summary>
         public bool defending;
         /// <summary>적 전용: 이 전투에서 쓸 수 있는 액티브 (웨이브 데이터의 보스별 제한). 비어 있으면 배울 수 있는 것 전부.</summary>
         public List<ActiveSkillData> enemyActives;
@@ -196,8 +218,8 @@ namespace UnicornRogue.Battle
             }
         }
 
-        /// <summary>기절 · 도발에 걸려 있나.</summary>
-        public bool HasStatus => stunned || broken || (tauntedBy != null && tauntedBy.IsAlive);
+        /// <summary>디버프가 하나라도 걸려 있나 (무너짐 포함, 12-25. 전에는 기절 · 도발 · 무너짐만).</summary>
+        public bool HasStatus => broken || System.Array.Exists(AllDebuffs, HasDebuff);
         /// <summary>이번 라운드에 이미 차례가 지나갔나 (지연 베기).</summary>
         public bool actedThisRound;
 
@@ -226,8 +248,8 @@ namespace UnicornRogue.Battle
         public bool HasStatMods => traits.Count > 0 || member != null || level > 1;
 
         /// <summary>
-        /// 적 레벨을 정한다 (PR 모드). 레벨업 1번의 평균 성장만큼 오른다:
-        /// HP +3%, 공격 · 방어 · 속도 +0.67%, 명중 · 회피 +0.67, 치명 +0.33 (부대원은 이 중 2개가 무작위로 오름). HP는 가득 찬 상태로.
+        /// 적 레벨을 정한다 (PR 모드). 부대원과 같은 성장 (12-24): 레벨마다 Lv1 능력치의 HP +12%, 공격 · 방어 +10%
+        /// + 무작위 포인트 3개의 평균 (SquadMember.BaseGrowth · AverageGainPerLevel). HP는 가득 찬 상태로.
         /// </summary>
         public void SetEnemyLevel(int lv)
         {
@@ -254,7 +276,7 @@ namespace UnicornRogue.Battle
             {
                 int ups = level - 1;
                 // 레벨업 평균 (실제 수치, 12-21). SquadMember.SetEnemyGrowth와 같게
-                if (stat != TraitTable.HP) flat += UnityEngine.Mathf.RoundToInt(ups * SquadMember.AverageGainPerLevel(stat));
+                if (stat != TraitTable.HP) flat += SquadMember.BaseGrowth(data, stat, ups) + UnityEngine.Mathf.RoundToInt(ups * SquadMember.AverageGainPerLevel(stat));
             }
         }
 
@@ -262,7 +284,24 @@ namespace UnicornRogue.Battle
         public bool IsLeader => data.isLeader;
         public float HpRatio => maxHp <= 0 ? 0f : hp / (float)maxHp;
         public bool HasClass(ClassType c) => (data.classTypes & c) != 0;
-        public string Name => (team == Team.Ally ? "[아군]" : "[적군]") + (IsLeader ? "★" : "") + data.unitName;
+        /// <summary>정예 (적 전용, 12-25): 버팀칸 +1, 살아 있는 동안 유닛 데이터의 정예 리더 효과를 부대에 준다. 회유 불가.</summary>
+        public bool elite;
+        public const int EliteBreakBonus = 1;
+        public const string ElitePrefix = "정예 ";
+        /// <summary>정예가 부대에 주는 리더 효과 (정예가 아니거나 없으면 null)</summary>
+        public LeaderEffectData EliteEffect => elite ? data.eliteEffect : null;
+        /// <summary>화면에 보이는 이름 (★ 리더 · 정예)</summary>
+        public string DisplayName => (IsLeader ? "★" : "") + (elite ? ElitePrefix : "") + data.unitName;
+        public string Name => (team == Team.Ally ? "[아군]" : "[적군]") + DisplayName;
+
+        /// <summary>전투에 넣은 뒤 정예로 만든다 (버팀칸 +1).</summary>
+        public void MakeElite()
+        {
+            if (elite) return;
+            elite = true;
+            breakMax += EliteBreakBonus;
+            breakSlots = breakMax;
+        }
 
         /// <summary>켜진 패시브로 바뀐 자신 능력치 배율 (0 HP · 1 공격 · 2 방어 · 3 명중 · 4 회피 · 5 치명 · 6 속도).</summary>
         public float SelfFactor(int stat) => PassiveSkillData.SelfFactor(passives, stat);

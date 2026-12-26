@@ -54,7 +54,7 @@ namespace UnicornRogue
         HighestMaxHp, // 열과 상관없이 최대 HP가 가장 높은 적
         LowestHpFrontFirst, // 전열 우선 (전열이 비면 후열), 그중 남은 HP가 가장 낮은 적
         HighestEvasionFrontFirst, // 전열 우선 (전열이 비면 후열), 그중 회피가 가장 높은 적
-        StatusFirst,  // 기절 · 도발에 걸린 적 우선 (열 상관없이), 없으면 전열 우선
+        StatusFirst,  // 디버프가 걸린 적 우선 (열 상관없이, 무너짐 포함), 없으면 전열 우선
         LowHpInfantryFirst, // HP가 절반 아래인 보병 계열 적 우선 (열 상관없이, HP 비율 낮은 순), 없으면 전열 우선
         BoundFirst,   // 묶인 적 우선 (열 상관없이), 없으면 전열 우선 (몰이 돌격)
         AnyRow,       // 전열 · 후열 아무나 (비차 던지기). 자동이면 아직 안 묶인 적 중 공격이 가장 높은 적
@@ -77,7 +77,7 @@ namespace UnicornRogue
         SelfAttackedByWeapon, // 내가 (weaponType) 무기로 공격받았을 때 (맞든 빗나가든) — 하후돈 화살 반격
         SelfAttackedByClass,  // 내가 (targetClass) 유닛에게 공격받았을 때 (맞든 빗나가든) — 동주병 창 세우기
         AllyEvaded,           // (다른) 아군이 적의 공격을 회피했을 때 — 그림자 사수 덤불 엄호
-        FrontAllyHit,         // 전열의 (다른) 아군이 자기 차례의 공격으로 적을 맞혔을 때 (행동 1번에 1번) — 장궁병 연계 사격
+        FrontAllyHit,         // 전열의 (다른) 아군이 자기 차례의 공격으로 적을 맞혔을 때 (행동 1번에 1번) — 의용궁병 연계 사격
     }
 
     /// <summary>패시브의 효과.</summary>
@@ -92,11 +92,11 @@ namespace UnicornRogue
         EvasionVsWeapon,  // 이 무기 타입의 공격을 받을 때 회피 + (value)
         AttackPerAlly,    // 부대의 다른 (allyClass) 유닛 1기당 공격 +% (value)
         PowerByTargetHp,  // 위력 + value% × (적 남은 HP ÷ 적 최대 HP)
-        HealLowestAlly,   // HP 비율이 가장 낮은 아군 회복 (최대 HP의 value%)
+        HealLowestAlly,   // HP 비율이 가장 낮은 아군 회복 (고치는 유닛 최대 HP의 value%)
         AttackUpWhenHit,  // 공격받을 때마다 공격 +value% (최대 maxValue%), 자신이 다음에 공격하고 나면 원래대로
         GuardChanceAura,  // 같은 열 (다른) 아군의 가드 확률 +value (%p)
         DefensePerRowClass, // 같은 열의 (allyClass) 유닛(자신 포함) 1명마다 자신 방어 +value% (최대 maxValue%)
-        HealOnGuard,      // 가드에 성공하면 자신 HP를 최대 HP의 value% 회복
+        HealOnGuard,      // 가드에 성공하면 chance% 확률로 자신 HP를 최대 HP의 value% 회복
         DefenseDownOnHit, // 내가 공격해 맞힌 적은 그 적의 다음 행동이 끝날 때까지 방어 -value%
         EvasionUpAfterAttack, // 공격한 뒤 내 다음 행동이 끝날 때까지 회피 +value
         StatOnly,         // 특별한 효과 없이 자신 능력치 ±% 만 (selfXxxPercent)
@@ -110,8 +110,8 @@ namespace UnicornRogue
         ReverseCover,       // 내가 공격받을 때 같은 열 (리더 아닌) 아군이 chance% 확률로 대신 맞음 (부하 방패)
         AttackUpOnAllyDeath,  // 아군이 쓰러질 때마다 공격 +value% (최대 maxValue%), 전투 끝까지 (분노)
         AttackUpWhenLowHp,    // 내 HP가 절반 이하면 공격 +value% (배수진)
-        SpeedUpWhenMoraleAdvantage,   // 우리 사기가 우세 이상이면 속도 +value% (추격전)
-        DefenseUpWhenMoraleAdvantage, // 우리 사기가 우세 이상이면 방어 +value% (정예의 긍지)
+        SpeedUpWhenMoraleAdvantage,   // (조조군, 사기 개편 뒤 다시 설계) 적이 쓰면: 우리 부대가 동요 이하일 때 속도 +value% (추격전)
+        DefenseUpWhenMoraleAdvantage, // (조조군, 사기 개편 뒤 다시 설계) 적이 쓰면: 우리 부대가 동요 이하일 때 방어 +value% (정예의 긍지)
         MoraleDownOnHit,      // 내 공격이 맞으면 chance% 확률로 상대 사기 −1 (= 우리 쪽으로 1칸) (기세 꺾기)
         AttackPerMoraleLead,  // 우리 사기가 밀어붙인 칸 수 × value% 공격 (최대 maxValue%) (장료 적진 휘젓기)
         ExtraActionOnKillOrBreak, // 적을 쓰러뜨리거나 무너뜨리면 한 번 더 행동 (라운드당 1번) (장료 질풍 연격)
@@ -131,6 +131,10 @@ namespace UnicornRogue
         SpeedUpOnBind,        // 적이 묶이면 내 다음 행동이 끝날 때까지 속도 +value% (계양 기병 추격 본능)
         DamageCutFromBound,   // 묶인 적에게 받는 피해 −value% (계양 기병 기선 제압)
         HealOnBoundKill,      // 묶인 적을 쓰러뜨리면 자신 HP를 최대 HP의 value% 회복 (계양 기병 사냥의 성과)
+        ExtraBreakOnHit,      // 내 공격이 맞으면 chance% 확률로 버팀칸 −value 더 (약점이 아니어도) (단창기병 빈틈 찌르기)
+        DefenseDownOnBreakChip, // 내가 버팀칸을 깎은 적은 그 적의 행동 2번 동안 방어 -value% (단창기병 흔들기)
+        DefensePerRowAlly,    // 같은 열의 다른 아군 1명마다 (병종 상관없이) 자신 방어 +value% (장착 아이템 대열 깃발)
+        LastStandSelf,        // 전투마다 한 번, 쓰러질 피해를 받아도 HP 1로 버틴다 (장착 아이템 낙성의 인장)
     }
 
     /// <summary>리더 효과 종류.</summary>
@@ -152,6 +156,8 @@ namespace UnicornRogue
         AttackByLeaderMissingHp, // 리더 HP가 낮을수록 부대 전원 공격 상승 (잃은 HP 비율 × percent%, 최대 percent%) (엄안 노장의 고집)
         LastStand,            // 아군이 쓰러질 때 percent% 확률로 HP 1로 버팀 (유닛마다 전투당 1번, 리더 자신 제외) (유순 낙성 농성)
         BoundDamageUp,        // 묶인 적은 우리 부대에게 받는 피해 +percent% (진응 사냥 대형)
+        SquadAttackUp,        // 부대 전원 공격 +percent% (정예 탈영병)
+        SquadAccCrit,         // 부대 전원 명중 +percent, 치명 +maxPercent%p (정예 척후병)
     }
 
     /// <summary>스킬 배율 표기: ±20 = 소, ±40 = 중, ±60 = 대.</summary>
@@ -255,7 +261,7 @@ namespace UnicornRogue
             else switch (s.targetRule)
             {
                 case TargetRule.HighestMaxHp:             t = "최대 HP가 가장 높은 적"; break;
-                case TargetRule.StatusFirst:              t = "무너짐 · 기절 · 도발 걸린 적 먼저, 없으면 전열"; break;
+                case TargetRule.StatusFirst:              t = "디버프 걸린 적 먼저, 없으면 전열"; break;
                 case TargetRule.BackFirst:                t = "후열 적 (표식 걸린 적 먼저)"; break;
                 case TargetRule.LowestHpFrontFirst:       t = "전열에서 HP가 가장 낮은 적"; break;
                 case TargetRule.HighestEvasionFrontFirst: t = "전열에서 회피가 가장 높은 적"; break;

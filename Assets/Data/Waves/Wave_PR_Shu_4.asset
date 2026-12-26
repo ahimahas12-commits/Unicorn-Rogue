@@ -793,4 +793,4 @@ MonoBehaviour:
       weight: 1
     minUnits: 5
     maxUnits: 6
-  builderVersion: 4
+  builderVersion: 8

@@ -83,7 +83,7 @@ namespace UnicornRogue.MainMenu
             if (lockedRoot != null) lockedRoot.SetActive(true);
         }
 
-        /// <param name="level">현재 레벨 (스킬 습득 여부를 정함)</param>
+        /// <param name="level">현재 레벨 (표시용)</param>
         /// <param name="expRatio">경험치 바 비율 0~1</param>
         public void Show(UnitData data, int level, float expRatio)
         {
@@ -113,17 +113,18 @@ namespace UnicornRogue.MainMenu
             // 스킬
             for (int i = 0; i < activeSlots.Length; i++)
             {
-                var sk = data.learnableActives != null && i < data.learnableActives.Length ? data.learnableActives[i] : null;
+                var sk = SquadMember.ActiveOf(data, i);
                 activeSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null, SquadMember.SkillOpen(data, level, true, i),
-                    SkillSlotView.NeedShort(true, i, false), SkillSlotView.NeedLong(true, i, false));
+                    sk != null ? RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null, SquadMember.SkillOpen(data, i),
+                    SkillSlotView.NeedShort(i, false), SkillSlotView.NeedLong);
             }
+            // 패시브: 고유 패시브 하나 (보스 장수는 3개). 처음부터 늘 켜져 있다
+            var passives = data.Passives;
             for (int i = 0; i < passiveSlots.Length; i++)
             {
-                var sk = data.learnablePassives != null && i < data.learnablePassives.Length ? data.learnablePassives[i] : null;
-                passiveSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + sk.description : null, SquadMember.SkillOpen(data, level, false, i),
-                    SkillSlotView.NeedShort(false, i, false), SkillSlotView.NeedLong(false, i, false));
+                var sk = passives != null && i < passives.Length ? passives[i] : null;
+                passiveSlots[i].gameObject.SetActive(sk != null);
+                if (sk != null) passiveSlots[i].Set(sk.skillName, RowPrefix(sk.usableRow) + sk.description, true, "", "");
             }
 
             // 상세
@@ -167,11 +168,11 @@ namespace UnicornRogue.MainMenu
             return i >= 0 && i < values.Length ? values[i] : 0;
         }
 
-        /// <summary>가드 패시브가 켜졌을 때의 확률 (가드 패시브가 없으면 0).</summary>
+        /// <summary>가드 패시브의 확률 (가드 패시브가 없으면 0).</summary>
         public static int BaseGuardChance(UnitData d)
         {
-            if (d == null || d.learnablePassives == null) return 0;
-            foreach (var p in d.learnablePassives)
+            if (d == null || d.Passives == null) return 0;
+            foreach (var p in d.Passives)
                 if (p != null && p.effect == PassiveEffect.Guard && p.trigger == PassiveTrigger.SelfAttacked) return p.chance;
             return 0;
         }

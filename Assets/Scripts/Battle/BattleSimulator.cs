@@ -28,22 +28,22 @@ namespace UnicornRogue.Battle
 
         public int safetyMaxRounds = 50;
 
-        // ── 사기 줄다리기 (GDD 14.3, 임시 수치) ──
-        /// <summary>막대 한쪽 끝 칸 수</summary>
-        public const int MoraleMax = 6; // 12-21: 5 → 6칸
-        /// <summary>우세: 이 칸 이상 → 공격 +10%, 치명 +10%p</summary>
-        public const int MoraleAdvantageAt = 2;
-        /// <summary>압도: 이 칸 이상 → 공격 +20%, 방어 +20%, 치명 +10%p</summary>
-        public const int MoraleDominateAt = 4;
-        public const int MoraleAdvantageAttack = 10;
-        public const int MoraleDominateAttack = 20;
-        public const int MoraleDominateDefense = 20;
-        public const int MoraleCritBonus = 10;
-        /// <summary>사기 붕괴 뒤 막대가 돌아가는 칸 (우세)</summary>
-        public const int MoraleAfterCollapse = 2;
-        public const int MoraleKill = 1;
-        public const int MoraleBreak = 1;
-        public const int MoraleLeaderKill = 3;
+        // ── 사기 (GDD 14.3, 12-24 다시 만듦, 임시 수치): 우리 부대만 가진 자원. 높으면 평소대로, 낮으면 벌칙 ──
+        /// <summary>가득 찬 사기 (첫 전투는 가득 차서 시작)</summary>
+        public const int MoraleMax = 10;
+        /// <summary>동요: 이 값 이하 → 아군 명중 −, 적 치명 +</summary>
+        public const int MoraleShakenAt = 4;
+        /// <summary>공포: 이 값 이하 → 동요 효과 + 아군 공격 −</summary>
+        public const int MoraleFearAt = 2;
+        public const int MoraleAccuracyDown = 10;
+        public const int MoraleEnemyCrit = 10;
+        public const int MoraleFearAttackDown = 20;
+        /// <summary>이 라운드 수가 지날 때마다 사기 −1</summary>
+        public const int MoraleDrainRounds = 1;
+        // 오름: 적을 무너뜨림 · 쓰러뜨림 · 적 리더를 쓰러뜨림
+        public const int MoraleEnemyBreak = 1, MoraleEnemyKill = 1, MoraleEnemyLeaderKill = 2;
+        // 내림: 아군이 무너짐 · 쓰러짐 · 아군 리더가 쓰러짐
+        public const int MoraleAllyBreak = 1, MoraleAllyDeath = 2, MoraleAllyLeaderDeath = 3;
 
         // ── 무너짐 (GDD 14.2, 임시 수치) ──
         /// <summary>무너진 유닛이 받는 피해 +%</summary>
@@ -52,33 +52,71 @@ namespace UnicornRogue.Battle
         public const int BindSpeedDownPercent = 10;
         /// <summary>[방어] 명령: 다음 행동까지 받는 피해 −% (12-21)</summary>
         public const int DefendDamageCutPercent = 50;
+        /// <summary>[방어] 명령: 바로 회복하는 버팀칸 (12-24). 방어하는 동안 공격으로는 버팀칸이 깎이지 않는다</summary>
+        public const int DefendBreakRecover = 1;
+        /// <summary>명중 · 회피 · 공격 · 방어 · 속도 ↑↓가 · 표식이 이어지는 횟수 (그 유닛의 행동 기준, 12-24). 기절 · 도발 · 지연 · 묶임 · 가드는 다음 행동 1번</summary>
+        public const int StatTurns = 2;
 
-        /// <summary>사기 막대 (-6 ~ +6). + = 아군 쪽으로 밀림 (아군 우세), - = 적 우세. 전투마다 0에서 시작.</summary>
-        public int Morale { get; private set; }
+        /// <summary>묶임이 이어지는 행동 수 (12-25: 1 → 2. 묶는 유닛이 느려서 몰이 돌격이 노리기 전에 풀렸다)</summary>
+        public const int BindTurns = 2;
 
-        /// <summary>전투 시작 사기 (전고 아이템, 12-21). 전투가 시작되기 전에만 부른다.</summary>
-        public void SetStartMorale(int value) => Morale = Mathf.Clamp(value, -MoraleMax, MoraleMax);
+        /// <summary>능력치 ↑↓를 새로 걸 만한가: 더 센 값이거나, 같은 값인데 남은 횟수가 줄어 있을 때.</summary>
+        private static bool StatRefreshes(int now, int nowExtra, int value) => now < value || (now == value && nowExtra < StatTurns - 1);
 
-        /// <summary>이 팀 입장에서 본 사기 (+ = 이 팀이 우세).</summary>
-        public int MoraleOf(Team team) => team == Team.Ally ? Morale : -Morale;
-
-        /// <summary>이 팀의 사기 단계 이름 (우세 · 압도, 없으면 빈칸).</summary>
-        public string MoraleStateName(Team team)
+        /// <summary>능력치 ↑↓를 건다 (행동 StatTurns번 동안). 더 센 것이 걸려 있으면 그대로 둔다.</summary>
+        private static void SetStat(ref int now, ref int nowExtra, int value)
         {
-            int m = MoraleOf(team);
-            return m >= MoraleDominateAt ? "압도" : m >= MoraleAdvantageAt ? "우세" : "";
+            if (!StatRefreshes(now, nowExtra, value)) return;
+            now = value;
+            nowExtra = StatTurns - 1;
         }
 
-        private float MoraleAttackFactor(BattleUnit u)
+        /// <summary>행동 1번이 끝났다: 남은 횟수를 줄이고, 다 됐으면 푼다.</summary>
+        private static void TickStat(ref int now, ref int nowExtra)
         {
-            int m = MoraleOf(u.team);
-            return m >= MoraleDominateAt ? 1f + MoraleDominateAttack / 100f : m >= MoraleAdvantageAt ? 1f + MoraleAdvantageAttack / 100f : 1f;
+            if (nowExtra > 0) nowExtra--; else now = 0;
         }
 
-        private float MoraleDefenseFactor(BattleUnit u) =>
-            MoraleOf(u.team) >= MoraleDominateAt ? 1f + MoraleDominateDefense / 100f : 1f;
+        private static void TickStats(BattleUnit u)
+        {
+            TickStat(ref u.accuracyDown, ref u.accuracyDownExtra);
+            TickStat(ref u.defenseDownPercent, ref u.defenseDownExtra);
+            TickStat(ref u.speedDownPercent, ref u.speedDownExtra);
+            TickStat(ref u.attackDownPercent, ref u.attackDownExtra);
+            TickStat(ref u.evasionUp, ref u.evasionUpExtra);
+            TickStat(ref u.speedUpPercent, ref u.speedUpExtra);
+            TickStat(ref u.defenseUpPercent, ref u.defenseUpExtra);
+        }
 
-        private int MoraleCrit(BattleUnit u) => MoraleOf(u.team) >= MoraleAdvantageAt ? MoraleCritBonus : 0;
+        /// <summary>우리 부대의 사기 (0 ~ MoraleMax).</summary>
+        public int Morale { get; private set; } = MoraleMax;
+
+        /// <summary>전투 시작 사기 (앞 전투에서 이어진 값 + 전고). 전투가 시작되기 전에만 부른다.</summary>
+        public void SetStartMorale(int value) => Morale = Mathf.Clamp(value, 0, MoraleMax);
+
+        /// <summary>사기 단계 이름 (동요 · 공포, 평소면 빈칸).</summary>
+        public static string MoraleStateName(int morale) => morale <= MoraleFearAt ? "공포" : morale <= MoraleShakenAt ? "동요" : "";
+
+        /// <summary>사기가 낮을 때 아군 공격 배율</summary>
+        private float MoraleAttackFactor(BattleUnit u) =>
+            u.team == Team.Ally && Morale <= MoraleFearAt ? 1f - MoraleFearAttackDown / 100f : 1f;
+
+        /// <summary>최종 명중률에서 깎이는 %p: 명중↓ 디버프 + 낮은 사기 (아군)</summary>
+        private int AccuracyPenalty(BattleUnit u) =>
+            u.accuracyDown + (u.team == Team.Ally && Morale <= MoraleShakenAt ? MoraleAccuracyDown : 0);
+
+        /// <summary>우리 사기가 낮으면 적의 치명 확률 +%p</summary>
+        private int MoraleCrit(BattleUnit u) => u.team == Team.Enemy && Morale <= MoraleShakenAt ? MoraleEnemyCrit : 0;
+
+        /// <summary>싸우는 땅의 특성 (캠페인만, 없으면 아무 효과도 없는 빈 특성). 전투가 시작되기 전에 넣는다.</summary>
+        public LandTrait Land { get; set; } = new LandTrait();
+
+        /// <summary>땅 특성의 공격 배율: 후열 · 기병</summary>
+        private float LandAttackFactor(BattleUnit u) =>
+            (u.row == Row.Back ? 1f + Land.backAttackPercent / 100f : 1f) * (u.HasClass(ClassType.Cavalry) ? 1f + Land.cavalryAttackPercent / 100f : 1f);
+
+        /// <summary>땅 특성의 방어 배율: 보병</summary>
+        private float LandDefenseFactor(BattleUnit u) => u.HasClass(ClassType.Infantry) ? 1f + Land.infantryDefensePercent / 100f : 1f;
 
         public int Round { get; private set; }
         public BattleResult Result { get; private set; } = BattleResult.InProgress;
@@ -100,11 +138,11 @@ namespace UnicornRogue.Battle
             rng = new System.Random(seed);
         }
 
-        /// <summary>기본 장착 스킬(UnitData의 activeSkill · passiveSkill)로, HP 가득 찬 상태로 넣는다.</summary>
+        /// <summary>기본 장착 스킬 (UnitData의 activeSkill · 고유 패시브)로, HP 가득 찬 상태로 넣는다.</summary>
         public BattleUnit AddUnit(UnitData data, Team team, Row row, int slot)
         {
             if (data == null) return null;
-            return AddUnit(data, team, row, slot, data.activeSkill, data.passiveSkill, null, 1f);
+            return AddUnit(data, team, row, slot, data.activeSkill, data.innatePassive != null ? data.innatePassive : data.passiveSkill, null, 1f);
         }
 
         /// <summary>패시브 하나만 켜서 넣는다 (null = 패시브 없음).</summary>
@@ -130,12 +168,30 @@ namespace UnicornRogue.Battle
 
         public BattleUnit Leader(Team team) => units.FirstOrDefault(u => u.team == team && u.IsLeader && u.IsAlive);
 
-        /// <summary>살아 있는 리더의 효과가 이 종류면 돌려준다.</summary>
+        /// <summary>살아 있는 리더의 효과가 이 종류면 돌려준다. 리더가 무너져 있는 동안에는 효과가 없다 (12-24).</summary>
         private LeaderEffectData LeaderEffect(Team team, LeaderEffectType type)
         {
             var l = Leader(team);
-            var e = l != null ? l.data.leaderEffect : null;
-            return e != null && e.type == type ? e : null;
+            var e = l != null && !l.broken ? l.data.leaderEffect : null;
+            if (e != null && e.type == type) return e;
+            // 정예의 리더 효과 (12-25): 살아 있고 무너지지 않은 정예. 같은 효과는 겹치지 않는다
+            foreach (var u in units)
+                if (u.team == team && u.EliteEffect != null && u.EliteEffect.type == type && u.IsAlive && !u.broken) return u.EliteEffect;
+            return null;
+        }
+
+        /// <summary>정예 탈영병 리더 효과: 부대 전원 공격 +percent%</summary>
+        private float SquadAttackFactor(BattleUnit u)
+        {
+            var e = LeaderEffect(u.team, LeaderEffectType.SquadAttackUp);
+            return e != null ? 1f + e.percent / 100f : 1f;
+        }
+
+        /// <summary>정예 척후병 리더 효과: 부대 전원 명중 +percent</summary>
+        private int SquadAcc(BattleUnit u)
+        {
+            var e = LeaderEffect(u.team, LeaderEffectType.SquadAccCrit);
+            return e != null ? e.percent : 0;
         }
 
         private float SmallSquadFactor(BattleUnit u)
@@ -157,15 +213,15 @@ namespace UnicornRogue.Battle
             (u.data.stats.attack + TraitFlat(u, TraitTable.ATK)) * SmallSquadFactor(u) * LargeSquadFactor(u) * u.SelfFactor(1) * (1f + u.attackUpPercent / 100f)
             * TraitFactor(u, TraitTable.ATK) * TraitAttackFactor(u) * RowCrowdFactor(u, true) * MoraleAttackFactor(u)
             * (1f + u.allyDeathAttackPercent / 100f) * LowHpAttackFactor(u) * (1f + u.rallyAttackPercent / 100f) * MoraleLeadAttackFactor(u)
-            * Mathf.Max(0f, 1f - u.attackDownPercent / 100f) * LeaderMissingHpAttackFactor(u)
-            * (1f + u.itemAttackPercent / 100f);
+            * Mathf.Max(0f, 1f - u.attackDownPercent / 100f) * LeaderMissingHpAttackFactor(u) * SquadAttackFactor(u)
+            * (1f + u.itemAttackPercent / 100f) * LandAttackFactor(u);
 
         /// <summary>적진 휘젓기 (패시브): 우리 사기가 밀어붙인 칸 수 × value% (최대 maxValue%).</summary>
         private float MoraleLeadAttackFactor(BattleUnit u)
         {
             var p = GetPassive(u, PassiveEffect.AttackPerMoraleLead);
             if (p == null) return 1f;
-            int lead = Mathf.Max(0, MoraleOf(u.team));
+            int lead = u.team == Team.Enemy ? MoraleMax - Morale : 0; // 적이 쓸 때만: 우리 사기가 빈 칸 수 (조조군은 나중에 다시 설계)
             int pct = lead * p.value;
             if (p.maxValue > 0) pct = Mathf.Min(pct, p.maxValue);
             return 1f + pct / 100f;
@@ -179,7 +235,7 @@ namespace UnicornRogue.Battle
         }
 
         /// <summary>우리 사기가 우세 이상인가 (추격전 · 정예의 긍지).</summary>
-        private bool HasMoraleAdvantage(BattleUnit u) => MoraleOf(u.team) >= MoraleAdvantageAt;
+        private bool HasMoraleAdvantage(BattleUnit u) => u.team == Team.Enemy ? Morale <= MoraleShakenAt : Morale >= MoraleMax; // 조조군은 나중에 다시 설계
 
         /// <summary>인해전술: 같은 열 아군(자신 포함) 1명마다 공격 +value%, 방어 +rowDefensePercent%.</summary>
         private float RowCrowdFactor(BattleUnit u, bool attack)
@@ -192,7 +248,7 @@ namespace UnicornRogue.Battle
 
         public float Accuracy(BattleUnit u) =>
             u.data.stats.accuracy * LargeSquadFactor(u) * u.SelfFactor(3) * TraitFactor(u, TraitTable.ACC)
-            + TraitFlat(u, TraitTable.ACC) + RearCommandBonus(u) + BackArcherAcc(u);
+            + TraitFlat(u, TraitTable.ACC) + RearCommandBonus(u) + BackArcherAcc(u) + SquadAcc(u) + Land.accuracy;
 
         /// <summary>장임 리더 효과: 후열의 (allyClass) 아군 명중 +percent</summary>
         private int BackArcherAcc(BattleUnit u)
@@ -220,7 +276,9 @@ namespace UnicornRogue.Battle
             // 숨어 쏘기: 전열에 다른 아군이 살아 있으면 회피 +
             var hf = GetPassive(u, PassiveEffect.EvasionIfFrontAlly);
             if (hf != null && units.Any(x => x != u && x.IsAlive && x.team == u.team && x.row == Row.Front)) e += hf.value;
-            return e + TraitFlat(u, TraitTable.EVA) + u.evasionUp;
+            foreach (var p in u.passives) e += p.selfEvasionFlat; // 짚 망토
+            e += TraitFlat(u, TraitTable.EVA) + u.evasionUp;
+            return Land.evasion == 0 ? e : Mathf.Max(Mathf.Min(e, 0f), e + Land.evasion); // 땅 특성으로는 0 아래로 내려가지 않는다
         }
 
         /// <summary>이 공격자를 상대할 때의 회피 (상대 무기 · 속도에 따라 오르는 패시브까지). 명중 계산 · 예상 · 자동 판단이 함께 쓴다.</summary>
@@ -268,6 +326,9 @@ namespace UnicornRogue.Battle
             float c = u.data.stats.critRate * u.SelfFactor(5) * TraitFactor(u, TraitTable.CRIT) + TraitFlat(u, TraitTable.CRIT) + MoraleCrit(u);
             var e = LeaderEffect(u.team, LeaderEffectType.BackArcherAccCrit);
             if (e != null && u.row == Row.Back && u.HasClass(e.allyClass)) c += e.maxPercent; // 장임: 후열 궁병 치명
+            var se = LeaderEffect(u.team, LeaderEffectType.SquadAccCrit);
+            if (se != null) c += se.maxPercent; // 정예 척후병: 부대 전원 치명
+            foreach (var p in u.passives) c += p.selfCritFlat; // 맹수 이빨
             return c;
         }
 
@@ -291,13 +352,15 @@ namespace UnicornRogue.Battle
                 if (rp.maxValue > 0) bonus = Mathf.Min(bonus, rp.maxValue);
                 d *= 1f + bonus / 100f;
             }
+            // 대열 깃발: 같은 열의 다른 아군 1명마다 방어 +
+            var rb = GetPassive(u, PassiveEffect.DefensePerRowAlly);
+            if (rb != null) d *= 1f + units.Count(x => x != u && x.IsAlive && x.team == u.team && x.row == u.row) * rb.value / 100f;
             d *= RowCrowdFactor(u, false); // 인해전술 (방어 단점)
             var e = LeaderEffect(u.team, LeaderEffectType.ClassDefenseUp);
             if (e != null && u.HasClass(e.allyClass)) d *= 1f + e.percent / 100f;
-            d *= MoraleDefenseFactor(u); // 사기 압도
             var mp = GetPassive(u, PassiveEffect.DefenseUpWhenMoraleAdvantage);
             if (mp != null && HasMoraleAdvantage(u)) d *= 1f + mp.value / 100f; // 정예의 긍지
-            return d;
+            return d * LandDefenseFactor(u);
         }
 
         public float Speed(BattleUnit u)
@@ -310,6 +373,7 @@ namespace UnicornRogue.Battle
             if (u.speedDownPercent > 0) s *= Mathf.Max(0f, 1f - u.speedDownPercent / 100f); // 발목 사격
             if (u.bound) s *= 1f - BindSpeedDownPercent / 100f; // 묶임 (속도↓와 따로 곱한다)
             if (u.speedUpPercent > 0) s *= 1f + u.speedUpPercent / 100f; // 날랜 몸
+            if (u.HasClass(ClassType.Cavalry)) s *= Mathf.Max(0f, 1f + Land.cavalrySpeedPercent / 100f); // 땅 특성
             // 초전박살: 1라운드는 빠르고, 3라운드부터 느려진다
             if (u.HasTrait(TraitId.Blitz))
             {
@@ -369,46 +433,26 @@ namespace UnicornRogue.Battle
         }
 
         // ─────────────────────────────────────────────────────
-        // 사기 줄다리기
+        // 사기
         // ─────────────────────────────────────────────────────
 
-        /// <summary>
-        /// gainer 팀 쪽으로 사기를 amount칸 민다 (음수면 반대로). 끝(6칸)까지 밀리면 사기 붕괴:
-        /// 밀린 쪽 전원 버팀칸 −1 (무너짐이 들어오면), 막대는 우세(2칸)로 돌아간다.
-        /// </summary>
-        public void PushMorale(Team gainer, int amount, string reason)
+        /// <summary>우리 사기를 amount만큼 바꾼다 (+ 오름, − 내림). 가득 찼거나 바닥이라 바뀌지 않으면 아무 일도 없다.</summary>
+        public void ChangeMorale(int amount, string reason)
         {
-            if (amount == 0 || IsOver) return;
-            string beforeAlly = MoraleStateName(Team.Ally), beforeEnemy = MoraleStateName(Team.Enemy);
-            int delta = gainer == Team.Ally ? amount : -amount;
-            Morale = Mathf.Clamp(Morale + delta, -MoraleMax, MoraleMax);
-            string who = gainer == Team.Ally ? "아군" : "적군";
-            string sign = amount > 0 ? "+" : "";
+            if (IsOver) return;
+            int before = Morale;
+            Morale = Mathf.Clamp(Morale + amount, 0, MoraleMax);
+            int diff = Morale - before;
+            if (diff == 0) return;
             Add(new BattleEvent { type = BattleEventType.Morale, morale = Morale,
-                message = $"   [사기] {reason} → {who} 사기 {sign}{amount} (막대 {MoraleText()})" });
-
-            if (Mathf.Abs(Morale) >= MoraleMax)
-            {
-                Team winner = Morale > 0 ? Team.Ally : Team.Enemy;
-                Team loser = winner == Team.Ally ? Team.Enemy : Team.Ally;
-                Morale = winner == Team.Ally ? MoraleAfterCollapse : -MoraleAfterCollapse;
-                Add(new BattleEvent { type = BattleEventType.Morale, morale = Morale, collapse = true,
-                    label = "사기 붕괴!", actor = null,
-                    message = $"   ★ {(loser == Team.Ally ? "아군" : "적군")} 사기 붕괴! 전원 버팀칸 −1 (막대가 {(winner == Team.Ally ? "아군" : "적군")} 우세로 돌아감)" });
-                OnMoraleCollapse(loser);
-                return;
-            }
-            string afterAlly = MoraleStateName(Team.Ally), afterEnemy = MoraleStateName(Team.Enemy);
-            if (afterAlly != beforeAlly && afterAlly != "") Info($"   [사기] 아군 {afterAlly}! ({MoraleEffectText(afterAlly)})");
-            if (afterEnemy != beforeEnemy && afterEnemy != "") Info($"   [사기] 적군 {afterEnemy}! ({MoraleEffectText(afterEnemy)})");
+                message = $"   [사기] {reason} → 사기 {(diff > 0 ? "+" : "−")}{Mathf.Abs(diff)} ({Morale}/{MoraleMax})" });
+            string state = MoraleStateName(Morale);
+            if (state != MoraleStateName(before))
+                Info(state != "" ? $"   [사기] {state}! ({MoraleEffectText(state)})" : "   [사기] 부대가 평정을 되찾았다");
         }
 
-        /// <summary>사기 붕괴로 밀린 팀: 전원 버팀칸 −1 (여러 명이 한꺼번에 무너질 수 있음). 이걸로 무너져도 사기는 다시 밀지 않는다.</summary>
-        private void OnMoraleCollapse(Team loser)
-        {
-            foreach (var u in units.Where(x => x.IsAlive && x.team == loser).ToList())
-                ChipBreak(u, 1, "사기 붕괴", null);
-        }
+        /// <summary>이 팀이 상대의 기세를 꺾었다 (기술 · 패시브 · 회유): 아군이면 우리 사기 +, 적이면 우리 사기 −.</summary>
+        private void PushMorale(Team gainer, int amount, string reason) => ChangeMorale(gainer == Team.Ally ? amount : -amount, reason);
 
         // ─────────────────────────────────────────────────────
         // 무너짐
@@ -416,9 +460,9 @@ namespace UnicornRogue.Battle
 
         /// <summary>
         /// 버팀칸을 amount만큼 깎는다. 0이 되면 무너짐 (다음 행동 취소, 받는 피해 +50%, 디버프 100%).
-        /// breaker = 무너뜨린 쪽 팀 (null이면 사기를 밀지 않음).
+        /// 무너지면 사기: 아군 −, 적 +.
         /// </summary>
-        private void ChipBreak(BattleUnit target, int amount, string reason, Team? breaker)
+        private void ChipBreak(BattleUnit target, int amount, string reason)
         {
             if (amount <= 0 || target == null || !target.IsAlive || target.broken) return;
             // 관문 (황권): 전열에 (다른) 아군이 살아 있으면 버팀칸 피해 절반 (반 칸은 쌓아 둠)
@@ -443,25 +487,30 @@ namespace UnicornRogue.Battle
                 return;
             }
             target.broken = true;
+            target.brokenTurnLost = false;
             Add(new BattleEvent { type = BattleEventType.Stagger, actor = target, breakAfter = 0, broken = true, label = "무너짐!",
                 message = $"   ★ [{reason}] {target.Name} 무너짐! (다음 행동 취소 · 받는 피해 +{BrokenDamagePercent}% · 디버프 100%)" });
-            if (breaker.HasValue) PushMorale(breaker.Value, MoraleBreak, $"{target.Name} 무너뜨림");
+            if (target.team == Team.Ally) ChangeMorale(-MoraleAllyBreak, $"{target.Name} 무너짐");
+            else ChangeMorale(MoraleEnemyBreak, $"{target.Name} 무너뜨림");
         }
 
         /// <summary>무너진 유닛의 차례: 행동이 취소되고 일어나며 버팀칸이 가득 찬다.</summary>
         private void RecoverFromBreak(BattleUnit u)
         {
-            u.broken = false;
+            u.broken = u.brokenTurnLost = false;
             u.breakSlots = u.breakMax;
             Add(new BattleEvent { type = BattleEventType.Stagger, actor = u, breakAfter = u.breakSlots,
-                message = $"{u.Name}: 무너져서 행동하지 못함 → 다시 일어남 (버팀칸 {u.breakMax})" });
+                message = $"   {u.Name} 다시 일어남 (버팀칸 {u.breakMax})" });
+            CheckHalfHpRefill(u); // 눈알을 삼키다: 무너진 동안 절반 아래로 떨어졌으면 일어난 뒤 발동
         }
 
-        public static string MoraleEffectText(string state) =>
-            state == "압도" ? $"공격 +{MoraleDominateAttack}% · 방어 +{MoraleDominateDefense}% · 치명 +{MoraleCritBonus}%p"
-            : state == "우세" ? $"공격 +{MoraleAdvantageAttack}% · 치명 +{MoraleCritBonus}%p" : "";
+        public static string MoraleEffectText(string state)
+        {
+            string shaken = $"명중 −{MoraleAccuracyDown}%p · 적 치명 +{MoraleEnemyCrit}%p";
+            return state == "공포" ? $"공격 −{MoraleFearAttackDown}% · {shaken}" : state == "동요" ? shaken : "";
+        }
 
-        private string MoraleText() => Morale > 0 ? $"아군 쪽 {Morale}" : Morale < 0 ? $"적군 쪽 {-Morale}" : "가운데";
+        private string MoraleText() => $"{Morale}/{MoraleMax}";
 
         /// <summary>상성 특성 피해 배율 (기병 · 보병 · 거인 사냥꾼).</summary>
         private static float TraitDamageFactor(BattleUnit attacker, BattleUnit target)
@@ -487,24 +536,31 @@ namespace UnicornRogue.Battle
         }
 
         /// <summary>도발 · 기절에 걸릴 확률 (다혈질: 도발 +, 침착: 둘 다 절반).</summary>
-        private static int StatusChance(BattleUnit target, int chance, bool taunt)
+        private int StatusChance(BattleUnit target, int chance, bool taunt)
         {
             if (target.broken) return 100; // 무너짐: 디버프 100%
+            chance = Mathf.Min(100, chance + Land.debuffChance); // 땅 특성
             if (taunt && target.HasTrait(TraitId.HotBlooded)) chance += TraitTable.HotBloodedTaunt;
             if (target.HasTrait(TraitId.Calm)) chance = chance * TraitTable.CalmPercent / 100;
             return chance;
         }
 
         /// <summary>명중↓에 걸릴 확률 (100인 기술은 맞히면 반드시, 확률 기술만 침착 · 무너짐의 영향을 받는다).</summary>
-        private static int AccuracyDownChance(BattleUnit target, ActiveSkillData s) =>
+        private int AccuracyDownChance(BattleUnit target, ActiveSkillData s) =>
             s.accuracyDownChance >= 100 ? 100 : StatusChance(target, s.accuracyDownChance, false);
 
         /// <summary>전투 시작 때 한 번: 소수정예처럼 시작 인원으로 정해지는 리더 효과.</summary>
         private void Prepare()
         {
             prepared = true;
+            if (!Land.IsNone) Info($"[땅 특성] {Land.Line} (우리와 적 모두)");
             foreach (Team team in new[] { Team.Ally, Team.Enemy })
             {
+                // 정예의 리더 효과 (12-25): 시작 때 머리 위에 이름을 띄운다
+                foreach (var el in units)
+                    if (el.team == team && el.IsAlive && el.EliteEffect != null)
+                        Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = el, label = el.EliteEffect.effectName,
+                            message = $"[리더 효과] {el.Name} — {el.EliteEffect.effectName}: {el.EliteEffect.description}" });
                 var leader = Leader(team);
                 if (leader == null || leader.data.leaderEffect == null) continue;
                 var e = leader.data.leaderEffect;
@@ -556,14 +612,14 @@ namespace UnicornRogue.Battle
         private void OnDeath(BattleUnit dead)
         {
             Add(new BattleEvent { type = BattleEventType.Death, actor = dead, message = $"   {dead.Name} 쓰러짐" });
-            // 사기: 적을 쓰러뜨림 +1, 리더를 쓰러뜨림 +3 (쓰러진 쪽 반대 팀으로 민다)
-            Team gainer = dead.team == Team.Ally ? Team.Enemy : Team.Ally;
-            if (dead.IsLeader) PushMorale(gainer, MoraleLeaderKill, $"{dead.Name} 쓰러짐 (리더)");
+            // 사기: 아군이 쓰러지면 −, 적을 쓰러뜨리면 + (리더는 더 크게)
+            if (dead.team == Team.Ally)
+                ChangeMorale(-(dead.IsLeader ? MoraleAllyLeaderDeath : MoraleAllyDeath), $"{dead.Name} 쓰러짐" + (dead.IsLeader ? " (리더)" : ""));
             else
             {
-                // 공포의 돌격대의 단점: 수가 적은 부대라 한 명 한 명이 크다 → 쓰러지면 상대 사기 +1 더
-                bool few = LeaderEffect(dead.team, LeaderEffectType.RoundMoraleDrain) != null;
-                PushMorale(gainer, MoraleKill + (few ? 1 : 0), few ? $"{dead.Name} 쓰러짐 (결사대)" : $"{dead.Name} 쓰러짐");
+                // 공포의 돌격대의 단점: 수가 적은 부대라 한 명 한 명이 크다 → 쓰러지면 우리 사기 +1 더
+                bool few = !dead.IsLeader && LeaderEffect(dead.team, LeaderEffectType.RoundMoraleDrain) != null;
+                ChangeMorale((dead.IsLeader ? MoraleEnemyLeaderKill : MoraleEnemyKill) + (few ? 1 : 0), $"{dead.Name} 쓰러짐" + (dead.IsLeader ? " (리더)" : few ? " (결사대)" : ""));
             }
             // 승전 신호 (패시브): 묶인 적이 쓰러지면 우리 사기 + (여러 명이 켜도 한 번)
             if (dead.bound)
@@ -597,6 +653,7 @@ namespace UnicornRogue.Battle
                 u.vengefulPercent = Mathf.Min(TraitTable.VengefulMax, u.vengefulPercent + TraitTable.VengefulStep);
                 Info($"   [복수심] {u.Name} 공격 +{u.vengefulPercent}%");
             }
+            if (dead.EliteEffect != null) Info($"   {dead.Name}이(가) 쓰러져 [{dead.EliteEffect.effectName}] 효과가 사라졌다");
             if (!dead.IsLeader || Leader(dead.team) != null) return;
 
             if (dead.data.leaderEffect != null)
@@ -625,7 +682,7 @@ namespace UnicornRogue.Battle
             if (IsOver) return all;
             all.AddRange(StartRound());
             while (!IsOver && NextActor() != null) all.AddRange(ActNext());
-            if (!IsOver) all.AddRange(EndRound());
+            all.AddRange(EndRound()); // 전투가 끝났어도 라운드 끝 효과까지
             return all;
         }
 
@@ -665,7 +722,7 @@ namespace UnicornRogue.Battle
                     PushMorale(team, Mathf.Max(1, md.percent), md.effectName);
                 }
             }
-            foreach (var u in units) { u.actedThisRound = false; u.attackedThisRound = false; } // 도발 · 기절 · 표식은 '다음 행동 1번'까지라 여기서 풀지 않는다
+            foreach (var u in units) { u.actedThisRound = false; u.attackedThisRound = false; } // 도발 · 기절 · 표식은 그 유닛의 행동 기준이라 여기서 풀지 않는다
             guardPool[0] = guardPool[1] = 0f;
 
             // 행동속도 순 (같으면 무작위). 같은 속도끼리의 순서는 라운드 시작 때 한 번 정한다
@@ -693,26 +750,445 @@ namespace UnicornRogue.Battle
         public bool GimmickWarned { get; private set; }
         private int gimmickFireRound, gimmickNextWarnRound;
         private readonly List<BattleUnit> gimmickTargets = new List<BattleUnit>();
+        private int gimmickExtraTargets;
         // 엄안 기믹 뒤: 이 팀은 이 라운드까지 공격받으면 반드시 가드 + 반격
         private int fortressTeam = -1, fortressUntilRound;
 
         /// <summary>보스전에서 적 보스(리더)의 기믹을 켠다. 보스 유닛 데이터에 기믹이 없으면 아무것도 안 함.</summary>
-        public void EnableBossGimmick(BattleUnit boss, bool awakened)
+        /// <param name="extraTargets">기믹 표적을 이만큼 더 (2단계 산적두목 = 1: 몰매 표적 2명)</param>
+        public void EnableBossGimmick(BattleUnit boss, bool awakened, int extraTargets = 0)
         {
             if (boss == null || boss.data.bossGimmick == null) return;
+            gimmickExtraTargets = Mathf.Max(0, extraTargets);
             GimmickBoss = boss;
             Gimmick = boss.data.bossGimmick;
             GimmickAwakened = awakened;
             GimmickWarned = false;
             gimmickNextWarnRound = Mathf.Max(1, Gimmick.firstWarnRound);
+            // 보스로 나올 때만 HP를 더 준다 (능력치와 따로, 12-24)
+            if (Gimmick.bossHpPercent > 0 && Gimmick.bossHpPercent != 100)
+            {
+                float ratio = boss.HpRatio;
+                boss.baseMaxHp = Mathf.Max(1, Mathf.RoundToInt(boss.baseMaxHp * Gimmick.bossHpPercent / 100f));
+                boss.maxHp = Mathf.Max(1, Mathf.RoundToInt(boss.maxHp * Gimmick.bossHpPercent / 100f));
+                boss.hp = Mathf.Clamp(Mathf.RoundToInt(boss.maxHp * ratio), 1, boss.maxHp);
+            }
+            ResetMobHits();
+            callsUsed = callRound = 0;
+            rageShown = guardShown = false;
+            firstFollowers = LiveFollowers();
+            followersDown = callsOver = IsMob && LiveFollowers() == 0; // 처음부터 혼자면 가림막 · 몰매 없음
+            SyncBossGuard();
+            ropeFallen = 0;
+            horseLost = ropeThrown = rideShown = false;
+            bossLastSkill = null;
+            foreach (var u in units) u.ropeStage = 0;
+            SyncRope();
+        }
+
+        // ── 그물줄 (진응, 12-24): 그물 → 팽팽 → 끌려감 · 말에서 떨어뜨리기 · 말을 잃은 뒤 ──
+
+        private int ropeFallen;    // 말에서 떨어진 횟수
+        private bool horseLost;    // 말을 잃음 (2페이즈)
+        private ActiveSkillData bossLastSkill; // 보스가 바로 앞에 쓴 기술 (alternateSkills)
+        private bool ropeThrown;   // 첫 그물 장면을 보여줬나
+        private bool rideShown;    // '말 위의 사냥꾼' 버프가 생겼다고 알렸나
+        /// <summary>말을 타고 있는 동안 보스에게 붙는 버프 이름 · 아군에게 걸리는 디버프 이름 (화면 · 기록 공용)</summary>
+        public const string RideGuardName = "말 위의 사냥꾼";
+        public const string RopeNetName = "그물", RopeTautName = "팽팽!", RopeDragName = "끌려간다!";
+        /// <summary>그물줄 단계 (끌려감은 바로 터지므로 남지 않는다)</summary>
+        public const int RopeNet = 1, RopeTaut = 2, RopeDrag = 3;
+
+        private bool IsRope => GimmickBoss != null && Gimmick != null && Gimmick.type == BossGimmickType.Rope;
+
+        /// <summary>보스가 말을 타고 있나 (무너진 동안은 아님).</summary>
+        private bool BossRiding => IsRope && GimmickBoss.IsAlive && !horseLost && !GimmickBoss.broken;
+
+        private List<BattleUnit> RopeFoes() => units.Where(u => u.IsAlive && u.team != GimmickBoss.team).ToList();
+
+        /// <summary>말에서 떨어뜨리는 데 필요한 팽팽한 줄 수: 살아 있는 아군이 모자라면 전원.</summary>
+        private int RopeNeedNow() => Mathf.Max(1, Mathf.Min(Gimmick.ropeNeed, RopeFoes().Count));
+
+        /// <summary>자동 전투: 줄이 팽팽하면 공격하지 않고 [방어]로 버틴다.</summary>
+        private bool RopeHold(BattleUnit u) => BossRiding && u.team != GimmickBoss.team && u.ropeStage >= RopeTaut && NeedsManualChoice(u);
+
+        /// <summary>화면에 보일 보스 상태 (말 · 팽팽한 줄 수).</summary>
+        private void SyncRope()
+        {
+            if (!IsRope) return;
+            foreach (var u in units) if (!u.IsAlive) u.ropeStage = 0; // 쓰러지면 그물도 풀린다 (부활해도 없음)
+            GimmickBoss.rideGuardPercent = BossRiding ? Gimmick.rideGuardPercent : 0;
+            foreach (var f in units)
+                if (f != GimmickBoss && f.team == GimmickBoss.team) f.rideGuardPercent = BossRiding ? Gimmick.rideFollowerGuardPercent : 0;
+            GimmickBoss.ropeTaut = RopeFoes().Count(u => u.ropeStage == RopeTaut);
+            GimmickBoss.ropeNeed = RopeNeedNow();
+        }
+
+        /// <summary>줄이 한 단계 조여든다 (그물 → 팽팽 → 끌려감). 말을 타고 있을 때만.</summary>
+        private void TightenRope(BattleUnit u, string reason, bool thrown = false)
+        {
+            if (!BossRiding || IsOver || !u.IsAlive || u.team == GimmickBoss.team || u.ropeStage >= RopeDrag) return;
+            if (u.ropeStage == RopeTaut && GimmickBoss.stunned) return; // 기절한 보스는 끌고 가지 못한다
+            u.ropeStage++;
+            SyncRope();
+            string label = u.ropeStage == RopeNet ? RopeNetName : u.ropeStage == RopeTaut ? RopeTautName : RopeDragName;
+            Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = u, target = u, label = label, thrownBy = thrown ? GimmickBoss : null,
+                message = $"   [{Gimmick.gimmickName}] {u.Name}: {label} ({reason})" });
+        }
+
+        private void ClearRopes()
+        {
+            foreach (var u in units) u.ropeStage = 0;
+            SyncRope();
+        }
+
+        /// <summary>'말 위의 사냥꾼' 버프가 생기거나 사라졌으면 알린다.</summary>
+        private void AnnounceRide()
+        {
+            SyncRope();
+            if (rideShown == BossRiding) return;
+            rideShown = BossRiding;
+            if (!GimmickBoss.IsAlive) return;
+            Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = GimmickBoss, target = GimmickBoss,
+                label = rideShown ? RideGuardName : RideGuardName + " 해제",
+                message = rideShown
+                    ? $"   [{RideGuardName}] 말을 타고 있는 동안 {GimmickBoss.Name}이(가) 받는 피해 −{Gimmick.rideGuardPercent}%, 부하는 −{Gimmick.rideFollowerGuardPercent}%"
+                    : $"   [{RideGuardName}] 해제: {GimmickBoss.Name}과 부하가 받는 피해가 원래대로" });
+        }
+
+        /// <summary>조건이 채워진 순간 터진다 (행동마다, 12-24): 팽팽한 줄이 다 모였으면 낙마, 아니면 끌려갈 아군을 끌고 간다.</summary>
+        private void ResolveRopes()
+        {
+            if (!BossRiding || IsOver) return;
+            if (!RopesReady && RopeFoes().Any(u => u.ropeStage >= RopeDrag) && !DragRopes(Gimmick.fireLine)) return;
+            if (RopesReady) FallFromHorse(); // 끌려가다 쓰러져 필요한 줄 수가 줄었을 수도 있다
+        }
+
+        /// <summary>말에서 떨어뜨릴 만큼 팽팽한 줄이 모였나.</summary>
+        private bool RopesReady => RopeFoes().Count(u => u.ropeStage == RopeTaut) >= RopeNeedNow();
+
+        /// <summary>라운드 시작: 새 그물을 던진다. 더 던질 곳이 없으면 모두 끌고 간 뒤 다시 던진다. 말을 잃었으면 한 번 더 공격한다.</summary>
+        private void RopeRoundStart()
+        {
+            LeaveHorse(); // 무너진 동안 부하를 모두 잃었으면 일어나자마자
+            AnnounceRide();
+            if (GimmickBoss.broken || GimmickBoss.stunned) return;
+            if (horseLost) { RopeExtraAttack(); return; }
+            if (RopeFoes().All(u => u.ropeStage > 0))
+            {
+                foreach (var u in RopeFoes()) u.ropeStage = RopeDrag;
+                if (!DragRopes(Gimmick.callLine)) return;
+            }
+            var free = RopeFoes().Where(u => u.ropeStage == 0).OrderBy(u => rng.Next()).ToList();
+            if (!ropeThrown)
+            {
+                ropeThrown = true;
+                Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Call, actor = GimmickBoss, label = Gimmick.gimmickName, line = Gimmick.warnLine,
+                    message = $"◆ [보스 기믹] {GimmickBoss.Name}: {Gimmick.gimmickName}!" });
+            }
+            foreach (var u in free.Take(Mathf.Max(1, GimmickAwakened ? Gimmick.awakenedTargets : Gimmick.targets))) TightenRope(u, "그물을 던졌다", true);
+        }
+
+        /// <summary>끌려갈 아군을 모두 끌고 간다: 큰 피해 + 다음 행동을 잃음. 보스가 아직 말 위에 있으면 true.</summary>
+        private bool DragRopes(string line)
+        {
+            Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Fire, actor = GimmickBoss, label = Gimmick.skill != null ? Gimmick.skill.skillName : Gimmick.gimmickName, line = line,
+                message = $"◆ [보스 기믹] {GimmickBoss.Name}이(가) 그물에 걸린 아군을 끌고 달린다!" });
+            var sk = Gimmick.skill;
+            foreach (var t in RopeFoes().Where(u => u.ropeStage >= RopeDrag).ToList())
+            {
+                t.ropeStage = 0;
+                if (!t.IsAlive || !BossRiding) continue; // 반격에 보스가 무너지면 나머지 줄은 풀린다
+                Add(new BattleEvent { type = BattleEventType.Act, actor = GimmickBoss, target = t, label = sk != null ? sk.skillName : Gimmick.gimmickName,
+                    message = $"{GimmickBoss.Name} → {(sk != null ? sk.skillName : Gimmick.gimmickName)} → {t.Name}" });
+                ResolveAttack(GimmickBoss, t, sk != null ? sk.physicalPower : 100, sk != null ? sk.accuracyMultiplier : 100, sk, false);
+                if (IsOver || CheckWipe()) return false;
+                if (!t.IsAlive || t.stunned) continue;
+                t.stunned = true;
+                Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = t, target = t, label = "기절!", message = $"   {t.Name} 끌려가서 다음 행동을 잃는다" });
+            }
+            AnnounceRide();
+            PlanIntents(false);
+            return BossRiding;
+        }
+
+        /// <summary>팽팽한 줄에 끌려 말에서 떨어진다: 무너짐 + 그물이 모두 풀림. 정해진 횟수만큼 떨어지면 말을 잃는다.</summary>
+        private void FallFromHorse()
+        {
+            ropeFallen++;
+            bool lost = ropeFallen >= Mathf.Max(1, Gimmick.ropeFalls) || LiveFollowers() == 0;
+            Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Call, actor = GimmickBoss, label = lost ? "말을 잃다" : "낙마", line = lost ? Gimmick.rageLine : Gimmick.cancelLine,
+                message = lost ? $"◆ [보스 기믹] {GimmickBoss.Name}이(가) 말에서 떨어지고, 말이 달아났다!" : $"◆ [보스 기믹] 팽팽한 줄에 끌려 {GimmickBoss.Name}이(가) 말에서 떨어졌다!" });
+            horseLost = lost;
+            ClearRopes();
+            ChipBreak(GimmickBoss, GimmickBoss.breakSlots, "낙마");
+            AnnounceRide();
+            if (lost) FollowersFlee();
+            PlanIntents(false);
+        }
+
+        /// <summary>부하가 모두 쓰러졌다: 말을 버리고 덤빈다 (낙마 횟수와 상관없이 2페이즈, 12-24). 무너져 있으면 일어난 뒤에.</summary>
+        private void LeaveHorse()
+        {
+            if (!BossRiding || IsOver || RopesReady || LiveFollowers() > 0) return;
+            Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Call, actor = GimmickBoss, label = "말을 버리다", line = Gimmick.rageLine,
+                message = $"◆ [보스 기믹] 부하를 모두 잃은 {GimmickBoss.Name}이(가) 말을 버리고 덤벼든다!" });
+            horseLost = true;
+            ClearRopes();
+            PlanIntents(false);
+        }
+
+        /// <summary>말을 잃으면 남은 부하가 모두 도망친다 (쓰러짐 효과 없음).</summary>
+        private void FollowersFlee()
+        {
+            foreach (var f in units.Where(u => u.IsAlive && u != GimmickBoss && u.team == GimmickBoss.team).ToList())
+            {
+                f.hp = 0;
+                f.plannedTarget = null;
+                f.plannedSkill = null;
+                foreach (var u in units) if (u.tauntedBy == f) u.tauntedBy = null;
+                Add(new BattleEvent { type = BattleEventType.Recruit, actor = f, label = "도망!", message = $"   {f.Name}이(가) 도망쳤다" });
+            }
+        }
+
+        /// <summary>말을 잃은 뒤: 라운드가 시작될 때마다 무작위 아군 하나를 한 번 더 공격한다.</summary>
+        private void RopeExtraAttack()
+        {
+            var sk = Gimmick.rageSkill;
+            var t = RopeFoes().OrderBy(u => rng.Next()).FirstOrDefault();
+            if (sk == null || t == null) return;
+            Add(new BattleEvent { type = BattleEventType.Act, actor = GimmickBoss, target = t, label = sk.skillName, message = $"{GimmickBoss.Name} → {sk.skillName} → {t.Name}" });
+            ResolveAttack(GimmickBoss, t, sk.physicalPower, sk.accuracyMultiplier, sk, false);
+            if (!IsOver && !CheckWipe()) PlanIntents(false);
+        }
+
+        // ── 몰매 (산적두목, 12-24): 부하 가림막 · 몰매 · 부하 다시 부르기 · 날뛰기 ──
+
+        private int mobHits;          // 이번 몰매에서 맞힌 부하 수 (표적이 둘이면 가장 많이 맞은 표적의 수 = 두목의 한 방을 키우는 수)
+        /// <summary>표적이 둘 이상일 때 (2단계 두목): 표적마다 부하가 몇 번 노렸나 · 몇 번 맞혔나</summary>
+        private readonly Dictionary<BattleUnit, int> mobSwingsOn = new Dictionary<BattleUnit, int>(), mobHitsOn = new Dictionary<BattleUnit, int>();
+        private int callsUsed, callRound;
+        private int firstFollowers;   // 전투를 시작할 때 부하 수
+        private bool followersDown;   // 부하가 모두 쓰러져 있음
+        private bool callsOver;       // 더는 부하를 못 부름 → 계속 날뛰기
+        private bool guardShown;      // '부하 뒤에 숨기' 버프가 생겼다고 알렸나
+        /// <summary>부하가 살아 있는 동안 보스에게 붙는 특별한 버프 이름 (화면 · 기록 공용)</summary>
+        public const string FollowerGuardName = "부하 뒤에 숨기";
+        private bool rageShown;
+
+        private bool IsMob => GimmickBoss != null && Gimmick != null && Gimmick.type == BossGimmickType.Mob;
+
+        private int LiveFollowers() => GimmickBoss == null ? 0 : units.Count(u => u.IsAlive && u != GimmickBoss && u.team == GimmickBoss.team);
+
+        /// <summary>그 라운드가 몰매를 때리는 라운드인가 (예고한 다음 라운드).</summary>
+        private bool MobRound(int round) => IsMob && GimmickWarned && GimmickBoss.IsAlive && round >= gimmickFireRound;
+
+        /// <summary>이 유닛의 다음 행동이 몇 라운드인가.</summary>
+        private int NextTurnRound(BattleUnit u) => RoundOpen && !u.actedThisRound ? Round : Round + 1;
+
+        /// <summary>이 부하의 다음 행동이 몰매인가 (빨간 선 대신 보라 선).</summary>
+        public bool NextActionIsMobHit(BattleUnit u) =>
+            u != null && u != GimmickBoss && IsMob && u.IsAlive && u.team == GimmickBoss.team && MobRound(NextTurnRound(u));
+
+        /// <summary>몰매 라운드에 이 유닛이 때릴 아군: 도발당했으면 도발한 아군, 아니면 몰매 표적인 아군.</summary>
+        public BattleUnit MobTarget(BattleUnit u) =>
+            u.tauntedBy != null && u.tauntedBy.IsAlive && u.tauntedBy.team != u.team ? u.tauntedBy : MobMarkFor(u);
+
+        /// <summary>
+        /// 이 유닛이 때릴 몰매 표적. 표적이 둘이면 부하는 나뉘어 (덜 노린 표적부터) 때리고, 두목은 더 많이 맞은 표적을 내려친다.
+        /// </summary>
+        private BattleUnit MobMarkFor(BattleUnit u)
+        {
+            var marks = LiveGimmickTargets();
+            if (marks.Count < 2) return marks.FirstOrDefault();
+            return u == GimmickBoss ? marks.OrderByDescending(t => CountOn(mobHitsOn, t)).First() : marks.OrderBy(t => CountOn(mobSwingsOn, t)).First();
+        }
+
+        private static int CountOn(Dictionary<BattleUnit, int> d, BattleUnit t) => d.TryGetValue(t, out int n) ? n : 0;
+
+        private void ResetMobHits()
+        {
+            mobHits = 0;
+            mobSwingsOn.Clear();
+            mobHitsOn.Clear();
+        }
+
+        /// <summary>부하가 살아 있어서 보스가 받는 피해가 줄어 있나.</summary>
+        private bool BossShielded => IsMob && GimmickBoss.IsAlive && Gimmick.followerGuardPercent > 0 && LiveFollowers() > 0;
+
+        /// <summary>보스가 버프로 덜 받는 피해 % (부하 뒤에 숨기 · 말 위의 사냥꾼). 없으면 0.</summary>
+        private int BossGuardPercent => BossShielded ? Gimmick.followerGuardPercent : BossRiding ? Gimmick.rideGuardPercent : 0;
+
+        private float ShieldFactor(BattleUnit attacker, BattleUnit target) =>
+            target != null && attacker.team != target.team ? Mathf.Clamp01(1f - TeamGuardPercent(target) / 100f) : 1f;
+
+        /// <summary>보스 버프로 이 유닛이 덜 받는 피해 %: 보스 자신, 또는 말을 탄 보스의 부하.</summary>
+        private int TeamGuardPercent(BattleUnit t) =>
+            GimmickBoss == null || t.team != GimmickBoss.team ? 0 : t == GimmickBoss ? BossGuardPercent : BossRiding ? Gimmick.rideFollowerGuardPercent : 0;
+
+        /// <summary>스스로 대상을 고를 때: 부하가 보스를 가리고 있거나 보스가 말을 타고 있으면 보스는 뺀다 (부하부터, 부하가 없으면 보스).</summary>
+        private List<BattleUnit> WithoutShieldedBoss(List<BattleUnit> enemies)
+        {
+            if (BossGuardPercent <= 0 || !enemies.Contains(GimmickBoss) || enemies.Count < 2) return enemies;
+            return enemies.Where(u => u != GimmickBoss).ToList();
+        }
+
+        /// <summary>지금 보스가 평소 기술 대신 날뛰기를 쓰나. HP가 낮거나 더 부를 부하가 없을 때 (부하 부르기 · 몰매와 겹칠 수 있다).</summary>
+        private bool RageOn => IsMob && GimmickBoss.IsAlive && Gimmick.rageSkill != null
+            && (callsOver || GimmickBoss.HpRatio < Gimmick.rageHpPercent / 100f);
+
+        private int MobBlowPower(int hits) =>
+            (Gimmick.skill != null ? Gimmick.skill.physicalPower : 50) + Gimmick.powerPerFollowerHit * Mathf.Min(hits, Mathf.Max(0, Gimmick.maxFollowerHits));
+
+        /// <summary>몰매 라운드의 부하 차례: 평소 행동 대신 몰매 표적인 아군을 때린다.</summary>
+        private void DoMobHit(BattleUnit actor)
+        {
+            actor.plannedSkill = null;
+            actor.plannedTarget = null;
+            var t = MobTarget(actor);
+            if (actor.tauntExtra > 0) actor.tauntExtra--; else actor.tauntedBy = null;
+            if (t == null) return;
+            Add(new BattleEvent { type = BattleEventType.Act, actor = actor, target = t, label = "몰매",
+                message = $"{actor.Name} → 몰매 → {t.Name}" });
+            // 도발에 끌려 표적이 아닌 아군을 때린 부하는 두목의 한 방을 키우지 않는다
+            bool onTarget = LiveGimmickTargets().Contains(t);
+            if (onTarget) mobSwingsOn[t] = CountOn(mobSwingsOn, t) + 1;
+            if (ResolveAttack(actor, t, Gimmick.followerPower, 100, null, false) && onTarget)
+            {
+                mobHitsOn[t] = CountOn(mobHitsOn, t) + 1;
+                int before = mobHits;
+                mobHits = GimmickTargetCount < 2 ? mobHits + 1 : Mathf.Max(mobHits, mobHitsOn[t]);
+                SyncMobStack();
+                if (mobHits > before && GimmickBoss.IsAlive && !IsOver)
+                    Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = GimmickBoss, target = GimmickBoss, label = MobStackLabel,
+                        message = $"   [몰매] {GimmickBoss.Name}의 한 방이 세진다 (부하 {mobHits}명 맞힘 → 공격 배율 +{GimmickBoss.mobStackPower}%)" });
+            }
+        }
+
+        /// <summary>부하가 표적을 맞힐 때마다 두목 위에 뜨는 글 (화면 · 기록 공용)</summary>
+        public const string MobStackLabel = "몰매 +1";
+
+        /// <summary>두목 버프 칸의 몰매 숫자를 지금 맞힌 부하 수에 맞춘다.</summary>
+        private void SyncMobStack()
+        {
+            if (!IsMob) return;
+            GimmickBoss.mobStack = mobHits;
+            GimmickBoss.mobStackPower = MobBlowPower(mobHits) - MobBlowPower(0);
+        }
+
+        /// <summary>부하가 모두 쓰러졌다: 몰매 취소 + 보스 무너짐. 부를 부하가 남았으면 몇 라운드 뒤에 다시 부른다.</summary>
+        private void OnFollowersDown()
+        {
+            followersDown = true;
+            bool canCall = callsUsed < Gimmick.callTimes && NextCallCount() > 0;
+            if (canCall) callRound = Round + Mathf.Max(1, Gimmick.callDelayRounds);
+            else callsOver = true;
+            Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Cancel, actor = GimmickBoss,
+                label = Gimmick.gimmickName, line = Gimmick.cancelLine,
+                message = $"◆ [보스 기믹] 부하가 모두 쓰러졌다! {GimmickBoss.Name}을(를) 지킬 사람이 없다" + (canCall ? $" ({Gimmick.callDelayRounds}라운드 뒤 부하를 다시 부른다)" : "") });
+            AnnounceGuard();
+            if (GimmickWarned) EndGimmickCycle();
+            if (!GimmickBoss.broken) ChipBreak(GimmickBoss, GimmickBoss.breakSlots, "부하 전멸");
+        }
+
+        /// <summary>다시 부를 수 있는 (쓰러진) 부하들: 앞열부터. 회유한 부하는 오지 않는다.</summary>
+        private List<BattleUnit> CallableFollowers() =>
+            units.Where(u => u.team == GimmickBoss.team && !u.IsAlive && !u.recruited && u != GimmickBoss).OrderBy(u => u.row == Row.Front ? 0 : 1).ToList();
+
+        /// <summary>다음에 부르면 오는 부하 수: 처음 부하 수에서 부를 때마다 한 명씩 줄어든다.</summary>
+        private int NextCallCount() => Mathf.Min(CallableFollowers().Count, firstFollowers - (callsUsed + 1));
+
+        /// <summary>라운드 시작: 쓰러진 부하를 다시 부른다 (HP 가득, 부를 때마다 한 명씩 적게). 불렀으면 true.</summary>
+        private bool TryCallFollowers()
+        {
+            if (!followersDown || callsOver || Round < callRound || GimmickBoss.broken || GimmickBoss.stunned) return false;
+            var coming = CallableFollowers().Take(NextCallCount()).ToList();
+            followersDown = false;
+            callsUsed++;
+            Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Call, actor = GimmickBoss, label = "부하 부르기", line = Gimmick.callLine,
+                message = $"◆ [보스 기믹] {GimmickBoss.Name}이(가) 부하를 다시 불렀다!" });
+            foreach (var d in coming)
+            {
+                ReviveUnit(d, 100, false);
+                Add(new BattleEvent { type = BattleEventType.Revive, actor = d, target = d, label = "합류!", hpAfter = d.hp, maxHpAfter = d.maxHp,
+                    message = $"   {d.Name} 합류 (HP {d.hp}/{d.maxHp})" });
+            }
+            gimmickNextWarnRound = Round; // 돌아온 라운드에 바로 몰매 예고: 부하가 없던 라운드가 이미 쉬는 시간이다 (12-24)
+            PlanIntents(false);
+            return true;
+        }
+
+        /// <summary>날뛰기를 쓰기 시작하면 한 번 알린다.</summary>
+        private void AnnounceRage()
+        {
+            if (rageShown || !RageOn || GimmickBoss.broken) return;
+            rageShown = true;
+            Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Call, actor = GimmickBoss, label = Gimmick.rageSkill.skillName, line = Gimmick.rageLine,
+                message = $"◆ [보스 기믹] {GimmickBoss.Name}이(가) 날뛰기 시작했다! (평소 공격 대신 {Gimmick.rageSkill.skillName})" });
+        }
+
+        /// <summary>몰매를 맞을 아군에게 걸리는 디버프 이름 (화면 · 기록 공용)</summary>
+        public const string MobTargetName = "몰매 표적";
+
+        /// <summary>몰매 표적 디버프를 지금 지목된 아군 (2단계 두목은 2명)에게만 맞춘다. 새로 걸리면 알린다 (표적이 쓰러지면 다음 아군으로 옮김).</summary>
+        private void SyncMobTarget()
+        {
+            if (!IsMob) return;
+            var marks = GimmickWarned && GimmickBoss.IsAlive && !IsOver ? LiveGimmickTargets() : new List<BattleUnit>();
+            foreach (var u in units) if (!marks.Contains(u)) u.mobTarget = false;
+            foreach (var t in marks)
+            {
+                if (t.mobTarget) continue;
+                t.mobTarget = true;
+                Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = t, target = t, label = MobTargetName,
+                    message = $"   [{MobTargetName}] {t.Name}에게 산적들이 몰려들려 한다" });
+            }
+        }
+
+        /// <summary>'부하 뒤에 숨기' 버프가 생기거나 사라졌으면 알린다 (전투 시작 · 부하 전멸 · 부하 다시 부르기).</summary>
+        private void AnnounceGuard()
+        {
+            SyncBossGuard();
+            if (guardShown == BossShielded) return;
+            guardShown = BossShielded;
+            Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = GimmickBoss, target = GimmickBoss,
+                label = guardShown ? FollowerGuardName : FollowerGuardName + " 해제",
+                message = guardShown
+                    ? $"   [{FollowerGuardName}] 부하가 살아 있는 동안 {GimmickBoss.Name}이(가) 받는 피해 −{Gimmick.followerGuardPercent}%"
+                    : $"   [{FollowerGuardName}] 해제: {GimmickBoss.Name}이(가) 받는 피해가 원래대로" });
+        }
+
+        /// <summary>화면에 보일 보스 상태 (부하 가림막).</summary>
+        private void SyncBossGuard()
+        {
+            if (!IsMob) return;
+            GimmickBoss.followerGuardPercent = BossShielded ? Gimmick.followerGuardPercent : 0;
+        }
+
+        /// <summary>쓰러진 유닛을 다시 세운다 (걸려 있던 것은 모두 지움).</summary>
+        private static void ReviveUnit(BattleUnit d, int hpPercent, bool acted)
+        {
+            d.hp = Mathf.Clamp(Mathf.RoundToInt(d.maxHp * hpPercent / 100f), 1, d.maxHp);
+            d.broken = d.brokenTurnLost = false;
+            d.breakSlots = d.breakMax;
+            d.breakCarry = 0f;
+            foreach (DebuffKind k in System.Enum.GetValues(typeof(DebuffKind))) d.RemoveDebuff(k);
+            d.evasionUp = d.evasionUpExtra = 0;
+            d.speedUpPercent = d.speedUpExtra = 0;
+            d.defenseUpPercent = d.defenseUpExtra = 0;
+            d.pendingSpeedUp = d.pendingEvasionUp = d.pendingDefenseUp = 0;
+            d.guardUpChance = 0;
+            d.attackUpPercent = 0;
+            d.actedThisRound = acted;
+            d.plannedSkill = null;
+            d.plannedTarget = null;
         }
 
         /// <summary>이 유닛의 다음 행동이 기믹인가 (빨간 선 대신 보라 선).</summary>
         public bool NextActionIsGimmick(BattleUnit u)
         {
             if (!GimmickWarned || u == null || u != GimmickBoss) return false;
-            int r = RoundOpen && !u.actedThisRound ? Round : Round + 1;
-            return r >= gimmickFireRound;
+            return NextTurnRound(u) >= gimmickFireRound;
         }
 
         /// <summary>보라 선이 가리키는 아군 (예고 중일 때만).</summary>
@@ -731,13 +1207,16 @@ namespace UnicornRogue.Battle
             return front.Count > 0 ? front : foes;
         }
 
-        /// <summary>정해 둔 표적 중 살아 있는 것 (모자라면 HP가 가장 낮은 아군으로 채움).</summary>
+        /// <summary>기믹이 한 번에 노리는 아군 수.</summary>
+        private int GimmickTargetCount => Mathf.Max(1, GimmickAwakened ? Gimmick.awakenedTargets : Gimmick.targets) + gimmickExtraTargets;
+
+        /// <summary>정해 둔 표적 중 살아 있는 것 (모자라면 HP가 가장 낮은 아군으로, 몰매는 무작위 아군으로 채움).</summary>
         private List<BattleUnit> LiveGimmickTargets()
         {
             gimmickTargets.RemoveAll(t => t == null || !t.IsAlive);
-            int want = GimmickAwakened ? Mathf.Max(1, Gimmick.awakenedTargets) : Mathf.Max(1, Gimmick.targets);
+            int want = GimmickTargetCount;
             foreach (var t in units.Where(u => u.IsAlive && GimmickBoss != null && u.team != GimmickBoss.team && !gimmickTargets.Contains(u))
-                         .OrderBy(u => u.hp).ThenBy(u => TieOf(u)))
+                         .OrderBy(u => IsMob ? rng.Next() : u.hp).ThenBy(u => TieOf(u)))
             {
                 if (gimmickTargets.Count >= want) break;
                 gimmickTargets.Add(t);
@@ -749,6 +1228,22 @@ namespace UnicornRogue.Battle
         private void GimmickRoundStart()
         {
             if (Gimmick == null || GimmickBoss == null || !GimmickBoss.IsAlive || IsOver) return;
+            if (IsRope) { RopeRoundStart(); return; }
+            if (IsMob)
+            {
+                ResetMobHits();
+                SyncMobStack();
+                TryCallFollowers();
+                AnnounceGuard();
+                if (followersDown) return; // 부하가 없으면 몰매도 없다
+                if (MobRound(Round))
+                {
+                    // 예고한 다음 라운드가 시작되자마자: 부하들 → 두목이 이어서 때린다 (TurnRank가 맨 앞으로 모아 준다)
+                    Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Fire, actor = GimmickBoss, label = Gimmick.gimmickName, line = Gimmick.fireLine,
+                        message = $"◆ [보스 기믹] {GimmickBoss.Name}: {Gimmick.gimmickName}!" });
+                    return;
+                }
+            }
             if (GimmickWarned || Round < gimmickNextWarnRound) return;
             if (GimmickBoss.broken || GimmickBoss.stunned) { gimmickNextWarnRound = Round + 1; return; } // 쓰러져 있으면 다음 라운드에
             gimmickTargets.Clear();
@@ -757,20 +1252,37 @@ namespace UnicornRogue.Battle
             gimmickFireRound = Round + 1;
             Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Warn, actor = GimmickBoss,
                 label = Gimmick.gimmickName, line = Gimmick.warnLine, hint = Gimmick.cancelHint,
-                message = $"◆ [보스 기믹 예고] {GimmickBoss.Name}: {Gimmick.gimmickName}! (다음 라운드 장수 차례에 발동 · {Gimmick.cancelHint})" });
+                message = $"◆ [보스 기믹 예고] {GimmickBoss.Name}: {Gimmick.gimmickName}! ({(IsMob ? "다음 라운드가 시작되면 발동" : "다음 라운드 장수 차례에 발동")} · {Gimmick.cancelHint})" });
             int half = Mathf.CeilToInt(GimmickBoss.breakMax / 2f);
-            if (GimmickBoss.breakSlots > half)
+            if (Gimmick.halveBreakOnWarn && GimmickBoss.breakSlots > half)
             {
                 GimmickBoss.breakSlots = half;
                 Add(new BattleEvent { type = BattleEventType.Stagger, actor = GimmickBoss, breakAfter = half,
                     message = $"   {GimmickBoss.Name}이(가) 힘을 모으느라 빈틈이 생겼다 (버팀칸 {half}/{GimmickBoss.breakMax})" });
             }
-            CheckGimmick();
+            CheckGimmick(); // 몰매 표적 디버프가 여기서 걸린다
+            if (GimmickWarned)
+                Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Banner, actor = GimmickBoss, label = Gimmick.gimmickName, hint = Gimmick.cancelHint });
         }
 
         /// <summary>예고 중 취소 조건 확인 (행동마다 · 라운드 끝). 보스가 쓰러지면 띠를 내린다.</summary>
         private void CheckGimmick()
         {
+            if (IsMob && GimmickBoss.IsAlive && !IsOver && !followersDown && LiveFollowers() == 0) OnFollowersDown();
+            SyncBossGuard();
+            SyncMobTarget();
+            if (IsRope)
+            {
+                if (GimmickBoss.IsAlive && !IsOver)
+                {
+                    if (PendingExtraActor == null) LeaveHorse(); // 추가 행동이 남았으면 그 뒤에
+                    AnnounceRide();
+                    if (PendingExtraActor == null) ResolveRopes();
+                    return;
+                }
+                ClearRopes(); // 장수가 쓰러졌거나 전투가 끝났다
+                return;
+            }
             if (!GimmickWarned) return;
             if (GimmickBoss == null || !GimmickBoss.IsAlive || IsOver)
             {
@@ -793,9 +1305,12 @@ namespace UnicornRogue.Battle
         {
             GimmickWarned = false;
             gimmickTargets.Clear();
+            ResetMobHits();
+            SyncMobStack();
+            SyncMobTarget();
             gimmickNextWarnRound = Round + 1 + Mathf.Max(0, Gimmick.restRounds);
             // 힘을 다 썼거나 막혔으면 버팀칸은 원래대로 (무너진 상태면 일어날 때 가득 참)
-            if (GimmickBoss != null && GimmickBoss.IsAlive && !GimmickBoss.broken && GimmickBoss.breakSlots < GimmickBoss.breakMax)
+            if (Gimmick.halveBreakOnWarn && GimmickBoss != null && GimmickBoss.IsAlive && !GimmickBoss.broken && GimmickBoss.breakSlots < GimmickBoss.breakMax)
             {
                 GimmickBoss.breakSlots = GimmickBoss.breakMax;
                 Add(new BattleEvent { type = BattleEventType.Stagger, actor = GimmickBoss, breakAfter = GimmickBoss.breakSlots,
@@ -807,6 +1322,7 @@ namespace UnicornRogue.Battle
         private void FireGimmick(BattleUnit boss)
         {
             var g = Gimmick;
+            if (g.type != BossGimmickType.Mob) // 몰매는 라운드가 시작될 때 이미 알렸다
             Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Fire, actor = boss, label = g.gimmickName, line = g.fireLine,
                 message = $"◆ [보스 기믹] {boss.Name}: {g.gimmickName}!" });
             var sk = g.skill;
@@ -822,7 +1338,7 @@ namespace UnicornRogue.Battle
                     foreach (var f in shooters)
                         foreach (var t in tgs)
                         {
-                            if (!f.IsAlive || !t.IsAlive) continue;
+                            if (!f.IsAlive || f.broken || !t.IsAlive) continue;
                             Add(new BattleEvent { type = BattleEventType.Act, actor = f, target = t, label = label,
                                 message = $"{f.Name} → {label} → {t.Name}" });
                             ResolveAttack(f, t, power, acc, sk, false);
@@ -830,30 +1346,33 @@ namespace UnicornRogue.Battle
                         }
                     break;
                 }
-                case BossGimmickType.Hunt:
+                case BossGimmickType.Mob:
                 {
-                    foreach (var t in LiveGimmickTargets())
-                    {
-                        if (!boss.IsAlive) break;
-                        if (!t.IsAlive) continue;
-                        Add(new BattleEvent { type = BattleEventType.Act, actor = boss, target = t, label = label,
-                            message = $"{boss.Name} → {label} → {t.Name}" });
-                        ResolveAttack(boss, t, power, acc, sk, false);
-                        if (IsOver || CheckWipe()) { EndGimmickCycle(); return; }
-                    }
+                    // 보스의 마지막 한 방: 이번 라운드에 맞힌 부하가 많을수록 강하다. 도발당했으면 도발한 아군에게
+                    var t = MobTarget(boss);
+                    if (boss.tauntExtra > 0) boss.tauntExtra--; else boss.tauntedBy = null;
+                    if (t == null) break;
+                    // 표적이 둘인데 가장 많이 맞은 아군이 이미 쓰러졌으면, 지금 치는 표적이 맞은 수로
+                    if (GimmickTargetCount > 1 && LiveGimmickTargets().Contains(t)) mobHits = CountOn(mobHitsOn, t);
+                    int blow = MobBlowPower(mobHits);
+                    Add(new BattleEvent { type = BattleEventType.Act, actor = boss, target = t, label = label,
+                        message = $"{boss.Name} → {label} (부하 {mobHits}명이 맞힘 → 공격 배율 {blow}%) → {t.Name}" });
+                    ResolveAttack(boss, t, blow, acc, sk, false);
+                    if (IsOver || CheckWipe()) { EndGimmickCycle(); return; }
                     break;
                 }
                 case BossGimmickType.FrontSmash:
                 {
                     foreach (var t in OpposingRow(boss.team))
                     {
-                        if (!boss.IsAlive) break;
+                        if (!boss.IsAlive || boss.broken) break;
                         if (!t.IsAlive) continue;
                         Add(new BattleEvent { type = BattleEventType.Act, actor = boss, target = t, label = label,
                             message = $"{boss.Name} → {label} → {t.Name}" });
                         ResolveAttack(boss, t, power, acc, sk, false);
                         if (IsOver || CheckWipe()) { EndGimmickCycle(); return; }
                     }
+                    if (!boss.IsAlive || boss.broken) break; // 때리다 무너지면 철벽 반격도 없다
                     fortressTeam = (int)boss.team;
                     fortressUntilRound = Round + 1;
                     Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = boss, label = "철벽 반격",
@@ -881,27 +1400,7 @@ namespace UnicornRogue.Battle
                     foreach (var d in units.Where(u => u.team == boss.team && !u.IsAlive && !u.recruited && u != boss && !u.IsLeader).ToList())
                     {
                         int rp = GimmickAwakened ? g.awakenedReviveHpPercent : g.reviveHpPercent;
-                        d.hp = Mathf.Clamp(Mathf.RoundToInt(d.maxHp * rp / 100f), 1, d.maxHp);
-                        d.broken = false;
-                        d.breakSlots = d.breakMax;
-                        d.breakCarry = 0f;
-                        d.stunned = false;
-                        d.delayed = false;
-                        d.tauntedBy = null;
-                        d.ClearMark();
-                        d.accuracyDown = 0;
-                        d.defenseDownPercent = 0;
-                        d.speedDownPercent = 0;
-                        d.attackDownPercent = 0;
-                        d.evasionUp = 0;
-                        d.defenseUpPercent = 0;
-                        d.guardBroken = false;
-                        d.bound = false;
-                        d.boundExtra = 0;
-                        d.pendingSpeedUp = 0;
-                        d.actedThisRound = true; // 되살아나며 바로 공격하므로 이번 라운드 차례는 없음
-                        d.plannedSkill = null;
-                        d.plannedTarget = null;
+                        ReviveUnit(d, rp, true); // 되살아나며 바로 공격하므로 이번 라운드 차례는 없음
                         revived.Add(d);
                         Add(new BattleEvent { type = BattleEventType.Revive, actor = d, target = d, hpAfter = d.hp, maxHpAfter = d.maxHp,
                             message = $"   [{g.gimmickName}] {d.Name} 되살아남 (HP {d.hp}/{d.maxHp})" });
@@ -942,6 +1441,13 @@ namespace UnicornRogue.Battle
             {
                 if (u.team != Team.Enemy || !u.IsAlive) { u.plannedTarget = null; u.plannedSkill = null; continue; }
                 if (!fresh && u.plannedSkill != null && (u.plannedSkill.hitsWholeRow || (u.plannedTarget != null && u.plannedTarget.IsAlive))) continue;
+                // 산적두목 날뛰기: 평소 기술 대신
+                if (u == GimmickBoss && RageOn && RowUtil.CanUse(Gimmick.rageSkill.usableRow, u.row))
+                {
+                    u.plannedSkill = Gimmick.rageSkill;
+                    u.plannedTarget = PickTargets(u, Gimmick.rageSkill, null).FirstOrDefault();
+                    continue;
+                }
                 // 배운 기술 중 지금 가장 좋은 기술과 그 대상을 정해 둔다 (차례가 오면 그대로 쓴다)
                 u.plannedSkill = ChooseSkill(u, false, out var t);
                 u.plannedTarget = t;
@@ -958,7 +1464,7 @@ namespace UnicornRogue.Battle
             if (u == null || !u.IsAlive || IsOver || u.team != Team.Enemy) return list;
             if (RoundOpen && u.actedThisRound) return list;
             if (u.stunned || u.broken) return list;
-            if (NextActionIsGimmick(u)) return list; // 기믹은 보라 선 (GimmickLineTargets)
+            if (NextActionIsGimmick(u) || NextActionIsMobHit(u)) return list; // 기믹은 보라 선 (GimmickLineTargets · MobTarget)
             var skill = u.plannedSkill;
             if (skill == null || skill.targetsAlly || !RowUtil.CanUse(skill.usableRow, u.row)) return list;
             if (skill.hitsWholeRow) return PickTargets(u, skill, null);
@@ -981,7 +1487,7 @@ namespace UnicornRogue.Battle
             if (!RoundOpen) return list;
             list.Sort((a, b) =>
             {
-                if (a.delayed != b.delayed) return a.delayed ? 1 : -1; // 지연: 맨 뒤로
+                if (TurnRank(a) != TurnRank(b)) return TurnRank(a) - TurnRank(b); // 몰매: 부하 → 두목이 맨 앞 · 지연: 맨 뒤로
                 int c = Speed(b).CompareTo(Speed(a));
                 if (c != 0 && !Mathf.Approximately(Speed(a), Speed(b))) return c;
                 return TieOf(a).CompareTo(TieOf(b));
@@ -1009,6 +1515,10 @@ namespace UnicornRogue.Battle
 
         private int TieOf(BattleUnit u) => tieBreak.TryGetValue(u, out int t) ? t : 0;
 
+        /// <summary>차례 묶음: 몰매 라운드에는 −2 부하 → −1 두목이 맨 먼저 이어서, 그다음 0 보통 · 1 지연.</summary>
+        private int TurnRank(BattleUnit u) =>
+            IsMob && u.team == GimmickBoss.team && MobRound(Round) ? (u == GimmickBoss ? -1 : -2) : u.delayed ? 1 : 0;
+
         /// <summary>다음에 움직일 유닛 (남은 유닛 중 지금 가장 빠른 유닛). 라운드가 끝났으면 null.</summary>
         public BattleUnit NextActor()
         {
@@ -1019,8 +1529,8 @@ namespace UnicornRogue.Battle
             {
                 if (!u.IsAlive || u.actedThisRound) continue;
                 float sp = Speed(u);
-                // 지연된 유닛은 지연 안 된 유닛이 모두 움직인 뒤에 (그 안에서는 속도 순)
-                if (actor != null && actor.delayed != u.delayed) { if (!u.delayed) { actor = u; best = sp; } continue; }
+                // 지연된 유닛은 지연 안 된 유닛이 모두 움직인 뒤에 (그 안에서는 속도 순). 몰매 라운드에는 부하 → 두목이 맨 먼저
+                if (actor != null && TurnRank(actor) != TurnRank(u)) { if (TurnRank(u) < TurnRank(actor)) { actor = u; best = sp; } continue; }
                 if (actor == null || sp > best || (Mathf.Approximately(sp, best) && TieOf(u) < TieOf(actor))) { actor = u; best = sp; }
             }
             return actor;
@@ -1036,9 +1546,13 @@ namespace UnicornRogue.Battle
             PendingExtraActor = null;
             var actor = NextActor();
             if (actor == null) return events;
+            if (skill == null && RopeHold(actor)) return Defend();
             bool first = firstStrikePending;
             firstStrikePending = false;
+            bool netted = actor.ropeStage > 0;
             DoActive(actor, first, skill, target);
+            // 그물줄: 걸린 채 공격하면 한 단계 조여든다 (공격하지 않는 기술 · 반격은 아님)
+            if (netted && events.Any(e => e.type == BattleEventType.Act && e.actor == actor && !e.isCounter)) TightenRope(actor, "걸린 채 공격했다");
             CheckWipe();
             CheckGimmick();
             return events;
@@ -1082,7 +1596,8 @@ namespace UnicornRogue.Battle
 
         /// <summary>
         /// [방어] (12-21, 모든 유닛의 기본 명령 · 수동 조작 전용): 다음 유닛의 차례를 넘기고,
-        /// 그 유닛의 다음 행동까지 받는 피해 −50%.
+        /// 그 유닛의 다음 행동까지 받는 피해 −50%, 버팀칸 1칸 회복, 공격받아도 버팀칸이 깎이지 않음 (12-24).
+        /// 자동 전투는 그물줄이 팽팽한 아군만 쓴다 (RopeHold).
         /// </summary>
         public List<BattleEvent> Defend()
         {
@@ -1094,7 +1609,13 @@ namespace UnicornRogue.Battle
             SpendTurnWithoutAttack(actor);
             actor.defending = true;
             Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = actor, label = "방어",
-                message = $"   {actor.Name} 방어! (다음 행동까지 받는 피해 −{DefendDamageCutPercent}%)" });
+                message = $"   {actor.Name} 방어! (다음 행동까지 받는 피해 −{DefendDamageCutPercent}% · 버팀칸이 깎이지 않음)" });
+            if (!actor.broken && actor.breakSlots < actor.breakMax)
+            {
+                actor.breakSlots = Mathf.Min(actor.breakMax, actor.breakSlots + DefendBreakRecover);
+                Add(new BattleEvent { type = BattleEventType.Stagger, actor = actor, breakAfter = actor.breakSlots,
+                    message = $"   {actor.Name} 버팀칸 +{DefendBreakRecover} ({actor.breakSlots}/{actor.breakMax})" });
+            }
             CheckWipe();
             CheckGimmick();
             return events;
@@ -1108,15 +1629,9 @@ namespace UnicornRogue.Battle
             actor.guardUpChance = 0;
             actor.defending = false;
             if (actor.delayed) { actor.delayed = false; actor.delayImmuneUntilRound = Round + 1; }
-            if (actor.accuracyDownExtra > 0) actor.accuracyDownExtra--; else actor.accuracyDown = 0;
-            if (actor.defenseDownExtra > 0) actor.defenseDownExtra--; else actor.defenseDownPercent = 0;
-            if (actor.speedDownExtra > 0) actor.speedDownExtra--; else actor.speedDownPercent = 0;
-            if (actor.attackDownExtra > 0) actor.attackDownExtra--; else actor.attackDownPercent = 0;
+            TickStats(actor);
             ClearBindAfterAction(actor);
             if (actor.markExtra > 0) actor.markExtra--; else actor.ClearMark();
-            actor.evasionUp = 0;
-            actor.speedUpPercent = 0;
-            actor.defenseUpPercent = 0;
             actor.guardBroken = false;
             actor.SyncDebuffs();
         }
@@ -1149,13 +1664,23 @@ namespace UnicornRogue.Battle
             events = new List<BattleEvent>();
             RoundOpen = false;
             PendingExtraActor = null;
-            if (IsOver) return events;
+            if (IsOver)
+            {
+                // 이긴 라운드도 라운드 끝 효과 (군수 보급 · 정화 · 인내 등)까지 하고 끝낸다 (12-24)
+                if (endAnnounced) return events;
+                if (Result == BattleResult.AllyWin) RoundEndPassives();
+                AnnounceEnd();
+                return events;
+            }
             RoundEndPassives();
-            if (CheckWipe()) return events;
+            if (CheckWipe()) { AnnounceEnd(); return events; }
             ReleaseGuardPool();
-            if (CheckWipe()) return events;
+            if (CheckWipe()) { AnnounceEnd(); return events; }
             if (Round >= safetyMaxRounds) JudgeByHp();
+            if (Round % MoraleDrainRounds == 0) ChangeMorale(-1, "라운드가 지남"); // 오래 끌수록 사기가 떨어진다
+            foreach (var u in units) if (u.IsAlive && u.broken && u.brokenTurnLost) RecoverFromBreak(u); // 행동을 잃은 라운드가 끝나면 일어난다
             CheckGimmick();
+            if (!IsOver) AnnounceRage();
             if (!IsOver) PlanIntents(true); // 다음 라운드에 노릴 대상 (라운드 사이에도 빨간 선이 보이게)
             return events;
         }
@@ -1224,11 +1749,7 @@ namespace UnicornRogue.Battle
             var taunter = actor.tauntedBy != null && actor.tauntedBy.IsAlive && actor.tauntedBy.team != actor.team ? actor.tauntedBy : null;
             if (taunter != null) return new List<BattleUnit> { taunter };
             if (skill.hitsLine || skill.targetRule == TargetRule.HighestMaxHp || skill.targetRule == TargetRule.AnyRow) return enemies;
-            if (skill.targetRule == TargetRule.StatusFirst)
-            {
-                var bound = enemies.Where(u => u.HasStatus).ToList();
-                if (bound.Count > 0) return bound;
-            }
+            if (skill.targetRule == TargetRule.StatusFirst) return enemies; // 약점 사격: 전열 · 후열 아무나 (자동은 상태 걸린 적 → 전열 순)
             Row first = skill.targetRule == TargetRule.BackFirst ? Row.Back : Row.Front;
             var pool = enemies.Where(u => u.row == first).ToList();
             if (pool.Count == 0) return enemies;
@@ -1256,7 +1777,9 @@ namespace UnicornRogue.Battle
             if (enemies.Count == 0) return null;
             var taunter = actor.tauntedBy != null && actor.tauntedBy.IsAlive && actor.tauntedBy.team != actor.team ? actor.tauntedBy : null;
             if (taunter != null && !skill.hitsWholeRow) return taunter;
-            if (skill.hitsWholeRow || skill.hitsLine) return PickTargets(actor, skill, null).FirstOrDefault();
+            enemies = WithoutShieldedBoss(enemies); // 산적두목: 부하부터
+            if (skill.hitsLine) return PickTargets(actor, skill, enemies.OrderBy(u => Mathf.Abs(u.slot - actor.slot)).ThenBy(u => u.slot).First()).FirstOrDefault();
+            if (skill.hitsWholeRow) return PickTargets(actor, skill, null).FirstOrDefault();
             var rule = skill.targetRule;
             if (rule == TargetRule.HighestMaxHp) return enemies.OrderByDescending(u => u.maxHp).ThenBy(u => u.slot).First();
             var byBind = PickByBind(actor, rule, enemies);
@@ -1294,9 +1817,11 @@ namespace UnicornRogue.Battle
             target = null;
             ActiveSkillData best = null;
             float bestScore = float.MinValue;
-            foreach (var s in ManualSkills(u))
+            var usable = ManualSkills(u).Where(s => CanUseNow(u, s)).ToList();
+            // 기술을 번갈아 쓰는 보스 (진응): 바로 앞에 쓴 기술은 뺀다
+            if (u == GimmickBoss && Gimmick != null && Gimmick.alternateSkills && usable.Any(s => s != bossLastSkill)) usable.Remove(bossLastSkill);
+            foreach (var s in usable)
             {
-                if (!CanUseNow(u, s)) continue;
                 var pick = AutoTarget(u, s);
                 var hits = PickTargets(u, s, pick);
                 if (hits.Count == 0) continue;
@@ -1322,15 +1847,15 @@ namespace UnicornRogue.Battle
             units.Where(u => u.IsAlive && u.team == actor.team && u.hp < u.maxHp).OrderBy(u => u.HpRatio).ThenBy(u => u.slot).FirstOrDefault();
 
         /// <summary>회복의 기대 점수: 채워지는 HP 비율 (100 = 최대 HP 전부), 위험한 아군이면 더 높게.</summary>
-        private static float ScoreHeal(BattleUnit healer, BattleUnit t, int selfHpPercent)
+        private float ScoreHeal(BattleUnit healer, BattleUnit t, int selfHpPercent)
         {
             if (t == null || selfHpPercent <= 0) return 0f;
-            float heal = Mathf.Min(healer.maxHp * selfHpPercent / 100f, t.maxHp - t.hp);
+            float heal = Mathf.Min(healer.maxHp * selfHpPercent / 100f * Land.HealFactor, t.maxHp - t.hp);
             return heal / Mathf.Max(1, t.maxHp) * 100f * (t.HpRatio < 0.4f ? 1.8f : 1f);
         }
 
         /// <summary>아군에게 쓰는 기술 (응급 처치)의 기대 점수.</summary>
-        private static float ScoreAid(BattleUnit u, ActiveSkillData s, BattleUnit t)
+        private float ScoreAid(BattleUnit u, ActiveSkillData s, BattleUnit t)
         {
             float score = ScoreHeal(u, t, s.healTargetBySelfHpPercent);
             for (int i = 0; i < s.cleanseCount && i < t.debuffOrder.Count; i++)
@@ -1345,7 +1870,7 @@ namespace UnicornRogue.Battle
             if (s.targetsAlly) return t.team == u.team ? ScoreAid(u, s, t) : 0f;
             if (t.team == u.team) return 0f;
             int accMul = s.accuracyMultiplier + (firstStrike ? s.firstStrikeAccuracyBonus : 0);
-            float hitP = Mathf.Clamp(Mathf.Clamp((Accuracy(u) - EvasionAgainst(t, u)) * accMul / 100f + (t.marked ? MarkAccuracyBonus : 0), 0f, 100f) - u.accuracyDown, 0f, 100f) / 100f; // 명중↓는 최종 명중률에서
+            float hitP = Mathf.Clamp(Mathf.Clamp((Accuracy(u) - EvasionAgainst(t, u)) * accMul / 100f + (t.marked ? MarkAccuracyBonus : 0), 0f, 100f) - AccuracyPenalty(u), 0f, 100f) / 100f; // 명중↓는 최종 명중률에서
 
             float pw = s.physicalPower + (firstStrike ? s.firstStrikePowerBonus : 0);
             if (s.powerWhenLowHpBonus > 0 && u.HpRatio <= 0.5f) pw *= 1f + s.powerWhenLowHpBonus / 100f;
@@ -1361,7 +1886,7 @@ namespace UnicornRogue.Battle
                 pw *= 1f + b / 100f;
             }
             float def = Defense(t) * Mathf.Max(0f, 1f - s.defenseIgnorePercent / 100f);
-            float dmg = Mathf.Max(1f, Attack(u) - def) * pw / 100f * Mathf.Max(1, s.hitCount);
+            float dmg = Mathf.Max(1f, Attack(u) - def) * pw / 100f * Mathf.Max(1, s.hitCount) * ShieldFactor(u, t);
             if (s.vsClass != ClassType.None && t.HasClass(s.vsClass)) dmg *= s.vsClassDamageMultiplier;
             var dm = GetPassive(u, PassiveEffect.DamageMultiplier, PassiveTrigger.SelfAttacking);
             if (dm != null && t.HasClass(dm.targetClass)) dmg *= dm.damageMultiplier;
@@ -1379,7 +1904,7 @@ namespace UnicornRogue.Battle
                 if (s.moraleOnKill > 0) score += 10f * s.moraleOnKill * hitP;
             }
             // 버팀칸: 약점이면 깎임 (무너뜨리면 크게)
-            if (!t.broken && t.data.IsWeakTo(u.data.weaponType))
+            if (!t.broken && !t.defending && t.data.IsWeakTo(u.data.weaponType))
             {
                 int chip = s.heavyBreak ? 2 : 1;
                 score += hitP * (chip >= t.breakSlots ? 40f : 10f * chip);
@@ -1392,13 +1917,31 @@ namespace UnicornRogue.Battle
             if (s.delayChance > 0 && !t.delayed && t.delayImmuneUntilRound < Round)
                 score += (t.actedThisRound ? 6f : 12f) * StatusChance(t, s.delayChance, false) / 100f * hitP;
             if (CanBind(u, s, t)) score += 14f * BindChance(u, t, s) / 100f * hitP;
-            if (s.extendBind && t.bound && t.boundExtra == 0) score += 10f * hitP;
+            if (s.extendBind && t.bound && t.boundExtra < BindTurns) score += 10f * hitP;
             if (s.accuracyDownOnHit > 0 && t.accuracyDown < s.accuracyDownOnHit) score += 5f * AccuracyDownChance(t, s) / 100f * hitP;
             if (s.speedDownOnHit > 0 && t.speedDownPercent < s.speedDownOnHit) score += 5f * hitP;
             if (s.attackDownOnHit > 0 && t.attackDownPercent < s.attackDownOnHit) score += 6f * hitP;
             if (s.extendDebuffChance > 0 && (t.HasStatus || t.marked || t.accuracyDown > 0 || t.defenseDownPercent > 0)) score += 5f * hitP;
             if (s.healLowestBySelfHpPercent > 0) score += ScoreHeal(u, MostHurtAlly(u), s.healLowestBySelfHpPercent);
             return score;
+        }
+
+        /// <summary>이 기술이 맞았을 때 그 적에게 디버프가 걸릴 실제 확률 (무너짐 100% · 특성 · 방금 풀려서 안 걸리는 것까지 반영, 12-25). 이미 걸려 있는 것은 뺀다.</summary>
+        public List<(string label, int chance)> StatusChances(BattleUnit u, ActiveSkillData s, BattleUnit t)
+        {
+            var list = new List<(string label, int chance)>();
+            if (u == null || s == null || t == null || !t.IsAlive || s.targetsAlly) return list;
+            void Put(string label, int chance) => list.Add((label, Mathf.Clamp(chance, 0, 100)));
+            if (s.stunChance > 0 && !t.stunned) Put("기절", t.stunImmuneUntilRound < Round ? StatusChance(t, s.stunChance, false) : 0);
+            if (s.taunt) Put("도발", StatusChance(t, s.tauntChance, true));
+            if (s.markChance > 0) Put("표식", StatusChance(t, s.markChance, false));
+            if (s.bindChance > 0 && !t.bound) Put("묶임", CanBind(u, s, t) ? BindChance(u, t, s) : 0);
+            if (s.delayChance > 0 && !t.delayed) Put("지연", t.delayImmuneUntilRound < Round ? StatusChance(t, s.delayChance, false) : 0);
+            if (s.guardBreakChance > 0 && !t.guardBroken) Put("가드 불가", StatusChance(t, s.guardBreakChance, false));
+            if (s.accuracyDownOnHit > 0) Put("명중↓", AccuracyDownChance(t, s));
+            if (s.attackDownOnHit > 0) Put("공격↓", 100);
+            if (s.speedDownOnHit > 0) Put("속도↓", 100);
+            return list;
         }
 
         /// <summary>예상 피해 미리 보기 (GDD 18.2). 맞았을 때 기준, 치명 · 가드 · 확률 패시브는 빼고 계산한다.</summary>
@@ -1410,6 +1953,15 @@ namespace UnicornRogue.Battle
             public int breakChip;   // 약점으로 깎일 버팀칸 (치명은 따로)
             public bool weakness;
             public bool canKill;    // 예상 피해로 쓰러뜨릴 수 있나
+            public int baseDamage;  // 아래 가산 · 감산이 붙기 전 피해
+            public List<DamageNote> notes; // 피해가 달라진 이유 (다 더하면 damage − baseDamage)
+        }
+
+        /// <summary>예상 피해가 달라진 이유 한 줄 ("가드 2회" +6).</summary>
+        public struct DamageNote
+        {
+            public string label;
+            public int amount;
         }
 
         public AttackPreview PreviewAttack(BattleUnit u, ActiveSkillData s, BattleUnit t)
@@ -1417,43 +1969,86 @@ namespace UnicornRogue.Battle
             var p = new AttackPreview();
             if (u == null || s == null || t == null || !t.IsAlive) return p;
             int accMul = s.accuracyMultiplier;
-            p.hitChance = Mathf.RoundToInt(Mathf.Clamp(Mathf.Clamp((Accuracy(u) - EvasionAgainst(t, u)) * accMul / 100f + (t.marked ? MarkAccuracyBonus : 0), 0f, 100f) - u.accuracyDown, 0f, 100f));
-            float pw = s.physicalPower;
-            if (s.powerWhenLowHpBonus > 0 && u.HpRatio <= 0.5f) pw *= 1f + s.powerWhenLowHpBonus / 100f;
-            if (s.powerVsStatusBonus > 0 && t.HasStatus) pw *= 1f + s.powerVsStatusBonus / 100f;
-            if (s.powerVsAttackedBonus > 0 && t.attackedThisRound) pw *= 1f + s.powerVsAttackedBonus / 100f;
-            if (s.powerVsNotActedBonus > 0 && !t.actedThisRound) pw *= 1f + s.powerVsNotActedBonus / 100f;
-            if (s.powerVsActedBonus > 0 && t.actedThisRound) pw *= 1f + s.powerVsActedBonus / 100f;
-            pw *= NewPowerFactor(u, t, s, false);
+            p.hitChance = Mathf.RoundToInt(Mathf.Clamp(Mathf.Clamp((Accuracy(u) - EvasionAgainst(t, u)) * accMul / 100f + (t.marked ? MarkAccuracyBonus : 0), 0f, 100f) - AccuracyPenalty(u), 0f, 100f));
+            // 기본 피해 (공격 − 방어) × 위력에서 시작해, 붙는 것마다 피해가 얼마나 달라지는지 적으면서 곱해 간다
+            float atkFull = Attack(u), defFull = Defense(t);
+            float atkUp = (1f + u.attackUpPercent / 100f) * (1f + u.rallyAttackPercent / 100f);
+            float atkItem = 1f + u.itemAttackPercent / 100f;
+            float atkDown = Mathf.Max(0f, 1f - u.attackDownPercent / 100f);
+            float atkMorale = MoraleAttackFactor(u);
+            float defDown = Mathf.Max(0f, 1f - t.defenseDownPercent / 100f);
+            float defUp = 1f + t.defenseUpPercent / 100f;
+            float atkLand = LandAttackFactor(u), defLand = LandDefenseFactor(t);
+            float atkMul = atkUp * atkItem * atkDown * atkMorale * atkLand, defMul = defDown * defUp * defLand;
+            float atk = atkMul > 0.001f ? atkFull / atkMul : atkFull;
+            float def = defMul > 0.001f ? defFull / defMul : defFull;
+            float mul = s.physicalPower / 100f;
+            var notes = new List<DamageNote>();
+            int Total() => s.physicalPower > 0 ? Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(0f, atk - def) * mul)) * Mathf.Max(1, s.hitCount) : 0; // 피해 없는 기술 (함성 등) = 0
+            int last = Total();
+            void Note(string label)
+            {
+                int now = Total();
+                if (now != last) notes.Add(new DamageNote { label = label, amount = now - last });
+                last = now;
+            }
+            void Times(float factor, string label) { mul *= factor; Note(label); }
+            p.baseDamage = last;
+
+            if (atkMul > 0.001f)
+            {
+                atk *= atkUp; Note("공격↑");
+                atk *= atkItem; Note(ItemInfo.Name(ItemKind.Wine, ClassType.None));
+                atk *= atkDown; Note("공격↓");
+                atk *= atkMorale; Note("낮은 사기");
+                atk *= atkLand; Note(Land.traitName);
+            }
+            if (defMul > 0.001f)
+            {
+                def *= defDown; Note("적 방어↓");
+                def *= defUp; Note("적 방어↑");
+                def *= defLand; Note(Land.traitName);
+            }
+            atk = atkFull;
+            def = defFull * Mathf.Max(0f, 1f - s.defenseIgnorePercent / 100f); Note("관통");
+
+            if (s.powerWhenLowHpBonus > 0 && u.HpRatio <= 0.5f) Times(1f + s.powerWhenLowHpBonus / 100f, "내 HP 절반 이하");
+            if (s.powerVsStatusBonus > 0 && t.HasStatus)
+                Times(1f + s.powerVsStatusBonus / 100f, "적 디버프");
+            if (s.powerVsAttackedBonus > 0 && t.attackedThisRound) Times(1f + s.powerVsAttackedBonus / 100f, "이미 공격받은 적");
+            if (s.powerVsNotActedBonus > 0 && !t.actedThisRound) Times(1f + s.powerVsNotActedBonus / 100f, "아직 안 움직인 적");
+            if (s.powerVsActedBonus > 0 && t.actedThisRound) Times(1f + s.powerVsActedBonus / 100f, "이미 움직인 적");
+            NewPowerFactor(u, t, s, false, Times);
             if (s.powerPerTeamGuard > 0)
             {
-                int b = guardCount[(int)u.team] * s.powerPerTeamGuard;
+                int n = guardCount[(int)u.team], b = n * s.powerPerTeamGuard;
                 if (s.powerPerTeamGuardMax > 0) b = Mathf.Min(b, s.powerPerTeamGuardMax);
-                pw *= 1f + b / 100f;
+                Times(1f + b / 100f, $"가드 {n}회");
             }
             var cm = GetPassive(u, PassiveEffect.ConsumeMark);
-            if (cm != null && t.marked) pw *= 1f + cm.value / 100f;
-            float def = Defense(t) * Mathf.Max(0f, 1f - s.defenseIgnorePercent / 100f);
-            float dmg = Mathf.Max(0f, Attack(u) - def) * pw / 100f;
-            if (s.vsClass != ClassType.None && t.HasClass(s.vsClass)) dmg *= s.vsClassDamageMultiplier;
-            dmg *= TraitDamageFactor(u, t);
+            if (cm != null && t.marked) Times(1f + cm.value / 100f, cm.skillName);
+            Times(ShieldFactor(u, t), IsRope ? RideGuardName : FollowerGuardName);
+            if (s.vsClass != ClassType.None && t.HasClass(s.vsClass)) Times(s.vsClassDamageMultiplier, "병종 상성");
+            Times(TraitDamageFactor(u, t), "특성");
             var bc = GetPassive(u, PassiveEffect.DamagePerBackClass);
             if (bc != null)
             {
                 int n = units.Count(x => x.IsAlive && x.team == u.team && x.row == Row.Back && x.HasClass(bc.allyClass));
                 int bonus = n * bc.value;
                 if (bc.maxValue > 0) bonus = Mathf.Min(bonus, bc.maxValue);
-                dmg *= 1f + bonus / 100f;
+                Times(1f + bonus / 100f, bc.skillName);
             }
-            if (t.marked) dmg *= 1f + MarkDamagePercent / 100f;
-            if (t.broken) dmg *= 1f + BrokenDamagePercent / 100f;
-            if (t.defending && t.team != u.team) dmg *= 1f - DefendDamageCutPercent / 100f;
-            dmg *= FasterAttackerDamageFactor(t, u) * BoundDamageFactor(t, u);
-            int per = s.physicalPower > 0 ? Mathf.Max(1, Mathf.RoundToInt(dmg)) : 0; // 피해 없는 기술 (함성 등)
-            p.damage = per * Mathf.Max(1, s.hitCount);
+            if (t.marked) Times(1f + MarkDamagePercent / 100f, "표식");
+            if (t.broken) Times(1f + BrokenDamagePercent / 100f, "무너짐");
+            if (t.defending && t.team != u.team) Times(1f - DefendDamageCutPercent / 100f, "적 방어 중");
+            float faster = FasterAttackerDamageFactor(t, u);
+            if (faster != 1f) Times(faster, GetPassive(t, PassiveEffect.EvasionVsSlower).skillName);
+            Times(BoundDamageFactor(t, u), "묶임");
+            p.damage = last;
+            p.notes = notes;
             p.critChance = Mathf.Clamp(Mathf.RoundToInt(CritRate(u)) + s.critBonus + CritVsBound(u, t), 0, 100);
             p.weakness = t.team != u.team && t.data.IsWeakTo(u.data.weaponType);
-            p.breakChip = p.weakness && !t.broken ? (s.heavyBreak ? 2 : 1) : 0;
+            p.breakChip = p.weakness && !t.broken && !t.defending ? (s.heavyBreak ? 2 : 1) : 0;
             p.canKill = p.hitChance > 0 && p.damage >= t.hp;
             return p;
         }
@@ -1470,45 +2065,38 @@ namespace UnicornRogue.Battle
             if (actor.delayed) { actor.delayed = false; actor.delayImmuneUntilRound = Round + 1; } // 지연은 밀린 차례가 오면 풀림
             bool attacked = DoActiveInner(actor, firstStrike, false, chosenSkill, chosenTarget);
             actor.hasActedInBattle = true;
-            // 명중 감소 · 방어 감소 · 속도 감소 · 표식 · 회피 상승은 이 유닛의 행동 1번이 끝나면 풀린다
-            // (물고 늘어지기로 연장된 디버프는 행동 1번 더 남는다)
-            if (actor.accuracyDownExtra > 0) actor.accuracyDownExtra--; else actor.accuracyDown = 0;
-            if (actor.defenseDownExtra > 0) actor.defenseDownExtra--; else actor.defenseDownPercent = 0;
-            if (actor.speedDownExtra > 0) actor.speedDownExtra--; else actor.speedDownPercent = 0;
-            if (actor.attackDownExtra > 0) actor.attackDownExtra--; else actor.attackDownPercent = 0;
+            // 능력치 ↑↓는 이 유닛의 행동 StatTurns번 (표식도), 묶임 등은 1번이 끝나면 풀린다 (물고 늘어지기로 연장되면 1번 더)
+            TickStats(actor);
             ClearBindAfterAction(actor);
             if (actor.markExtra > 0) actor.markExtra--; else actor.ClearMark();
-            actor.evasionUp = 0;
-            actor.speedUpPercent = 0;
-            actor.defenseUpPercent = 0;
             actor.guardBroken = false;
             actor.SyncDebuffs();
             // 베고 막기 (기술): 공격한 뒤 다음 행동까지 방어 상승 (빗나가도)
             if (actor.pendingDefenseUp > 0 && actor.IsAlive && !IsOver)
             {
-                actor.defenseUpPercent = actor.pendingDefenseUp;
+                SetStat(ref actor.defenseUpPercent, ref actor.defenseUpExtra, actor.pendingDefenseUp);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = actor, label = "방어↑",
-                    message = $"   {actor.Name} 방어 +{actor.pendingDefenseUp}% (다음 행동까지)" });
+                    message = $"   {actor.Name} 방어 +{actor.pendingDefenseUp}% (행동 {StatTurns}번 동안)" });
             }
             actor.pendingDefenseUp = 0;
             // 바위 뒤로 (기술): 공격한 뒤 다음 행동까지 회피 상승
             if (actor.pendingEvasionUp > 0 && actor.IsAlive && !IsOver)
             {
-                actor.evasionUp = actor.pendingEvasionUp;
+                SetStat(ref actor.evasionUp, ref actor.evasionUpExtra, actor.pendingEvasionUp);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = actor, label = "회피↑",
-                    message = $"   {actor.Name} 회피 +{actor.pendingEvasionUp} (다음 행동까지)" });
+                    message = $"   {actor.Name} 회피 +{actor.pendingEvasionUp} (행동 {StatTurns}번 동안)" });
             }
             actor.pendingEvasionUp = 0;
             // 추격 본능: 자신의 행동으로 적을 묶었으면 행동이 끝난 뒤 속도 상승
-            if (actor.pendingSpeedUp > 0 && actor.IsAlive && !IsOver) actor.speedUpPercent = Mathf.Max(actor.speedUpPercent, actor.pendingSpeedUp);
+            if (actor.pendingSpeedUp > 0 && actor.IsAlive && !IsOver) SetStat(ref actor.speedUpPercent, ref actor.speedUpExtra, actor.pendingSpeedUp);
             actor.pendingSpeedUp = 0;
             // 치고 빠지기: 공격한 뒤 다음 행동까지 회피 상승
             var hr = GetPassive(actor, PassiveEffect.EvasionUpAfterAttack);
             if (attacked && hr != null && actor.IsAlive && !IsOver)
             {
-                actor.evasionUp = hr.value;
+                SetStat(ref actor.evasionUp, ref actor.evasionUpExtra, hr.value);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = actor, label = hr.skillName,
-                    message = $"   [{hr.skillName}] {actor.Name} 회피 +{hr.value} (다음 행동까지)" });
+                    message = $"   [{hr.skillName}] {actor.Name} 회피 +{hr.value} (행동 {StatTurns}번 동안)" });
             }
         }
 
@@ -1522,7 +2110,7 @@ namespace UnicornRogue.Battle
             // 불굴 (패시브): 무너져도 한 번은 행동이 취소되지 않고, 그 자리에서 일어나 그대로 행동한다
             if (actor.broken && !actor.actWhileBrokenUsed)
             {
-                var ab = GetPassive(actor, PassiveEffect.ActWhileBroken);
+                var ab = GetPassive(actor, PassiveEffect.ActWhileBroken, null, true);
                 if (ab != null)
                 {
                     actor.actWhileBrokenUsed = true;
@@ -1542,7 +2130,10 @@ namespace UnicornRogue.Battle
                     actor.stunExtra = 0;
                     actor.stunImmuneUntilRound = Round + 1;
                 }
-                RecoverFromBreak(actor);
+                // 행동은 취소되지만 무너짐은 그 라운드가 끝날 때까지 이어진다 (12-24, EndRound에서 일어남)
+                actor.brokenTurnLost = true;
+                Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = actor, label = "행동 불가",
+                    message = $"{actor.Name}: 무너져서 행동하지 못함" });
                 return false;
             }
             // 기절: 이번 행동을 건너뛰고 풀린다 (풀린 뒤 다음 라운드까지는 다시 안 걸림)
@@ -1556,7 +2147,19 @@ namespace UnicornRogue.Battle
                 }
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = actor, label = "기절",
                     message = $"{actor.Name}: 기절해서 행동하지 못함" });
+                if (actor == GimmickBoss && MobRound(Round))
+                {
+                    Add(new BattleEvent { type = BattleEventType.Gimmick, gimmickPhase = GimmickPhase.Cancel, actor = actor, label = Gimmick.gimmickName, line = Gimmick.cancelLine,
+                        message = $"◆ [보스 기믹 취소] {actor.Name}이(가) 기절해서 마지막 한 방을 못 쳤다!" });
+                    EndGimmickCycle();
+                }
                 return false;
+            }
+            // 몰매 (산적두목): 예고한 다음 라운드의 부하 차례 → 평소 행동 대신 몰매 표적인 아군을 때린다
+            if (actor != GimmickBoss && IsMob && actor.team == GimmickBoss.team && MobRound(Round))
+            {
+                DoMobHit(actor);
+                return true;
             }
             // 보스 기믹 (GDD 14.5): 예고한 다음 라운드의 보스 차례 → 평소 기술 대신 발동
             if (actor == GimmickBoss && GimmickWarned && Round >= gimmickFireRound)
@@ -1592,6 +2195,8 @@ namespace UnicornRogue.Battle
                 return false;
             }
 
+            if (actor == GimmickBoss) bossLastSkill = skill;
+
             // 정해 둔 대상을 노린다 (도발이 먼저)
             actor.plannedTarget = null;
             var targets = PickTargets(actor, skill, manual ? chosenTarget : planned);
@@ -1619,13 +2224,13 @@ namespace UnicornRogue.Battle
 
             foreach (var target in targets)
             {
-                if (!actor.IsAlive) break;
+                if (!actor.IsAlive || actor.broken) break; // 공격하는 도중 반격에 무너지면 남은 공격은 취소 (12-24)
                 if (!target.IsAlive) continue;
 
                 int hits = Mathf.Max(1, skill.hitCount);
                 for (int h = 0; h < hits; h++)
                 {
-                    if (!actor.IsAlive || !target.IsAlive) break;
+                    if (!actor.IsAlive || actor.broken || !target.IsAlive) break;
                     string n = hits > 1 ? $" {h + 1}타" : "";
                     Add(new BattleEvent { type = BattleEventType.Act, actor = actor, target = target, label = skill.skillName,
                         message = $"{actor.Name}{fs} → {skill.skillName}{n} → {target.Name}" });
@@ -1638,7 +2243,7 @@ namespace UnicornRogue.Battle
                 }
 
                 // 특정 클래스 상대로 추가 공격
-                if (skill.vsClassExtraHitChance > 0 && skill.vsClass != ClassType.None && actor.IsAlive && target.IsAlive
+                if (skill.vsClassExtraHitChance > 0 && skill.vsClass != ClassType.None && actor.IsAlive && !actor.broken && target.IsAlive
                     && target.HasClass(skill.vsClass) && Roll(skill.vsClassExtraHitChance))
                 {
                     Add(new BattleEvent { type = BattleEventType.Act, actor = actor, target = target, label = "추가 공격",
@@ -1649,7 +2254,7 @@ namespace UnicornRogue.Battle
             }
 
             // 사격 신호: 이 클래스의 (다른) 아군이 같은 대상을 한 번씩 따라 공격 (연쇄 없음)
-            if (skill.followUpClass != ClassType.None && actor.IsAlive && !IsOver)
+            if (skill.followUpClass != ClassType.None && actor.IsAlive && !actor.broken && !IsOver)
             {
                 var ft = targets.FirstOrDefault(t => t.IsAlive);
                 if (ft != null)
@@ -1663,7 +2268,7 @@ namespace UnicornRogue.Battle
                         if (IsOver || CheckWipe()) return true;
                     }
             }
-            // 연계 사격 (장궁병 패시브): 전열 아군이 맞힌 적을 이어서 쏜다 (행동 1번에 궁수마다 한 발, 연쇄 없음)
+            // 연계 사격 (의용궁병 패시브): 전열 아군이 맞힌 적을 이어서 쏜다 (행동 1번에 궁수마다 한 발, 연쇄 없음)
             if (linkTarget != null && linkTarget.IsAlive && actor.row == Row.Front && !IsOver)
             {
                 bool wasBroken = linkTarget.broken;
@@ -1701,9 +2306,9 @@ namespace UnicornRogue.Battle
                     if (skill.healLowestAllyPercent > 0) Heal(actor, ally, ally.maxHp * skill.healLowestAllyPercent / 100f, skill.skillName);
                     if (skill.allyEvasionUp > 0)
                     {
-                        ally.evasionUp = Mathf.Max(ally.evasionUp, skill.allyEvasionUp);
+                        SetStat(ref ally.evasionUp, ref ally.evasionUpExtra, skill.allyEvasionUp);
                         Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = ally, label = "회피↑",
-                            message = $"   [{skill.skillName}] {ally.Name} 회피 +{skill.allyEvasionUp} (다음 행동까지)" });
+                            message = $"   [{skill.skillName}] {ally.Name} 회피 +{skill.allyEvasionUp} (행동 {StatTurns}번 동안)" });
                     }
                 }
             }
@@ -1750,7 +2355,7 @@ namespace UnicornRogue.Battle
                 else DoActiveInner(actor, false, true);
                 return true;
             }
-            if (skill.extraActionOnKill && !isExtra && enemiesAfter < enemiesBefore && enemiesAfter > 0 && actor.IsAlive && !IsOver)
+            if (skill.extraActionOnKill && !isExtra && enemiesAfter < enemiesBefore && enemiesAfter > 0 && actor.IsAlive && !actor.broken && !IsOver)
             {
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = actor, label = "추가 행동",
                     message = $"   [{skill.skillName}] 적을 쓰러뜨려 {actor.Name}이(가) 한 번 더 움직인다!" });
@@ -1787,7 +2392,7 @@ namespace UnicornRogue.Battle
                                       .OrderBy(u => rng.Next()).FirstOrDefault();
                     if (minion != null)
                     {
-                        Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, target = minion, label = rc.skillName,
+                        Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, target = minion, label = rc.skillName, coverBy = minion, coverFor = target,
                             message = $"   [{rc.skillName}] {target.Name}이(가) {minion.Name}을(를) 앞세운다" });
                         target = minion;
                         reversed = true;
@@ -1799,7 +2404,7 @@ namespace UnicornRogue.Battle
                 var cover = FindCover(target, out var cp);
                 if (cover != null)
                 {
-                    Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = cover, target = target, label = cp.skillName,
+                    Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = cover, target = target, label = cp.skillName, coverBy = cover, coverFor = target,
                         message = $"   [{cp.skillName}] {cover.Name}이(가) {target.Name} 대신 공격을 받는다" });
                     target = cover;
                     coverReduction = cp.guardReduction;
@@ -1811,7 +2416,7 @@ namespace UnicornRogue.Battle
             int hitChance = Mathf.RoundToInt((Accuracy(attacker) - evasion) * (accMultiplier / 100f));
             if (target.marked) hitChance += MarkAccuracyBonus; // 표식: 명중률 +20%p
             hitChance = Mathf.Clamp(hitChance, 0, 100);
-            hitChance = Mathf.Clamp(hitChance - attacker.accuracyDown, 0, 100); // 명중↓: 100%로 자른 뒤 최종 명중률에서 %p로 깎음
+            hitChance = Mathf.Clamp(hitChance - AccuracyPenalty(attacker), 0, 100); // 명중↓: 100%로 자른 뒤 최종 명중률에서 %p로 깎음
             // 몰려 베기: 이번 라운드에 이미 공격받은 적인가 (이 공격 전에)
             bool wasAttacked = target.attackedThisRound;
             target.attackedThisRound = true;
@@ -1847,15 +2452,16 @@ namespace UnicornRogue.Battle
                 }
             }
             float def = Defense(target);
-            // 빈틈 찌르기: 방어 % 무시
+            // 관통: 방어 % 무시 (100% = 갑옷 조각 연출, 12-24)
+            bool armorPierced = skill != null && skill.defenseIgnorePercent >= 100 && def > 0f;
             if (skill != null && skill.defenseIgnorePercent > 0) def *= Mathf.Max(0f, 1f - skill.defenseIgnorePercent / 100f);
 
             float pw = power;
-            // 약점 사격: 기절 · 도발에 걸린 적이면 위력 상승
+            // 약점 사격: 디버프가 하나라도 걸린 적 (무너짐 포함)이면 위력 상승 (12-25)
             if (skill != null && skill.powerVsStatusBonus > 0 && target.HasStatus)
             {
                 pw *= 1f + skill.powerVsStatusBonus / 100f;
-                Info($"   [{skill.skillName}] 묶여 있는 적 → 위력 +{skill.powerVsStatusBonus}%");
+                Info($"   [{skill.skillName}] 디버프 걸린 적 → 위력 +{skill.powerVsStatusBonus}%");
             }
             // 몰려 베기: 이번 라운드에 이미 공격받은 적이면 위력 상승
             if (skill != null && skill.powerVsAttackedBonus > 0 && wasAttacked)
@@ -1910,6 +2516,8 @@ namespace UnicornRogue.Battle
             }
 
             float dmg = Mathf.Max(0f, atk - def) * (pw / 100f);
+            float shield = ShieldFactor(attacker, target); // 몰매: 부하가 살아 있으면 보스가 받는 피해 −
+            dmg *= shield;
 
             // 패시브: 특정 클래스 대상 피해 배율
             var dm = GetPassive(attacker, PassiveEffect.DamageMultiplier, PassiveTrigger.SelfAttacking);
@@ -1988,10 +2596,11 @@ namespace UnicornRogue.Battle
             bool guarded = false, pierced = false;
             var tp = GetPassive(target, PassiveEffect.Guard, PassiveTrigger.SelfAttacked);
             if (tp != null && tp.requireHpAboveHalf && target.HpRatio < 0.5f) tp = null; // 텃세: HP 절반 이상일 때만
-            bool unguardable = (skill != null && skill.unguardable && !isCounter) || target.guardBroken; // 방패 꿰기에 맞은 적은 가드 못 함
+            bool unguardable = (skill != null && skill.unguardable && !isCounter) || target.guardBroken; // 가드 파괴에 맞은 적은 가드 못 함
             bool fortress = FortressOn(target) && target.team != attacker.team; // 엄안 기믹 뒤: 반드시 가드
-            bool tempGuard = tp == null && target.guardUpChance > 0; // 가드 패시브가 없어도 방패 세우기 · 대열 정비로 가드
-            int guardRoll = fortress ? 100 : tp != null ? GuardChance(target, tp) : target.guardUpChance;
+            int extraGuard = target.guardUpChance + (target.PassivesOff ? 0 : GearGuard(target));
+            bool tempGuard = tp == null && extraGuard > 0; // 가드 패시브가 없어도 방패 세우기 · 대열 정비 · 방패 (아이템)로 가드
+            int guardRoll = fortress ? 100 : tp != null ? GuardChance(target, tp) : extraGuard;
             if ((tp != null || fortress || tempGuard) && target.IsAlive && !unguardable && Roll(Mathf.Clamp(guardRoll, 0, 100)))
             {
                 guarded = true;
@@ -2001,6 +2610,7 @@ namespace UnicornRogue.Battle
                 {
                     float before = dmg;
                     int reduction = (tp != null ? tp.guardReduction : 50) + (target.HasTrait(TraitId.IronWall) ? TraitTable.IronWallGuard : 0); // 철벽
+                    foreach (var p in target.passives) if (p != null) reduction += p.selfGuardReduction; // 수성 지휘 단점
                     dmg *= Mathf.Max(0, 100 - reduction) / 100f;
                     guardCount[(int)target.team]++;
                     if (LeaderEffect(target.team, LeaderEffectType.GuardPoolCounter) != null)
@@ -2020,25 +2630,37 @@ namespace UnicornRogue.Battle
                 + (guarded ? (pierced ? " 가드 무시!" : " 가드!") : "");
             Add(new BattleEvent { type = BattleEventType.Hit, actor = attacker, target = target, damage = final,
                 hpAfter = target.hp, maxHpAfter = target.maxHp, critical = crit, guarded = guarded && !pierced, isCounter = isCounter,
-                weakness = weak,
+                weakness = weak, pierced = armorPierced,
                 message = $"   {target.Name} {final} 피해{tags} (남은 HP {target.hp}/{target.maxHp})" });
             TryLastStand(target);
 
-            // 버팀칸 깎기: 약점 무기 −1 (강타면 −2), 치명타 −1. 디버프로는 깎지 않는다
-            if (target.IsAlive && target.team != attacker.team && !wasBroken)
+            // 버팀칸 깎기: 약점 무기 −1 (강타면 −2), 치명타 −1. 디버프로는 깎지 않는다. [방어] 중이면 안 깎인다
+            bool chipped = false; // 이 공격으로 버팀칸이 실제로 깎였나 (흔들기)
+            if (target.IsAlive && target.team != attacker.team && !wasBroken && !target.defending)
             {
+                int slotsBefore = target.breakSlots;
                 int chip = (weak ? (skill != null && skill.heavyBreak ? 2 : 1) : 0) + (crit ? 1 : 0);
                 string why = weak && crit ? "약점 + 치명타" : weak ? (skill != null && skill.heavyBreak ? "약점 강타" : "약점") : "치명타";
-                ChipBreak(target, chip, why, attacker.team);
+                // 빈틈 찌르기: 약점이 아니어도 확률로 더 깎는다 (무너진 적은 이미 0칸이라 해당 없음)
+                var gap = isCounter ? null : GetPassive(attacker, PassiveEffect.ExtraBreakOnHit);
+                if (gap != null && Roll(gap.chance))
+                {
+                    why = chip > 0 ? why + " + " + gap.skillName : gap.skillName;
+                    chip += gap.value;
+                    Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = attacker, target = target, label = gap.skillName,
+                        message = $"   [{gap.skillName}] {attacker.Name} → {target.Name} 버팀칸 −{gap.value} 더" });
+                }
+                ChipBreak(target, chip, why);
+                chipped = target.breakSlots < slotsBefore;
             }
             CheckHalfHpRefill(target);
             CheckEmergencyHeal(target);
 
-            // 버티기: 가드에 성공하면 자신 회복
+            // 버티기: 가드에 성공하면 확률로 자신 회복 (12-24: 100 → 50%)
             if (guarded && !pierced && target.IsAlive)
             {
                 var hg = GetPassive(target, PassiveEffect.HealOnGuard);
-                if (hg != null) Heal(target, target, target.maxHp * hg.value / 100f, hg.skillName);
+                if (hg != null && Roll(hg.chance)) Heal(target, target, target.maxHp * hg.value / 100f, hg.skillName);
             }
 
             // 도발: 맞은 적은 다음 행동 1번 동안 이 유닛만 노린다
@@ -2054,18 +2676,27 @@ namespace UnicornRogue.Battle
                 else StatusMiss(target, skill, "도발");
             }
 
-            // 흔들기: 내가 공격한 적은 다음 행동이 끝날 때까지 방어 감소
-            var sh = GetPassive(attacker, PassiveEffect.DefenseDownOnHit);
-            if (sh != null && !isCounter && target.IsAlive && target.team != attacker.team && target.defenseDownPercent < sh.value
-                && Roll(StatusChance(target, sh.chance, false))) // 12-22: 확률 (흔들기 30%)
+            // 흔들기 (12-24): 내가 버팀칸을 깎은 적은 방어 감소
+            var bs = GetPassive(attacker, PassiveEffect.DefenseDownOnBreakChip);
+            if (bs != null && chipped && !isCounter && target.IsAlive && StatRefreshes(target.defenseDownPercent, target.defenseDownExtra, bs.value)
+                && Roll(StatusChance(target, bs.chance, false)))
             {
-                target.defenseDownPercent = sh.value;
-                target.defenseDownExtra = 0;
+                SetStat(ref target.defenseDownPercent, ref target.defenseDownExtra, bs.value);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "방어↓",
-                    message = $"   [{sh.skillName}] {target.Name} 방어 -{sh.value}% (다음 행동까지)" });
+                    message = $"   [{bs.skillName}] {target.Name} 방어 -{bs.value}% (행동 {StatTurns}번 동안)" });
             }
 
-            // 방패 꿰기: 맞은 적은 다음 행동이 끝날 때까지 가드하지 못한다 (12-22)
+            // 맞히면 방어↓ (지금 쓰는 유닛 없음, 예전 흔들기)
+            var sh = GetPassive(attacker, PassiveEffect.DefenseDownOnHit);
+            if (sh != null && !isCounter && target.IsAlive && target.team != attacker.team && StatRefreshes(target.defenseDownPercent, target.defenseDownExtra, sh.value)
+                && Roll(StatusChance(target, sh.chance, false))) // 12-22: 확률 (흔들기 30%)
+            {
+                SetStat(ref target.defenseDownPercent, ref target.defenseDownExtra, sh.value);
+                Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "방어↓",
+                    message = $"   [{sh.skillName}] {target.Name} 방어 -{sh.value}% (행동 {StatTurns}번 동안)" });
+            }
+
+            // 가드 파괴: 맞은 적은 다음 행동이 끝날 때까지 가드하지 못한다 (12-22)
             if (skill != null && skill.guardBreakChance > 0 && !isCounter && target.IsAlive && target.team != attacker.team && !target.guardBroken)
             {
                 if (Roll(StatusChance(target, skill.guardBreakChance, false)))
@@ -2079,14 +2710,13 @@ namespace UnicornRogue.Battle
 
             // 화살비: 맞은 적의 명중 감소 (다음 행동 1번이 끝날 때까지)
             if (skill != null && skill.accuracyDownOnHit > 0 && !isCounter && target.IsAlive && target.team != attacker.team
-                && target.accuracyDown < skill.accuracyDownOnHit)
+                && StatRefreshes(target.accuracyDown, target.accuracyDownExtra, skill.accuracyDownOnHit))
             {
                 if (Roll(AccuracyDownChance(target, skill))) // 12-22: 화살비는 50%
                 {
-                    target.accuracyDown = skill.accuracyDownOnHit;
-                    target.accuracyDownExtra = 0;
+                    SetStat(ref target.accuracyDown, ref target.accuracyDownExtra, skill.accuracyDownOnHit);
                     Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "명중↓",
-                        message = $"   [{skill.skillName}] {target.Name} 명중률 -{skill.accuracyDownOnHit}%p (다음 행동까지)" });
+                        message = $"   [{skill.skillName}] {target.Name} 명중률 -{skill.accuracyDownOnHit}%p (행동 {StatTurns}번 동안)" });
                 }
                 else StatusMiss(target, skill, "명중 감소");
             }
@@ -2111,9 +2741,9 @@ namespace UnicornRogue.Battle
             // 묶임 (형남): 회피할 수 없고 속도가 떨어지며 패시브가 발동하지 않는다. 이미 묶인 적이면 몰아붙이기로 이어진다
             if (skill != null && !isCounter && target.IsAlive && target.team != attacker.team)
             {
-                if (skill.extendBind && target.bound && target.boundExtra == 0)
+                if (skill.extendBind && target.bound && target.boundExtra < BindTurns)
                 {
-                    target.boundExtra = 1;
+                    target.boundExtra++;
                     Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "묶임 연장",
                         message = $"   [{skill.skillName}] {target.Name} 묶임이 행동 1번 더 이어진다" });
                 }
@@ -2130,32 +2760,29 @@ namespace UnicornRogue.Battle
 
             // 모래 바람 (패시브): 내가 맞힌 적의 명중 감소 (다음 행동 1번이 끝날 때까지)
             var sw = GetPassive(attacker, PassiveEffect.AccuracyDownOnHit);
-            if (sw != null && !isCounter && target.IsAlive && target.team != attacker.team && target.accuracyDown < sw.value)
+            if (sw != null && !isCounter && target.IsAlive && target.team != attacker.team && StatRefreshes(target.accuracyDown, target.accuracyDownExtra, sw.value))
             {
-                target.accuracyDown = sw.value;
-                target.accuracyDownExtra = 0;
+                SetStat(ref target.accuracyDown, ref target.accuracyDownExtra, sw.value);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "명중↓",
-                    message = $"   [{sw.skillName}] {target.Name} 명중률 -{sw.value}%p (다음 행동까지)" });
+                    message = $"   [{sw.skillName}] {target.Name} 명중률 -{sw.value}%p (행동 {StatTurns}번 동안)" });
             }
 
             // 발목 사격: 맞은 적의 속도 감소 (다음 행동 1번이 끝날 때까지)
             if (skill != null && skill.speedDownOnHit > 0 && !isCounter && target.IsAlive && target.team != attacker.team
-                && target.speedDownPercent < skill.speedDownOnHit)
+                && StatRefreshes(target.speedDownPercent, target.speedDownExtra, skill.speedDownOnHit))
             {
-                target.speedDownPercent = skill.speedDownOnHit;
-                target.speedDownExtra = 0;
+                SetStat(ref target.speedDownPercent, ref target.speedDownExtra, skill.speedDownOnHit);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "속도↓",
-                    message = $"   [{skill.skillName}] {target.Name} 속도 -{skill.speedDownOnHit}% (다음 행동까지)" });
+                    message = $"   [{skill.skillName}] {target.Name} 속도 -{skill.speedDownOnHit}% (행동 {StatTurns}번 동안)" });
             }
 
             // 공격↓: 맞은 적의 공격 감소 (다음 행동 1번이 끝날 때까지, GDD 18.4)
             if (skill != null && skill.attackDownOnHit > 0 && !isCounter && target.IsAlive && target.team != attacker.team
-                && target.attackDownPercent < skill.attackDownOnHit)
+                && StatRefreshes(target.attackDownPercent, target.attackDownExtra, skill.attackDownOnHit))
             {
-                target.attackDownPercent = skill.attackDownOnHit;
-                target.attackDownExtra = 0;
+                SetStat(ref target.attackDownPercent, ref target.attackDownExtra, skill.attackDownOnHit);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "공격↓",
-                    message = $"   [{skill.skillName}] {target.Name} 공격 -{skill.attackDownOnHit}% (다음 행동까지)" });
+                    message = $"   [{skill.skillName}] {target.Name} 공격 -{skill.attackDownOnHit}% (행동 {StatTurns}번 동안)" });
             }
 
             // 표식 터뜨리기로 쓴 표식은 여기서 풀린다 (이 공격이 다시 표식을 걸 수는 있다)
@@ -2168,9 +2795,9 @@ namespace UnicornRogue.Battle
                 {
                     if (!target.marked) target.markHits = 0;
                     target.marked = true;
-                    target.markExtra = 0;
+                    target.markExtra = Mathf.Max(target.markExtra, StatTurns - 1); // 행동 2번 (12-24). 연장된 표식은 줄이지 않는다
                     Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "표식",
-                        message = $"   [{skill.skillName}] {target.Name}에게 표식! (다음 행동까지 명중률 +{MarkAccuracyBonus}%p · 받는 피해 +{MarkDamagePercent}%)" });
+                        message = $"   [{skill.skillName}] {target.Name}에게 표식! (행동 {StatTurns}번 동안 명중률 +{MarkAccuracyBonus}%p · 받는 피해 +{MarkDamagePercent}%)" });
                 }
                 else StatusMiss(target, skill, "표식");
             }
@@ -2254,8 +2881,9 @@ namespace UnicornRogue.Battle
             if (p == null)
             {
                 // 창 세우기: (targetClass) 유닛에게 공격받으면 반격
-                p = GetPassive(target, PassiveEffect.Counter, PassiveTrigger.SelfAttackedByClass);
-                if (p != null && !attacker.HasClass(p.targetClass)) p = null;
+                // (고유 패시브와 아이템이 서로 다른 병종에 반격할 수 있어 모두 본다)
+                p = target.PassivesOff ? null : target.passives.Find(x => x.effect == PassiveEffect.Counter && x.trigger == PassiveTrigger.SelfAttackedByClass
+                    && RowUtil.CanUse(x.usableRow, target.row) && attacker.HasClass(x.targetClass));
             }
             if (p == null || !TryPassive(target, p)) return;
             Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, target = attacker, isCounter = true, label = p.skillName,
@@ -2302,7 +2930,7 @@ namespace UnicornRogue.Battle
             s.bindChance > 0 && t.team != attacker.team && !t.bound && !t.defending && t.boundImmuneUntilRound < Round;
 
         /// <summary>묶을 확률: 기술 확률 + 촘촘한 그물, 무너진 적은 100%.</summary>
-        private static int BindChance(BattleUnit attacker, BattleUnit t, ActiveSkillData s)
+        private int BindChance(BattleUnit attacker, BattleUnit t, ActiveSkillData s)
         {
             var up = GetPassive(attacker, PassiveEffect.BindChanceUp);
             return Mathf.Clamp(StatusChance(t, s.bindChance + (up != null ? up.value : 0), false), 0, 100);
@@ -2322,19 +2950,20 @@ namespace UnicornRogue.Battle
                 return;
             }
             target.bound = true;
-            target.boundExtra = 0;
+            target.boundExtra = BindTurns - 1;
             Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "묶임!",
-                message = $"   [{skill.skillName}] {target.Name} 묶임! (다음 행동까지 회피 불가 · 속도 -{BindSpeedDownPercent}%{(target.PassivesOff ? " · 패시브 발동 안 함" : "")})" });
+                message = $"   [{skill.skillName}] {target.Name} 묶임! (행동 {BindTurns}번 동안 회피 불가 · 속도 -{BindSpeedDownPercent}%{(target.BindPassivesOff ? " · 패시브 발동 안 함" : "")})" });
+            TightenRope(target, "묶였다"); // 그물줄 (진응): 묶이면 줄도 한 단계 조여든다
             // 추격 본능 (패시브): 적이 묶이면 속도 상승
             foreach (var u in units)
             {
                 var sp = u.IsAlive && u.team != target.team ? GetPassive(u, PassiveEffect.SpeedUpOnBind) : null;
                 if (sp == null) continue;
                 if (u == attacker) u.pendingSpeedUp = sp.value; // 자신의 행동 중이면 행동이 끝난 뒤에
-                else if (u.speedUpPercent >= sp.value) continue;
-                else u.speedUpPercent = sp.value;
+                else if (!StatRefreshes(u.speedUpPercent, u.speedUpExtra, sp.value)) continue;
+                else SetStat(ref u.speedUpPercent, ref u.speedUpExtra, sp.value);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = u, label = sp.skillName,
-                    message = $"   [{sp.skillName}] {u.Name} 속도 +{sp.value}% (다음 행동까지)" });
+                    message = $"   [{sp.skillName}] {u.Name} 속도 +{sp.value}% (행동 {StatTurns}번 동안)" });
             }
         }
 
@@ -2344,19 +2973,19 @@ namespace UnicornRogue.Battle
                 message = $"   [{skill.skillName}] {target.Name} {what} 실패" });
         }
 
-        /// <summary>물고 늘어지기: 걸려 있는 디버프마다 확률로 지속을 행동 1번 늘린다 (이미 늘어난 것은 더 안 늘어남).</summary>
+        /// <summary>물고 늘어지기: 걸려 있는 디버프마다 확률로 지속을 행동 1번 늘린다 (연장은 한 번 몫까지만 쌓임).</summary>
         private void ExtendDebuffs(BattleUnit t, ActiveSkillData skill)
         {
             var done = new List<string>();
             int c = skill.extendDebuffChance;
             if (t.stunned && t.stunExtra == 0 && Roll(c)) { t.stunExtra = 1; done.Add("기절"); }
             if (t.tauntedBy != null && t.tauntedBy.IsAlive && t.tauntExtra == 0 && Roll(c)) { t.tauntExtra = 1; done.Add("도발"); }
-            if (t.marked && t.markExtra == 0 && Roll(c)) { t.markExtra = 1; done.Add("표식"); }
-            if (t.accuracyDown > 0 && t.accuracyDownExtra == 0 && Roll(c)) { t.accuracyDownExtra = 1; done.Add("명중↓"); }
-            if (t.defenseDownPercent > 0 && t.defenseDownExtra == 0 && Roll(c)) { t.defenseDownExtra = 1; done.Add("방어↓"); }
-            if (t.speedDownPercent > 0 && t.speedDownExtra == 0 && Roll(c)) { t.speedDownExtra = 1; done.Add("속도↓"); }
-            if (t.attackDownPercent > 0 && t.attackDownExtra == 0 && Roll(c)) { t.attackDownExtra = 1; done.Add("공격↓"); }
-            if (t.bound && t.boundExtra == 0 && Roll(c)) { t.boundExtra = 1; done.Add("묶임"); }
+            if (t.marked && t.markExtra < StatTurns && Roll(c)) { t.markExtra++; done.Add("표식"); }
+            if (t.accuracyDown > 0 && t.accuracyDownExtra < StatTurns && Roll(c)) { t.accuracyDownExtra++; done.Add("명중↓"); }
+            if (t.defenseDownPercent > 0 && t.defenseDownExtra < StatTurns && Roll(c)) { t.defenseDownExtra++; done.Add("방어↓"); }
+            if (t.speedDownPercent > 0 && t.speedDownExtra < StatTurns && Roll(c)) { t.speedDownExtra++; done.Add("속도↓"); }
+            if (t.attackDownPercent > 0 && t.attackDownExtra < StatTurns && Roll(c)) { t.attackDownExtra++; done.Add("공격↓"); }
+            if (t.bound && t.boundExtra < BindTurns && Roll(c)) { t.boundExtra++; done.Add("묶임"); }
             if (done.Count == 0) return;
             Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = t, label = "연장",
                 message = $"   [{skill.skillName}] {t.Name} {string.Join(" · ", done)} 연장 (행동 1번 더)" });
@@ -2374,10 +3003,18 @@ namespace UnicornRogue.Battle
                 message = $"   [{p.skillName}] {target.Name} 공격 +{target.attackUpPercent}%" });
         }
 
+        /// <summary>장착 아이템 (방패)의 가드 확률 +</summary>
+        private static int GearGuard(BattleUnit u)
+        {
+            int sum = 0;
+            foreach (var p in u.passives) sum += p.gearGuardChance;
+            return sum;
+        }
+
         /// <summary>가드 확률 = 가드 패시브 확률 + 자신 가드 확률 ± (켜진 패시브) + 같은 열 아군의 가드 확률 +.</summary>
         private int GuardChance(BattleUnit target, PassiveSkillData guard)
         {
-            int chance = guard.chance + target.guardUpChance;
+            int chance = guard.chance + target.guardUpChance + GearGuard(target);
             foreach (var p in target.passives) if (p != null) chance += p.selfGuardChance;
             if (target.HasTrait(TraitId.ShieldSkill)) chance += TraitTable.ShieldSkillGuard; // 방패 숙련
             foreach (var u in units)
@@ -2398,7 +3035,7 @@ namespace UnicornRogue.Battle
         {
             var last = source.lastAttackTarget;
             if (last != null && last.IsAlive && last.team != source.team && source.lastAttackRound == Round) return last;
-            var enemies = units.Where(u => u.IsAlive && u.team != source.team).ToList();
+            var enemies = WithoutShieldedBoss(units.Where(u => u.IsAlive && u.team != source.team).ToList());
             if (enemies.Count == 0) return null;
             var pick = enemies.Where(u => u.row == Row.Front).ToList();
             if (pick.Count == 0) pick = enemies;
@@ -2418,7 +3055,8 @@ namespace UnicornRogue.Battle
                 var target = AutoEffectTarget(leader);
                 if (target == null) continue;
 
-                int dmg = Mathf.Max(1, Mathf.RoundToInt(pool * (e.percent > 0 ? e.percent : 100) / 100f));
+                float shield = ShieldFactor(leader, target);
+                int dmg = Mathf.Max(1, Mathf.RoundToInt(pool * (e.percent > 0 ? e.percent : 100) / 100f * shield));
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = leader, target = target, label = e.effectName,
                     message = $"[리더 효과] {e.effectName}! 막아낸 피해 {Mathf.RoundToInt(pool)} → {target.Name}에게 {dmg}" });
                 Add(new BattleEvent { type = BattleEventType.Act, actor = leader, target = target, isCounter = true });
@@ -2452,11 +3090,11 @@ namespace UnicornRogue.Battle
         {
             if (IsOver || attacker.team == target.team) return;
             var su = GetPassive(target, PassiveEffect.SpeedUpAfterEvade);
-            if (su != null && target.IsAlive && target.speedUpPercent < su.value)
+            if (su != null && target.IsAlive && StatRefreshes(target.speedUpPercent, target.speedUpExtra, su.value))
             {
-                target.speedUpPercent = su.value;
+                SetStat(ref target.speedUpPercent, ref target.speedUpExtra, su.value);
                 Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = su.skillName,
-                    message = $"   [{su.skillName}] {target.Name} 속도 +{su.value}% (다음 행동까지)" });
+                    message = $"   [{su.skillName}] {target.Name} 속도 +{su.value}% (행동 {StatTurns}번 동안)" });
             }
             if (isCounter || !attacker.IsAlive) return;
             foreach (var h in units.Where(x => x != target && x.IsAlive && x.team == target.team && !x.broken && !x.stunned).ToList())
@@ -2471,13 +3109,27 @@ namespace UnicornRogue.Battle
             }
         }
 
-        /// <summary>유장군 기술 위력 (틈 노리기 · 창벽 찌르기 · 급소 저격 · 마무리 찍기). log = 전투 기록에 남김.</summary>
-        private float NewPowerFactor(BattleUnit u, BattleUnit t, ActiveSkillData s, bool log)
+        /// <summary>유장군 기술 위력 (틈 노리기 · 창벽 찌르기 · 급소 저격 · 마무리 찍기). log = 전투 기록에 남김, note = 배율과 이유를 하나씩 알림 (예상 피해).</summary>
+        private float NewPowerFactor(BattleUnit u, BattleUnit t, ActiveSkillData s, bool log, System.Action<float, string> note = null)
         {
             float f = 1f;
+            if (s.targetDefenseDamagePercent > 0 && s.physicalPower > 0)
+            {
+                // 갑옷 꿰기: 적 방어가 높을수록 위력 ↑. 흔들기 같은 방어↓로 손해 보지 않게 깎이기 전 방어로 센다
+                float down = Mathf.Max(0f, 1f - t.defenseDownPercent / 100f);
+                int d = Mathf.RoundToInt(down > 0.001f ? Defense(t) / down : t.data.stats.defense);
+                // 내 공격에 견준 비율로 더한다 (레벨이 올라 공격 · 방어가 함께 커져도 세기가 그대로)
+                float add = d * s.targetDefenseDamagePercent / Mathf.Max(1f, Attack(u));
+                if (s.targetDefensePowerCap > 0) add = Mathf.Min(add, Mathf.Max(0, s.targetDefensePowerCap - s.physicalPower));
+                float df = (s.physicalPower + add) / s.physicalPower;
+                f *= df;
+                note?.Invoke(df, $"적 방어 {d}");
+                if (log) Info($"   [{s.skillName}] 적 방어 {d} → 위력 +{add:0}%");
+            }
             if (s.powerVsStrongerBonus > 0 && Attack(t) > Attack(u))
             {
                 f *= 1f + s.powerVsStrongerBonus / 100f;
+                note?.Invoke(1f + s.powerVsStrongerBonus / 100f, "나보다 강한 적");
                 if (log) Info($"   [{s.skillName}] 나보다 강한 적 → 위력 +{s.powerVsStrongerBonus}%");
             }
             if (s.powerPerSameUnitInRow > 0)
@@ -2486,27 +3138,32 @@ namespace UnicornRogue.Battle
                 if (n > 0)
                 {
                     f *= 1f + n * s.powerPerSameUnitInRow / 100f;
+                    note?.Invoke(1f + n * s.powerPerSameUnitInRow / 100f, $"같은 열 {u.data.unitName} {n}명");
                     if (log) Info($"   [{s.skillName}] 같은 열 {u.data.unitName} {n}명 → 위력 +{n * s.powerPerSameUnitInRow}%");
                 }
             }
             if (s.powerVsSlowerBonus > 0 && Speed(t) < Speed(u))
             {
                 f *= 1f + s.powerVsSlowerBonus / 100f;
+                note?.Invoke(1f + s.powerVsSlowerBonus / 100f, "나보다 느린 적");
                 if (log) Info($"   [{s.skillName}] 나보다 속도가 낮은 적 → 위력 +{s.powerVsSlowerBonus}%");
             }
             if (s.powerVsBoundBonus > 0 && t.bound)
             {
                 f *= 1f + s.powerVsBoundBonus / 100f;
+                note?.Invoke(1f + s.powerVsBoundBonus / 100f, "적 디버프 (묶임)");
                 if (log) Info($"   [{s.skillName}] 묶인 적 → 위력 +{s.powerVsBoundBonus}%");
             }
             if (s.powerVsDebuffedBonus > 0 && t.debuffOrder.Count > 0)
             {
                 f *= 1f + s.powerVsDebuffedBonus / 100f;
+                note?.Invoke(1f + s.powerVsDebuffedBonus / 100f, "적 디버프");
                 if (log) Info($"   [{s.skillName}] 디버프 걸린 적 → 위력 +{s.powerVsDebuffedBonus}%");
             }
             if (s.powerVsLastBreakSlot > 0 && !t.broken && t.breakSlots == 1)
             {
                 f *= 1f + s.powerVsLastBreakSlot / 100f;
+                note?.Invoke(1f + s.powerVsLastBreakSlot / 100f, "버팀칸 1칸");
                 if (log) Info($"   [{s.skillName}] 버팀칸 1칸 남은 적 → 위력 +{s.powerVsLastBreakSlot}%");
             }
             return f;
@@ -2580,7 +3237,7 @@ namespace UnicornRogue.Battle
 
                     Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = u, target = target, label = p.skillName,
                         message = $"   [{p.skillName}] {u.Name} → {target.Name} 치료" });
-                    Heal(u, target, target.maxHp * p.value / 100f, p.skillName);
+                    Heal(u, target, u.maxHp * p.value / 100f, p.skillName); // 고치는 유닛 자신의 최대 HP 기준 (12-24)
                 }
             }
             // 정화 (의무병): 라운드 끝 확률로 디버프 걸린 아군 한 명 (HP 비율이 낮은 쪽 먼저)의 디버프 제거
@@ -2626,7 +3283,19 @@ namespace UnicornRogue.Battle
         /// <summary>낙성 농성 (유순 리더 효과): 쓰러질 피해를 받으면 확률로 HP 1로 버틴다 (유닛마다 전투당 1번, 살아 있는 리더 자신은 제외).</summary>
         private void TryLastStand(BattleUnit t)
         {
-            if (t == null || t.hp > 0 || t.lastStandUsed) return;
+            if (t == null || t.hp > 0) return;
+            // 낙성의 인장 (아이템): 전투마다 한 번 반드시 버틴다
+            var seal = t.lastStandSelfUsed ? null : GetPassive(t, PassiveEffect.LastStandSelf, null, true);
+            if (seal != null)
+            {
+                t.lastStandSelfUsed = true;
+                t.hp = 1;
+                Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = t, label = seal.skillName,
+                    message = $"   [{seal.skillName}] {t.Name}이(가) HP 1로 버텼다!" });
+                Add(new BattleEvent { type = BattleEventType.Info, actor = t, target = t, hpAfter = t.hp, maxHpAfter = t.maxHp });
+                return;
+            }
+            if (t.lastStandUsed) return;
             var e = LeaderEffect(t.team, LeaderEffectType.LastStand);
             if (e == null || !Roll(e.percent)) return;
             t.lastStandUsed = true;
@@ -2657,10 +3326,10 @@ namespace UnicornRogue.Battle
             if (du == null || target.hp <= before) return;
             // 내 행동 중 나를 회복하면 행동이 끝날 때 지워지므로, 행동이 끝난 뒤 걸리게 한다
             if (target == healer && ownAction) { healer.pendingDefenseUp = Mathf.Max(healer.pendingDefenseUp, du.value); return; }
-            if (target.defenseUpPercent >= du.value) return;
-            target.defenseUpPercent = du.value;
+            if (!StatRefreshes(target.defenseUpPercent, target.defenseUpExtra, du.value)) return;
+            SetStat(ref target.defenseUpPercent, ref target.defenseUpExtra, du.value);
             Add(new BattleEvent { type = BattleEventType.PassiveProc, actor = target, label = "방어↑",
-                message = $"   [{du.skillName}] {target.Name} 방어 +{du.value}% (다음 행동까지)" });
+                message = $"   [{du.skillName}] {target.Name} 방어 +{du.value}% (행동 {StatTurns}번 동안)" });
         }
 
         /// <summary>먼저 걸린 디버프부터 count개 제거.</summary>
@@ -2696,7 +3365,7 @@ namespace UnicornRogue.Battle
         private void Heal(BattleUnit healer, BattleUnit target, float amount, string source)
         {
             float gr = target.HasTrait(TraitId.GoodRecovery) ? 1f + TraitTable.GoodRecoveryHeal / 100f : 1f; // 회복 체질
-            int heal = Mathf.Max(0, Mathf.RoundToInt(amount * gr));
+            int heal = Mathf.Max(0, Mathf.RoundToInt(amount * gr * Land.HealFactor));
             heal = Mathf.Min(heal, target.maxHp - target.hp);
             if (heal <= 0 || !target.IsAlive) return;
             target.hp += heal;
@@ -2710,9 +3379,10 @@ namespace UnicornRogue.Battle
         // ─────────────────────────────────────────────────────
 
         /// <summary>켜진 패시브 중 이 효과(와 발동 때)이고 지금 열에서 쓸 수 있는 첫 번째 (확률은 안 굴림). 없으면 null.</summary>
-        private static PassiveSkillData GetPassive(BattleUnit u, PassiveEffect effect, PassiveTrigger? trigger = null)
+        private static PassiveSkillData GetPassive(BattleUnit u, PassiveEffect effect, PassiveTrigger? trigger = null, bool evenBroken = false)
         {
-            if (u.PassivesOff) return null; // 묶임: 패시브가 발동하지 않는다
+            // 묶임 · 무너짐: 패시브가 발동하지 않는다 (evenBroken = 무너졌을 때 쓰는 불굴만)
+            if (evenBroken ? u.BindPassivesOff : u.PassivesOff) return null;
             foreach (var p in u.passives)
                 if (p != null && p.effect == effect && (trigger == null || p.trigger == trigger.Value) && RowUtil.CanUse(p.usableRow, u.row))
                     return p;
@@ -2776,6 +3446,7 @@ namespace UnicornRogue.Battle
         {
             var enemies = units.Where(u => u.IsAlive && u.team != actor.team).ToList();
             if (enemies.Count == 0) return null;
+            enemies = WithoutShieldedBoss(enemies); // 산적두목: 부하부터
 
             if (rule == TargetRule.HighestMaxHp)
                 return enemies.OrderByDescending(u => u.maxHp).ThenBy(u => rng.Next()).First();
@@ -2820,8 +3491,16 @@ namespace UnicornRogue.Battle
             if (allyAlive && enemyAlive) return false;
 
             Result = allyAlive ? BattleResult.AllyWin : enemyAlive ? BattleResult.EnemyWin : BattleResult.Draw;
+            return true; // 승패 알림은 라운드 끝 효과까지 한 뒤 EndRound에서 (AnnounceEnd)
+        }
+
+        private bool endAnnounced; // 승패를 알렸나 (전투마다 한 번)
+
+        private void AnnounceEnd()
+        {
+            if (endAnnounced) return;
+            endAnnounced = true;
             Add(new BattleEvent { type = BattleEventType.BattleEnd, message = ResultText(false) });
-            return true;
         }
 
         private void JudgeByHp()
@@ -2829,6 +3508,7 @@ namespace UnicornRogue.Battle
             float ally  = HpRatio(Team.Ally);
             float enemy = HpRatio(Team.Enemy);
             Result = ally > enemy ? BattleResult.AllyWin : enemy > ally ? BattleResult.EnemyWin : BattleResult.Draw;
+            endAnnounced = true;
             Add(new BattleEvent { type = BattleEventType.BattleEnd,
                 message = ResultText(true) + $" (남은 HP 아군 {ally:P0} / 적군 {enemy:P0})" });
         }

@@ -3,21 +3,8 @@ using UnityEngine;
 
 namespace UnicornRogue
 {
-    /// <summary>적 세력 하나의 진행 상태.</summary>
-    public class FactionProgress
-    {
-        /// <summary>지금 단계 (0 = 1단계). 단계 수 이상이면 멸망.</summary>
-        public int stage;
-        /// <summary>이번 단계 점령도 (0 ~ 목표).</summary>
-        public int occupation;
-        /// <summary>위협도 (0 ~ CampaignProgress.MaxThreat). 그 턴에 치지 않으면 +1, 치면 0 (15.5). 가득 차면 침공 (나중에).</summary>
-        public int threat;
-        /// <summary>지난 턴 위협도 (정세 보고에서 바뀐 양을 보여줄 때).</summary>
-        public int lastThreat;
-    }
-
     /// <summary>보상 종류 (지도 보상 칸 · 결과 화면 아이콘).</summary>
-    public enum RewardKind { Gold, BookBasic, BookAdvanced, Merit, Exp }
+    public enum RewardKind { Gold, Book, Merit, Exp, Gear }
 
     /// <summary>보상 한 칸: 종류 · 양 (병법서는 계열도).</summary>
     public class RewardItem
@@ -25,6 +12,15 @@ namespace UnicornRogue
         public RewardKind kind;
         public int amount;
         public ClassType bookClass;
+        /// <summary>장착 아이템 (kind가 Gear일 때)</summary>
+        public GearItem gear;
+
+        public RewardItem(GearItem gear)
+        {
+            kind = RewardKind.Gear;
+            amount = 1;
+            this.gear = gear;
+        }
 
         public RewardItem(RewardKind kind, int amount, ClassType bookClass = ClassType.None)
         {
@@ -33,7 +29,7 @@ namespace UnicornRogue
             this.bookClass = bookClass;
         }
 
-        /// <summary>아이콘 안 짧은 이름 (예: 금, 기병서, 기병서+, 공적, 장수, 경험)</summary>
+        /// <summary>아이콘 안 짧은 이름 (예: 금, 기병서, 공적, 경험)</summary>
         public string ShortName
         {
             get
@@ -41,26 +37,10 @@ namespace UnicornRogue
                 switch (kind)
                 {
                     case RewardKind.Gold: return "금";
-                    case RewardKind.BookBasic: return CampaignProgress.ClassShort(bookClass) + "병서";
-                    case RewardKind.BookAdvanced: return CampaignProgress.ClassShort(bookClass) + "병서+";
+                    case RewardKind.Book: return CampaignProgress.ClassShort(bookClass) + "병서";
                     case RewardKind.Merit: return "공적";
+                    case RewardKind.Gear: return gear.Name;
                     default: return "경험";
-                }
-            }
-        }
-
-        /// <summary>긴 이름 (예: 기병 초급 병법서)</summary>
-        public string LongName
-        {
-            get
-            {
-                switch (kind)
-                {
-                    case RewardKind.Gold: return "군자금";
-                    case RewardKind.BookBasic: return CampaignProgress.ClassShort(bookClass) + "병 초급 병법서";
-                    case RewardKind.BookAdvanced: return CampaignProgress.ClassShort(bookClass) + "병 고급 병법서";
-                    case RewardKind.Merit: return "공적";
-                    default: return "경험치";
                 }
             }
         }
@@ -73,22 +53,22 @@ namespace UnicornRogue
                 switch (kind)
                 {
                     case RewardKind.Gold: return new Color(0.75f, 0.6f, 0.15f);
-                    case RewardKind.BookBasic: return new Color(0.25f, 0.45f, 0.75f);
-                    case RewardKind.BookAdvanced: return new Color(0.5f, 0.3f, 0.75f);
+                    case RewardKind.Book: return new Color(0.25f, 0.45f, 0.75f);
                     case RewardKind.Merit: return new Color(0.7f, 0.25f, 0.22f);
+                    case RewardKind.Gear: return Color.Lerp(gear.Color, Color.black, 0.45f);
                     default: return new Color(0.25f, 0.6f, 0.35f);
                 }
             }
         }
 
-        /// <summary>아이콘 아래 개수 글 (군자금 · 경험치는 숫자, 나머지는 ×N)</summary>
-        public string CountText => kind == RewardKind.Gold || kind == RewardKind.Exp ? amount.ToString() : "×" + amount;
+        /// <summary>아이콘 아래 개수 글 (군자금 · 경험치는 숫자, 아이템은 등급, 나머지는 ×N)</summary>
+        public string CountText => kind == RewardKind.Gear ? gear.GradeName : kind == RewardKind.Gold || kind == RewardKind.Exp ? amount.ToString() : "×" + amount;
     }
 
     /// <summary>웨이브가 어떻게 끝났나.</summary>
     public enum WaveOutcome { Won, Retreat, Lost }
 
-    /// <summary>웨이브 결과 화면에 보여줄 내용 (군자금 · 점령도 · 리더 상처).</summary>
+    /// <summary>웨이브 결과 화면에 보여줄 내용 (군자금 · 땅 · 리더 상처).</summary>
     public class WaveReport
     {
         public WaveOutcome outcome;
@@ -96,7 +76,7 @@ namespace UnicornRogue
         public int battlesWon;
         /// <summary>전투마다 모은 전리품 군자금 (전멸이면 잃은 양)</summary>
         public int lootGold;
-        /// <summary>결과 화면에 아이콘으로 하나씩 보여줄 보상 (군자금 · 병법서 · 공적 · 장수 공적)</summary>
+        /// <summary>결과 화면에 아이콘으로 하나씩 보여줄 보상 (군자금 · 병법서 · 공적)</summary>
         public readonly List<RewardItem> rewards = new List<RewardItem>();
         /// <summary>유닛별 경험치 반영 결과 (부대 칸 번호 순, 빈 칸은 null)</summary>
         public SquadMember.ExpResult[] exp;
@@ -104,233 +84,213 @@ namespace UnicornRogue
         public int bonusGold;
         /// <summary>결과 반영 뒤 보유 군자금</summary>
         public int goldAfter;
-        /// <summary>점령도 · 단계 · 산적 토벌 단계 · 리더 상처 같은 결과 글 (한 줄씩)</summary>
+        /// <summary>수비 · 얻은 땅 · 산적 토벌 단계 · 리더 상처 같은 결과 글 (한 줄씩)</summary>
         public readonly List<string> lines = new List<string>();
         public bool gameOver;
-    }
-
-    /// <summary>정세 보고 한 줄의 색: 위험(빨강) · 기회(노랑) · 알림(회색).</summary>
-    public enum NewsKind { Danger, Chance, Info }
-
-    /// <summary>정세 보고 [가기] 버튼이 하는 일.</summary>
-    public enum NewsAction { None, Recovery, Region, Home }
-
-    /// <summary>정세 보고 한 줄.</summary>
-    public class NewsItem
-    {
-        public NewsKind kind;
-        public string text;
-        public NewsAction action;
-        /// <summary>action이 Region일 때 세력 번호</summary>
-        public int region = -1;
-
-        public NewsItem(NewsKind kind, string text, NewsAction action = NewsAction.None, int region = -1)
-        {
-            this.kind = kind;
-            this.text = text;
-            this.action = action;
-            this.region = region;
-        }
+        /// <summary>결과를 반영하기 직전의 부대 (칸 번호 순, 빈 칸은 null). 전사해서 부대에서 빠진 유닛도 결과 카드에는 나온다.</summary>
+        public SquadMember[] members;
     }
 
     /// <summary>
-    /// 천하 지도 한 판의 진행 (점령도 · 단계 · 턴 · 군자금 · 회복소). 씬이 바뀌어도 RunState에 남는다.
-    ///   일반 웨이브 승리 → 점령도 +1. 점령도가 목표에 닿으면 다음은 보스 웨이브.
-    ///   보스 승리 → 점령도 0, 다음 단계. 마지막 단계 보스까지 이기면 그 세력 멸망.
+    /// 천하 지도 한 판의 진행 (땅 · 턴 · 군자금 · 회복소 · 가방 · 병법서 · 숙련도). 씬이 바뀌어도 RunState에 남는다.
+    ///   땅 · 점령 · 턴은 CampaignLands.cs, 시나리오 이벤트는 CampaignEvents.cs, 장착 아이템은 CampaignGear.cs, 전황 일지는 CampaignNews.cs.
+    ///   부대: 처음 하나, 이벤트를 시작해 동료가 합류할 때마다 하나 더 (최대 3, CampaignEvents.cs). 한 턴에 한 부대만 출진. 공용 대기 칸 = 평정한 지역 수.
+    ///   전투를 이길 때마다 보상 카드 3장 중 1장. 끝까지 이기면 모두 챙김, 퇴각 = 조금만 챙김, 전멸 = 그 웨이브에서 얻은 것을 모두 잃음.
     ///   웨이브가 끝날 때: 군자금 받기, 회복소 남은 턴 -1 (0이면 HP 100%로 복귀),
     ///   쓰러졌던 리더는 HP 1로 돌아오고 상처 +1 (3개면 게임 오버).
+    ///   쓰러진 채 끝난 일반 유닛도 상처 +1 (3개면 전사, 12-25).
     /// 지도로 돌아오면 살아 있는 유닛은 모두 HP 100% (12-15). 쓰러진 유닛은 회복소 부활로만.
     /// </summary>
-    public class CampaignProgress
+    public partial class CampaignProgress : RunItems
     {
         // ── 군자금 (임시 수치) ──
-        //   전투마다 전리품을 모으고 (퇴각해도 가져감, 전멸하면 잃음), 웨이브를 끝까지 이기면 완료 보너스 (18.5)
+        //   전투마다 전리품을 모으고 (퇴각하면 조금만 가져감, 전멸하면 잃음), 웨이브를 끝까지 이기면 완료 보너스 (18.5)
+        //   길마다 주는 군자금 · 경험치 · 병법서 · 공적은 데이터에 있다 (CampaignRoute)
         public const int StartGold = 200;
-        /// <summary>일반 · 보스 웨이브 전투 1번 이길 때마다 전리품</summary>
-        public const int NormalBattleGold = 20;
-        /// <summary>일반 웨이브 완료 보너스 (전투 3번이면 합계 120)</summary>
-        public const int NormalClearGold = 60;
-        /// <summary>보스 웨이브 완료 보너스</summary>
-        public const int BossClearGold = 300;
-        /// <summary>내 영토 산적 토벌: 전투마다 전리품 · 완료 보너스 (전투 5번이면 합계 60)</summary>
-        public const int HomeBattleGold = 10;
-        public const int HomeClearGold = 10;
+        /// <summary>퇴각할 때 들고 돌아가는 것 (★ 임시, 12-25 사용자: 대부분 잃고 조금만): 모은 군자금의 % · 보상 카드로 얻은 것 중 무작위 개수</summary>
+        public const int RetreatGoldPercent = 25, RetreatKeepCards = 1;
 
-        // ── 경험치 (임시 수치, 12-18) ──
-        //   전투 1번 이길 때마다 받고 (웨이브 결과 화면에서 한꺼번에 반영), 웨이브를 끝까지 이기면 완료 보너스.
-        //   출진 칸에서 끝까지 살아남은 유닛 = 전부, 쓰러진 유닛 · 대기 유닛 = 절반, 회복소 = 없음.
-        public const int NormalBattleExp = 30;
-        public const int BossBattleExp = 80;
-        public const int HomeBattleExp = 20;
-        public const int ClearExp = 40;
-        public const int HomeClearExp = 20;
-
-        // ── 병법서 · 공적 (임시 수치, 웨이브를 끝까지 이겨야 받음) ──
-        public const int NormalBooks = 1, BossBooks = 2, BossAdvancedBooksStage2 = 1;
-        public const int NormalMerit = 5, BossMerit = 15, HomeMerit = 1;
-
-        // ── 위협도 (15.5) ──
-        public const int MaxThreat = 5;
-        /// <summary>attackingFaction 값: 내 영토 산적 토벌</summary>
-        public const int HomeAttack = -2;
+        // ── 보상 카드가 나오는 정도 (★ 임시) ──
+        /// <summary>적 세력: 그 지역의 책 / 다른 책 / 한 번에 나오는 책 카드 수</summary>
+        public const int RegionBookWeight = 4, OtherBookWeight = 1, FactionBookCards = 2;
+        /// <summary>신야 산적: 궁병서 (다른 책은 OtherBookWeight), 책 카드는 한 번에 1장까지 — 책보다 군자금을 많이 주는 곳</summary>
+        public const int HomeArcherBookWeight = 2, HomeBookCards = 1;
+        /// <summary>회복약 등급이 오르는 적 레벨: 약초 → 탕약 → 화타의 비약</summary>
+        public const int HealMediumLevel = 8, HealLargeLevel = 15;
 
         // ── 회복소 (임시 수치) ──
-        public const int ReviveSlotCount = 2;
-        public const int HealSlotCount = 0; // 12-15: 치료 칸 없앰 (지도로 돌아오면 살아 있는 유닛은 모두 HP 100%)
-        /// <summary>부활 비용 = 유닛 코스트 × 이 값</summary>
-        public const int ReviveCostPerUnitCost = 40;
-        public const int ReviveTurns = 1;
-        public const int HealTurns = 1;
-        public const int WoundCureCost = 250;
+        /// <summary>병상 수 (부활 · 상처 치료가 함께 쓴다)</summary>
+        public const int BedCount = 2;
+        /// <summary>부활 비용 (12-25, 사용자: 모든 유닛 같음)</summary>
+        public const int ReviveCost = 80;
+        /// <summary>병상에 눕는 턴 수: 부활 · 상처 치료 (12-26, 사용자: 상처도 병상 1턴)</summary>
+        public const int ReviveTurns = 1, CureTurns = 1;
+        /// <summary>상처 1개 치료 비용: 장수 / 일반 유닛 (★ 임시)</summary>
+        public const int WoundCureCost = 400, UnitWoundCureCost = 200;
+
+        // ── 모병소 (★ 임시 수치, 12-25) ──
+        /// <summary>한 턴에 나오는 후보 수 / 그중 같은 종류는 이만큼까지</summary>
+        public const int RecruitCount = 3, RecruitSameMax = 2;
+        /// <summary>모병 비용 = 유닛 코스트 × 이 값 (코스트 2 = 120, 3 = 180)</summary>
+        public const int RecruitCostPerUnitCost = 60;
+        /// <summary>후보 레벨 = 부대 평균 레벨 − 이 값 (최소 1)</summary>
+        public const int RecruitLevelGap = 2;
+
+        // ── 부대 (12-25) ──
+        public const int MaxSquads = 3;
+        /// <summary>공용 대기 칸의 최대 수 (평정한 지역 하나에 1칸)</summary>
+        public const int MaxBench = 4;
+        /// <summary>합류하는 장수의 레벨 = 첫 부대 평균 레벨 − 이 값 (최소 1)</summary>
+        public const int JoinLevelGap = 2;
+        /// <summary>평정한 신야의 산적에게서는 적 레벨 + 이 값이 될 때까지만 경험치를 얻는다 (★ 임시)</summary>
+        public const int CalmExpLevels = 2;
 
         public readonly CampaignData data;
-        public readonly FactionProgress[] factions;
-        /// <summary>지금 턴 (웨이브 1번 = 1턴).</summary>
+        /// <summary>지금 턴 (출진 · 쉬기 · 빈 땅 얻기마다 +1).</summary>
         public int turn = 1;
         public int gold = StartGold;
-        /// <summary>지금 싸우러 간 세력 (-1 = 없음).</summary>
-        public int attackingFaction = -1;
+        /// <summary>자동 저장하는 판인가 (메인 화면에서 시작하거나 이어한 판만, CampaignSave).</summary>
+        public bool autosave;
+        /// <summary>지금 웨이브에 나가 있나 (출진 ~ 결과가 정해질 때까지). 총공격은 한 번이라도 싸웠으면 문을 고르는 동안에도.</summary>
+        public bool InWave => attackingRoute != null || (assault != null && assault.fought);
         /// <summary>지금 싸우러 간 웨이브가 보스 웨이브인가.</summary>
         public bool attackingBoss;
-        /// <summary>산적 토벌 단계 (0 = 1단계). 이길 때마다 +1, 마지막 단계에서 멈춘다.</summary>
+        /// <summary>지금 싸우러 간 길 (웨이브 + 보상)</summary>
+        public CampaignRoute attackingRoute;
+        /// <summary>산적 토벌 단계 (0 = 1단계). 두목을 이길 때마다 +1, 마지막 두목까지 이기면 평정 (IsHomeCalm).</summary>
         public int homeLevel;
         /// <summary>이번 웨이브에서 모은 전리품 군자금 (아직 손에 넣지 않음).</summary>
         public int waveLootGold;
+        /// <summary>이번 웨이브에서 보상 카드로 얻은 병법서: 계열 (0 보병 · 1 궁병 · 2 기병). 아직 손에 넣지 않음.</summary>
+        public readonly int[] waveBooks = new int[3];
         /// <summary>이번 웨이브에서 이긴 전투 수.</summary>
         public int waveBattlesWon;
-        /// <summary>지도로 돌아오면 정세 보고 창을 띄울까 (웨이브가 끝날 때 켜지고, 한 번 보여주면 꺼짐).</summary>
+        /// <summary>지도로 돌아오면 전황 일지 창을 띄울까 (턴이 지날 때 켜지고, 한 번 보여주면 꺼짐).</summary>
         public bool newsPending;
-        /// <summary>지난 웨이브가 끝날 때 회복소에서 돌아온 유닛 이름 (정세 보고용).</summary>
+        /// <summary>지난 턴이 끝날 때 회복소에서 돌아온 유닛 이름 (전황 일지용).</summary>
         public readonly List<string> lastReturned = new List<string>();
-        /// <summary>이번 턴에 일어난 사건 (턴 사건 자리, 정세 보고 맨 앞에 붙는다).</summary>
+        /// <summary>이번 턴에 일어난 사건 (얻은 땅 · 장수 이동 · 수비 회복 · 모병 소식, 전황 일지에 올린다).</summary>
         public readonly List<NewsItem> turnEvents = new List<NewsItem>();
 
-        /// <summary>가진 병법서: [계열 (0 보병 · 1 궁병 · 2 기병), 등급 (0 초급 · 1 고급)]. 숙련도 창은 다음 단계.</summary>
-        public readonly int[,] books = new int[3, 2];
-        /// <summary>이번 판에 모은 공적 (판이 끝나면 군영으로, 군영은 나중에).</summary>
+        /// <summary>가진 병법서: 계열 (0 보병 · 1 궁병 · 2 기병). [편성]에서 숙련도를 올리는 데 쓴다.</summary>
+        private readonly int[] books = new int[3];
+        /// <summary>캠페인 숙련도 (유닛 에셋 이름 → 0~5단계). PR의 숙련도 (MetaProgress)와 따로다.</summary>
+        private readonly Dictionary<string, int> mastery = new Dictionary<string, int>();
+        /// <summary>캠페인에서 모은 공적 (쌓이기만 한다, 쓰는 곳은 나중에 정한다).</summary>
         public int merit;
-        /// <summary>이번 판에 모은 장수 공적.</summary>
-        /// <summary>이번 판에 출전 유닛 한 사람이 받은 경험치 합 (적 레벨 = 아군 예상 레벨 기준, EnemyLevels).</summary>
-        public int expEarned;
+        /// <summary>내 부대들 (첫 부대 = 시작할 때의 부대). 지금 고른 부대 = RunState.Squad.</summary>
+        public readonly List<SquadState> squads = new List<SquadState>();
+        /// <summary>공용 대기 칸: 어느 부대에도 속하지 않은 유닛 (경험치 없음). BenchOpen칸까지 쓸 수 있다.</summary>
+        public readonly SquadMember[] bench = new SquadMember[MaxBench];
         /// <summary>리더 상처가 3개가 되어 게임 오버.</summary>
         public bool IsGameOver { get; private set; }
 
-        /// <summary>회복소 부활 칸 · 치료 칸 (null = 빈 칸).</summary>
-        public readonly SquadMember[] reviveSlots = new SquadMember[ReviveSlotCount];
-        public readonly SquadMember[] healSlots = new SquadMember[HealSlotCount];
+        /// <summary>회복소의 병상 (null = 빈 칸).</summary>
+        public readonly SquadMember[] beds = new SquadMember[BedCount];
 
         public CampaignProgress(CampaignData data)
         {
             this.data = data;
-            int n = data != null && data.factions != null ? data.factions.Length : 0;
-            factions = new FactionProgress[n];
-            for (int i = 0; i < n; i++) factions[i] = new FactionProgress();
+            lands = new LandProgress[data != null && data.lands != null ? data.lands.Length : 0];
+            factions = new FactionProgress[data != null && data.factions != null ? data.factions.Length : 0];
+            ResetLands();
         }
 
         // ─────────────────────────────────────────────────────
-        // 세력 · 점령
+        // 신야 산적 (12-25): 토벌 단계 → 평정
         // ─────────────────────────────────────────────────────
 
-        public CampaignFaction Faction(int f) =>
-            data != null && data.factions != null && f >= 0 && f < data.factions.Length ? data.factions[f] : null;
+        /// <summary>산적 토벌 데이터 칸 수 (마지막 = 평정한 뒤).</summary>
+        private int HomeSlotCount => data != null && data.homeStages != null ? data.homeStages.Length : 0;
 
-        public int StageCount(int f)
-        {
-            var fa = Faction(f);
-            return fa != null && fa.stages != null ? fa.stages.Length : 0;
-        }
+        private static bool HasBoss(CampaignStage s) => s != null && s.bossRoute != null && s.bossRoute.wave != null;
 
-        public int Goal(int f)
-        {
-            var fa = Faction(f);
-            return fa != null ? Mathf.Max(1, fa.occupationGoal) : 1;
-        }
-
-        public bool IsDestroyed(int f) => f >= 0 && f < factions.Length && factions[f].stage >= StageCount(f);
-
-        /// <summary>다음에 이 세력을 치면 보스 웨이브인가.</summary>
-        public bool IsBossNext(int f) => !IsDestroyed(f) && factions[f].occupation >= Goal(f);
-
-        /// <summary>모든 적 세력 멸망 = 클리어.</summary>
-        public bool IsCleared
+        /// <summary>두목이 있는 산적 토벌 단계 수.</summary>
+        public int HomeLevelCount
         {
             get
             {
-                if (factions.Length == 0) return false;
-                for (int i = 0; i < factions.Length; i++) if (!IsDestroyed(i)) return false;
-                return true;
+                int n = 0;
+                for (int i = 0; i < HomeSlotCount; i++) if (HasBoss(data.homeStages[i])) n++;
+                return n;
             }
         }
 
-        public CampaignStage CurrentStage(int f)
+        /// <summary>신야를 평정했나: 마지막 두목까지 이겨 두목 · 수비가 없다.</summary>
+        public bool IsHomeCalm => HomeStage != null && !HasBoss(HomeStage);
+
+        /// <summary>지금 단계의 산적 토벌 (데이터가 없으면 null).</summary>
+        public CampaignStage HomeStage => HomeSlotCount > 0 ? data.homeStages[Mathf.Clamp(homeLevel, 0, HomeSlotCount - 1)] : null;
+
+        // ─────────────────────────────────────────────────────
+        // 출진
+        // ─────────────────────────────────────────────────────
+
+        /// <summary>출진: 어느 땅의 어떤 웨이브인지 기억해 두고, 그 웨이브를 돌려준다. (사기는 가득, 이번 웨이브에서 얻은 것은 0부터). 본거지는 BeginAssault로.</summary>
+        public WaveData BeginAttack(int t, int route)
         {
-            var fa = Faction(f);
-            if (fa == null || IsDestroyed(f)) return null;
-            return fa.stages[factions[f].stage];
+            var next = CanAttackLand(t) && !IsCapital(t) ? NextRoute(t, route) : null;
+            if (next == null || InWave) return null;
+            attackingLand = t;
+            attackingBoss = BossNext(t);
+            attackingRoute = next;
+            attackingGear = TurnGearOf(t, route);
+            attackingPick = attackingBoss ? BossPick(t) : -1;
+            morale = Battle.BattleSimulator.MoraleMax;
+            StartLoot();
+            return next.wave;
         }
 
-        /// <summary>이 세력을 치면 나오는 웨이브.</summary>
-        public WaveData NextWave(int f)
+        /// <summary>출진 · 총공격을 시작할 때: 얻은 것은 0부터, 이미 쓰러져 있던 유닛을 적어 둔다.</summary>
+        private void StartLoot()
         {
-            var s = CurrentStage(f);
-            if (s == null) return null;
-            return IsBossNext(f) ? s.bossWave : s.normalWave;
-        }
-
-        /// <summary>내 영토 산적 토벌 웨이브 (없으면 null).</summary>
-        public WaveData HomeWave
-        {
-            get
-            {
-                int n = HomeLevelCount;
-                return n > 0 ? data.homeWaves[Mathf.Clamp(homeLevel, 0, n - 1)] : null;
-            }
-        }
-
-        /// <summary>산적 토벌 단계 수.</summary>
-        public int HomeLevelCount => data != null && data.homeWaves != null ? data.homeWaves.Length : 0;
-
-        /// <summary>출진: 내 영토 산적 토벌 (점령도와 상관없음, 반복 가능).</summary>
-        public void BeginHomeAttack()
-        {
-            attackingFaction = HomeAttack;
-            attackingBoss = false;
+            booksBefore = TotalBooks;
+            fallenBefore.Clear();
+            foreach (var m in AllMembers()) if (m.IsDead) fallenBefore.Add(m);
             ResetLoot();
         }
 
-        /// <summary>출진: 어느 세력의 어떤 웨이브인지 기억해 둔다.</summary>
-        public void BeginAttack(int f)
-        {
-            attackingFaction = f;
-            attackingBoss = IsBossNext(f);
-            ResetLoot();
-        }
+        /// <summary>이 부대로 출진할 수 있나: 싸울 유닛이 있고, 장수가 병상에 누워 있지 않다.</summary>
+        public static bool CanSortie(SquadState squad) =>
+            squad != null && squad.AliveBattleCount > 0 && (LeaderOf(squad) == null || !LeaderOf(squad).IsRecovering);
+
+        /// <summary>출진할 때 이미 쓰러져 있던 유닛 (이번 웨이브에서 쓰러진 것이 아니므로 상처가 늘지 않는다)</summary>
+        private readonly HashSet<SquadMember> fallenBefore = new HashSet<SquadMember>();
+
+        /// <summary>환혼단으로 일어난 유닛이 이번 웨이브에서 다시 쓰러지면 상처를 센다.</summary>
+        protected override void OnRevived(SquadMember m) => fallenBefore.Remove(m);
 
         private void ResetLoot()
         {
+            waveRecruits.Clear();
             waveLootGold = 0;
             waveBattlesWon = 0;
+            System.Array.Clear(waveBooks, 0, waveBooks.Length);
+            foreach (var it in bag.items) it.fromThisWave = false;
         }
 
         // ─────────────────────────────────────────────────────
         // 전리품 (진군 · 퇴각)
         // ─────────────────────────────────────────────────────
 
-        public bool AttackingHome => attackingFaction == HomeAttack;
+        /// <summary>지금 싸우는 땅의 특성 (없으면 null).</summary>
+        public LandTrait AttackingTrait => Land(attackingLand) != null ? Land(attackingLand).trait : null;
+
+        /// <summary>땅 특성에 따라 전투 사이의 회복량도 달라진다 (깊은 밀림).</summary>
+        public override float HealFactor => AttackingTrait != null ? AttackingTrait.HealFactor : 1f;
+
+        public bool AttackingHome => attackingLand != NoLand && attackingLand == HomeLand;
 
         /// <summary>지금 웨이브에서 전투 1번 이길 때마다 얻는 전리품.</summary>
-        public int BattleGold => AttackingHome ? HomeBattleGold : NormalBattleGold;
+        public int BattleGold => attackingRoute != null ? attackingRoute.battleGold : 0;
 
         /// <summary>지금 웨이브를 끝까지 이기면 받는 완료 보너스.</summary>
-        public int ClearGold => AttackingHome ? HomeClearGold : attackingBoss ? BossClearGold : NormalClearGold;
+        public int ClearGold => attackingRoute != null ? attackingRoute.clearGold * ClearTimes : 0;
 
-        /// <summary>웨이브 하나를 끝까지 이기면 받는 군자금 합계 (지도 보상 표시용).</summary>
-        public static int WaveTotalGold(WaveData wave, bool home, bool boss)
-        {
-            int battles = wave != null && wave.battles != null ? wave.battles.Length : 0;
-            return home ? battles * HomeBattleGold + HomeClearGold
-                : battles * NormalBattleGold + (boss ? BossClearGold : NormalClearGold);
-        }
+        /// <summary>완료 보너스 · 공적의 배수 (총공격 = 문 수)</summary>
+        private int ClearTimes => assault != null ? assault.gates.Count : 1;
+        /// <summary>완료 병법서의 배수</summary>
+        public int ClearBookTimes => assault != null ? AssaultBookTimes : 1;
 
         /// <summary>전투 1번 승리: 전리품을 모은다 (웨이브가 끝날 때 손에 들어옴). 얻은 양을 돌려준다.</summary>
         public int AddBattleLoot()
@@ -342,205 +302,382 @@ namespace UnicornRogue
         }
 
         /// <summary>전투 1번 이길 때 받는 경험치 (보스 전투는 더 많이).</summary>
-        public int BattleExp(bool bossBattle) => AttackingHome ? HomeBattleExp : bossBattle ? BossBattleExp : NormalBattleExp;
+        public int BattleExp => attackingRoute != null ? attackingRoute.battleExp : 0;
 
         /// <summary>웨이브를 끝까지 이기면 받는 경험치 보너스.</summary>
-        public int WaveClearExp => AttackingHome ? HomeClearExp : ClearExp;
+        public int WaveClearExp => attackingRoute != null ? attackingRoute.clearExp : 0;
+
+        // ─────────────────────────────────────────────────────
+        // 전투 뒤 보상 카드 (12-25, PR과 같은 3장 중 1장). 지역마다 나오는 책이 다르다
+        // ─────────────────────────────────────────────────────
+
+        protected override SquadState ItemSquad => RunState.Squad;
+
+        public override string MoneyText => $"모은 전리품  군자금 <color=#ffd27a>{waveLootGold}</color>  ·  {BookLine(waveBooks)}";
+
+        /// <summary>"보병서 1 · 궁병서 2" (없으면 "병법서 없음")</summary>
+        public static string BookLine(int[] counts)
+        {
+            var parts = new List<string>();
+            for (int i = 0; i < counts.Length; i++)
+                if (counts[i] > 0) parts.Add($"{ItemInfo.Name(ItemKind.Book, BookClasses[i])} {counts[i]}");
+            return parts.Count > 0 ? string.Join(" · ", parts) : "병법서 없음";
+        }
+
+        /// <summary>회복약 등급: 그 지역의 적 레벨로. 보스전 · 공략의 마지막 전투는 한 등급 위.</summary>
+        private static ItemKind HealTier(int enemyLevel, bool better)
+        {
+            int tier = (enemyLevel >= HealLargeLevel ? 2 : enemyLevel >= HealMediumLevel ? 1 : 0) + (better ? 1 : 0);
+            return tier <= 0 ? ItemKind.HealSmall : tier == 1 ? ItemKind.HealMedium : ItemKind.HealLarge;
+        }
+
+        /// <summary>이번 승리의 보상 후보 3장. lastBattle = 웨이브의 마지막 전투.</summary>
+        public List<RewardOption> RollRewards(bool bossBattle, bool lastBattle, System.Random rng)
+        {
+            if (attackingRoute != null && attackingRoute.noCards) return new List<RewardOption>(); // 평정한 뒤의 산적
+            var pool = new List<(RewardOption o, int w)>();
+            // 책: 이 지역의 책이 잘 나오고, 다른 책도 조금씩. 책은 가방과 상관없이 따로 챙긴다
+            var fa = OwnerFaction(attackingLand);
+            var main = AttackingHome || fa == null ? ClassType.Archer : fa.bookClass;
+            int mainWeight = AttackingHome ? HomeArcherBookWeight : RegionBookWeight;
+            var bookPool = new List<ClassType>(BookClasses);
+            for (int n = AttackingHome ? HomeBookCards : FactionBookCards; n > 0; n--)
+            {
+                int Weight(ClassType c) => BookIndex(c) == BookIndex(main) ? mainWeight : OtherBookWeight;
+                int total = 0;
+                foreach (var c in bookPool) total += Weight(c);
+                int r = rng.Next(total), k = 0;
+                for (; k < bookPool.Count - 1; k++) { if (r < Weight(bookPool[k])) break; r -= Weight(bookPool[k]); }
+                pool.Add((new RewardOption { kind = ItemKind.Book, bookClass = bookPool[k] }, Weight(bookPool[k])));
+                bookPool.RemoveAt(k);
+            }
+
+            int level = AttackingLevel;
+            void AddItem(ItemKind kind, int weight)
+            {
+                if (!bag.IsMaxed(kind, ClassType.None)) pool.Add((new RewardOption { kind = kind }, weight));
+            }
+            AddItem(HealTier(level, bossBattle || (lastBattle && attackingRoute != null && attackingRoute.betterLastReward)), 3);
+            if (level < HealLargeLevel) AddItem(ItemKind.HealRow, 2);
+            AddItem(ItemKind.Revive, AnyDead ? 3 : 1);
+            AddItem(ItemKind.WarDrum, 1);
+            AddItem(ItemKind.Wine, 1);
+            return PickRewards(pool, rng);
+        }
+
+        /// <summary>보상 한 장을 받는다. 병법서는 가방에 넣지 않고 따로 챙긴다 (전멸하면 잃는다).</summary>
+        public override bool TakeReward(RewardOption o, BagItem discard = null)
+        {
+            if (o != null && o.kind == ItemKind.Book) { waveBooks[BookIndex(o.bookClass)]++; return true; }
+            if (!base.TakeReward(o, discard)) return false;
+            var it = bag.Find(o.kind, o.bookClass);
+            if (it != null) it.fromThisWave = true;
+            return true;
+        }
 
         /// <summary>
         /// 경험치를 부대에 모은다 (pendingExp). fought = 이 전투에 나온 유닛. 끝까지 살아남은 출전 유닛 = 전부,
-        /// 쓰러진 유닛 · 대기 유닛 = 절반, 회복소 = 없음.
+        /// 쓰러진 유닛 · 대기 유닛 = 절반, 회복소 = 없음. 쉬는 부대 · 공용 대기 유닛도 없음.
         /// </summary>
-        public static void GiveExp(SquadState squad, int amount, ICollection<SquadMember> fought)
+        public void GiveExp(SquadState squad, int amount, ICollection<SquadMember> fought)
         {
             if (squad == null || amount <= 0) return;
             for (int i = 0; i < SquadState.TotalSlots; i++)
             {
                 if (squad.IsEmpty(i)) continue;
                 var m = squad.slots[i];
-                if (m.IsRecovering) continue;
+                if (m.IsRecovering || m.level >= ExpLevelCap) continue;
                 bool full = fought != null && fought.Contains(m) && !m.IsDead;
                 m.pendingExp += full ? amount : amount / 2;
             }
         }
 
+        /// <summary>
+        /// 이 레벨부터는 지금 웨이브에서 경험치를 얻지 못한다. 평정한 신야의 남은 산적 = 그곳의 적 레벨 + CalmExpLevels (새 부대를 키우는 곳), 나머지 = 제한 없음.
+        /// </summary>
+        private int ExpLevelCap => AttackingHome && IsHomeCalm ? CalmExpLevel : SquadMember.MaxLevel + 1;
+
+        /// <summary>평정한 신야에서는 이 레벨보다 낮은 유닛만 경험치를 얻는다.</summary>
+        public int CalmExpLevel => EnemyLevel(HomeLand, null) + CalmExpLevels;
+
         public static string ClassShort(ClassType c) =>
             (c & ClassType.Infantry) != 0 ? "보" : (c & ClassType.Archer) != 0 ? "궁" : (c & ClassType.Cavalry) != 0 ? "기" : "?";
+
+        /// <summary>병법서 계열 순서 (책 칸 번호 0 · 1 · 2)</summary>
+        public static readonly ClassType[] BookClasses = { ClassType.Infantry, ClassType.Archer, ClassType.Cavalry };
 
         private static int BookIndex(ClassType c) =>
             (c & ClassType.Infantry) != 0 ? 0 : (c & ClassType.Archer) != 0 ? 1 : 2;
 
-        public int BookCount(ClassType c, bool advanced) => books[BookIndex(c), advanced ? 1 : 0];
+        public int BookCount(ClassType c) => books[BookIndex(c)];
+
+        public void AddBooks(ClassType c, int amount)
+        {
+            int i = BookIndex(c);
+            books[i] = Mathf.Max(0, books[i] + amount);
+        }
+
+        public int Skills(string unit) => mastery.TryGetValue(unit, out int skills) ? skills : 0;
+
+        /// <summary>숙련도 전부 (저장용)</summary>
+        public IEnumerable<KeyValuePair<string, int>> AllMastery => mastery;
+
+        public void SetSkills(string unit, int skills) => mastery[unit] = skills & MetaProgress.AllSkills;
 
         /// <summary>
-        /// 웨이브를 끝까지 이기면 받는 보상 (지도 보상 칸과 결과 화면이 같이 쓴다). 경험치는 출전 유닛 1명 기준.
-        /// f = 세력 번호 (HomeAttack = 산적 토벌), boss = 보스 웨이브.
+        /// 이 길을 끝까지 이기면 받는 보상 (지도 보상 칸). 경험치는 출전 유닛 1명 기준. 전투마다 고르는 보상 카드는 따로.
         /// </summary>
-        public List<RewardItem> WaveRewards(int f, bool boss, WaveData wave)
+        public static List<RewardItem> WaveRewards(CampaignRoute route)
         {
             var list = new List<RewardItem>();
-            bool home = f == HomeAttack;
-            list.Add(new RewardItem(RewardKind.Gold, WaveTotalGold(wave, home, boss)));
-            var fa = Faction(f);
-            if (!home && fa != null)
-            {
-                var c = fa.bookClass == ClassType.None ? ClassType.Cavalry : fa.bookClass;
-                list.Add(new RewardItem(RewardKind.BookBasic, boss ? BossBooks : NormalBooks, c));
-                if (boss && f >= 0 && f < factions.Length && factions[f].stage >= 1)
-                    list.Add(new RewardItem(RewardKind.BookAdvanced, BossAdvancedBooksStage2, c));
-            }
-            list.Add(new RewardItem(RewardKind.Merit, home ? HomeMerit : boss ? BossMerit : NormalMerit));
-            int battles = wave != null && wave.battles != null ? wave.battles.Length : 0;
-            int exp = 0;
-            if (wave != null && wave.battles != null)
-                foreach (var b in wave.battles)
-                    exp += home ? HomeBattleExp : b != null && b.isBoss ? BossBattleExp : NormalBattleExp;
-            exp += home ? HomeClearExp : ClearExp;
-            if (battles > 0) list.Add(new RewardItem(RewardKind.Exp, exp));
+            if (route == null) return list;
+            int battles = route.wave != null && route.wave.battles != null ? route.wave.battles.Length : 0;
+            list.Add(new RewardItem(RewardKind.Gold, battles * route.battleGold + route.clearGold));
+            if (route.clearBooks != null)
+                foreach (var b in route.clearBooks) if (b != null) list.Add(new RewardItem(RewardKind.Book, b.count, b.bookClass));
+            if (route.merit > 0) list.Add(new RewardItem(RewardKind.Merit, route.merit));
+            int exp = battles * route.battleExp + route.clearExp;
+            if (exp > 0) list.Add(new RewardItem(RewardKind.Exp, exp));
             return list;
         }
 
-        /// <summary>병법서 · 공적 보상을 가진 것에 더한다 (군자금 · 경험치는 따로).</summary>
-        private void GrantItems(List<RewardItem> items)
+        /// <summary>모은 것을 손에 넣는다: 군자금 · 카드로 얻은 병법서 (+ 끝까지 이겼으면 완료 보상). 결과 화면 아이콘도 채운다.</summary>
+        private void TakeLoot(WaveReport r, bool cleared)
         {
-            foreach (var it in items)
+            r.lootGold = waveLootGold;
+            r.bonusGold = cleared ? ClearGold : 0;
+            int total = r.lootGold + r.bonusGold;
+            gold += total;
+            r.goldAfter = gold;
+            if (total > 0) r.rewards.Add(new RewardItem(RewardKind.Gold, total));
+
+            var got = (int[])waveBooks.Clone();
+            if (cleared && attackingRoute != null && attackingRoute.clearBooks != null)
+                foreach (var b in attackingRoute.clearBooks) if (b != null) got[BookIndex(b.bookClass)] += b.count * ClearBookTimes;
+            for (int i = 0; i < got.Length; i++)
             {
-                switch (it.kind)
-                {
-                    case RewardKind.BookBasic: books[BookIndex(it.bookClass), 0] += it.amount; break;
-                    case RewardKind.BookAdvanced: books[BookIndex(it.bookClass), 1] += it.amount; break;
-                    case RewardKind.Merit: merit += it.amount; break;
-                }
+                if (got[i] <= 0) continue;
+                books[i] += got[i];
+                r.rewards.Add(new RewardItem(RewardKind.Book, got[i], BookClasses[i]));
+            }
+            if (cleared && attackingRoute != null && attackingRoute.merit > 0)
+            {
+                merit += attackingRoute.merit * ClearTimes;
+                r.rewards.Add(new RewardItem(RewardKind.Merit, attackingRoute.merit * ClearTimes));
             }
         }
 
         /// <summary>
-        /// 웨이브 승리 처리 (전리품 + 완료 보너스 · 점령도 · 회복소 · 리더 상처). 결과 화면에 보여줄 내용을 돌려준다.
+        /// 웨이브 승리 처리 (전리품 + 완료 보너스 · 땅 · 회복소 · 리더 상처). 결과 화면에 보여줄 내용을 돌려준다.
         /// 끝난 뒤 IsGameOver면 게임 오버.
         /// </summary>
         public WaveReport OnWaveWon(SquadState squad)
         {
             var r = new WaveReport { outcome = WaveOutcome.Won, battlesWon = waveBattlesWon };
             var lines = r.lines;
-            int f = attackingFaction;
-            var fa = Faction(f);
-            bool boss = attackingBoss;
-            bool home = f == HomeAttack;
-            var clearRewards = WaveRewards(f, boss, null); // 단계가 바뀌기 전에 계산 (2단계 보스 = 고급 병법서)
-
-            if (home)
-            {
-                lines.Add("영토 안이 다시 평화로워졌다. (점령도는 그대로)");
-                if (homeLevel < HomeLevelCount - 1)
-                {
-                    homeLevel++;
-                    lines.Add($"산적들이 더 크게 무리를 짓는다… 산적 토벌 {homeLevel + 1}단계 / {HomeLevelCount}");
-                }
-            }
-
-            // 점령도 · 단계
-            if (fa != null && !IsDestroyed(f))
-            {
-                var p = factions[f];
-                if (!boss)
-                {
-                    p.occupation = Mathf.Min(p.occupation + 1, Goal(f));
-                    lines.Add(p.occupation >= Goal(f)
-                        ? $"{fa.factionName} 점령도 {p.occupation} / {Goal(f)} — 보스가 모습을 드러냈다!"
-                        : $"{fa.factionName} 점령도 {p.occupation} / {Goal(f)}");
-                }
-                else
-                {
-                    p.stage++;
-                    p.occupation = 0;
-                    lines.Add(IsDestroyed(f)
-                        ? $"{fa.factionName}이(가) 멸망했다! {fa.regionName}이(가) 우리 영토가 되었다."
-                        : $"{fa.factionName}의 보스를 쓰러뜨렸다! {fa.factionName} 공략 {p.stage + 1}단계로 넘어간다.");
-                }
-            }
-
-            // 군자금 = 모은 전리품 + 완료 보너스, 병법서 · 공적 (끝까지 이겨야)
-            r.lootGold = waveLootGold;
-            r.bonusGold = ClearGold;
-            gold += r.lootGold + r.bonusGold;
-            r.goldAfter = gold;
-            var all = clearRewards;
-            r.rewards.Add(new RewardItem(RewardKind.Gold, r.lootGold + r.bonusGold));
-            foreach (var it in all) if (it.kind != RewardKind.Gold && it.kind != RewardKind.Exp) r.rewards.Add(it);
-            GrantItems(r.rewards);
+            int pacified = PacifiedCount;
+            TakeGear(r, attackingGear != null ? attackingGear.gear : null);
+            TakeLoot(r, true); // 군자금 = 전리품 + 완료 보너스, 병법서 = 카드 + 완료 보상, 공적
+            WinLand(attackingLand, attackingBoss, lines);
 
             EndWave(squad, r, squad != null && squad.LeaderSlot >= 0 && squad.slots[squad.LeaderSlot].IsDead);
+            if (PacifiedCount > pacified) lines.Add($"공용 대기 칸이 {BenchOpen}칸이 되었다.");
             return r;
         }
 
+        // ── 테스트: [성공] (전투를 건너뛰고 지도 구조를 시험) ──
+        /// <summary>남은 전투를 건너뛸 때 쓰러지는 일반 유닛의 최대 수: 정찰 / 공략 · 장수전</summary>
+        private const int TestFallenScout = 1, TestFallenHard = 2;
+
         /// <summary>
-        /// 진군 대신 퇴각 (전투 사이에서 고름): 모은 전리품은 가져가고, 점령도 · 완료 보너스는 없다. 턴은 지나간다.
+        /// 테스트: 남은 전투 (from번부터)를 모두 이긴 것으로 친다. 군자금 · 경험치는 실제와 같은 양, 보상 카드는 전투마다 실제 후보 3장 중 하나를 무작위로 받는다.
+        /// 일반 유닛은 무작위로 몇 명 쓰러진다 (정찰 0 ~ 1명, 나머지 0 ~ 2명). 리더는 쓰러지지 않는다. 이어서 OnWaveWon을 부른다.
+        /// </summary>
+        public void TestWinBattles(SquadState squad, WaveData wave, int from)
+        {
+            int total = wave.battles.Length;
+            int max = !attackingBoss && attackingRoute.defenseDown <= 1 ? TestFallenScout : TestFallenHard;
+            // 몇 명이 어느 전투에서 쓰러지나
+            var fallsAt = new List<int>();
+            for (int n = rng.Next(max + 1); n > 0; n--) fallsAt.Add(rng.Next(from, total));
+            for (int b = from; b < total; b++)
+            {
+                var fought = new List<SquadMember>();
+                for (int i = 0; i < SquadState.BattleSlots; i++)
+                    if (!squad.IsEmpty(i) && squad.slots[i].CanFight) fought.Add(squad.slots[i]);
+                foreach (int at in fallsAt)
+                {
+                    var units = fought.FindAll(m => !m.IsLeader && !m.IsDead);
+                    if (at == b && units.Count > 0) units[rng.Next(units.Count)].hpRatio = 0f;
+                }
+                bool last = b == total - 1;
+                AddBattleLoot();
+                GiveExp(squad, BattleExp, fought);
+                if (last) GiveExp(squad, WaveClearExp, fought);
+                var cards = RollRewards(wave.battles[b].isBoss, last, rng);
+                // 가방이 꽉 차 못 받는 카드면 다른 카드
+                while (cards.Count > 0)
+                {
+                    var o = cards[rng.Next(cards.Count)];
+                    if (TakeReward(o)) break;
+                    cards.Remove(o);
+                }
+            }
+        }
+
+        /// <summary>
+        /// 진군 대신 퇴각 (전투 전에 고름, 첫 전투 전에도): 모은 것의 대부분을 잃고 조금만 들고 돌아간다 (12-25, 사용자).
+        /// 턴은 지나가고, 수비는 그대로이고 완료 보너스는 없다. 회유한 유닛과 경험치는 남는다.
         /// 리더가 이미 쓰러져 있었으면 상처 +1 (승리 때와 같음). 끝난 뒤 IsGameOver면 게임 오버.
         /// </summary>
         public WaveReport OnWaveRetreat(SquadState squad)
         {
             var r = new WaveReport { outcome = WaveOutcome.Retreat, battlesWon = waveBattlesWon };
-            r.lines.Add(AttackingHome ? "토벌을 멈추고 돌아왔다. (산적 토벌 단계는 그대로)" : "점령도는 오르지 않았다.");
-            r.lootGold = waveLootGold;
-            gold += r.lootGold;
-            r.goldAfter = gold;
-            if (r.lootGold > 0) r.rewards.Add(new RewardItem(RewardKind.Gold, r.lootGold));
+            LoseMostLoot(r.lines);
+            if (!(AttackingHome && IsHomeCalm) && !attackingBoss) r.lines.Add("수비는 줄지 않았다.");
+            TakeLoot(r, false);
             EndWave(squad, r, squad != null && squad.LeaderSlot >= 0 && squad.slots[squad.LeaderSlot].IsDead);
             return r;
         }
 
+        /// <summary>퇴각하면 들고 돌아갈 군자금.</summary>
+        public int RetreatGold => waveLootGold * RetreatGoldPercent / 100;
+
+        /// <summary>이번 웨이브에서 보상 카드로 얻어 아직 가지고 있는 것 (병법서 권수 + 아이템 수).</summary>
+        public int WaveCardCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (int b in waveBooks) n += b;
+                foreach (var it in bag.items) if (it.fromThisWave) n++;
+                return n;
+            }
+        }
+
+        /// <summary>퇴각: 군자금은 일부만, 보상 카드로 얻은 책 · 아이템은 무작위로 몇 개만 남기고 버린다.</summary>
+        private void LoseMostLoot(List<string> lines)
+        {
+            var lost = new List<string>();
+            int goldLost = waveLootGold - RetreatGold;
+            waveLootGold -= goldLost;
+            if (goldLost > 0) lost.Add($"군자금 {goldLost}");
+            while (WaveCardCount > RetreatKeepCards)
+            {
+                int k = rng.Next(WaveCardCount);
+                int book = 0;
+                for (; book < waveBooks.Length && k >= waveBooks[book]; book++) k -= waveBooks[book];
+                if (book < waveBooks.Length)
+                {
+                    waveBooks[book]--;
+                    lost.Add(ItemInfo.Name(ItemKind.Book, BookClasses[book]));
+                    continue;
+                }
+                var item = bag.items.FindAll(it => it.fromThisWave)[k];
+                bag.items.Remove(item);
+                lost.Add(item.Name);
+            }
+            if (lost.Count > 0) lines.Add($"급히 물러나느라 버리고 왔다: {string.Join(" · ", lost)}");
+        }
+
         /// <summary>
-        /// 웨이브 전멸 = 지도로 퇴각. 턴은 지나가고 (회복소 진행) 모은 전리품은 잃는다. 점령도는 그대로.
-        /// 리더는 쓰러졌든 대기 칸에 있었든 상처 +1 (쓰러졌으면 HP 1). 일반 유닛은 쓰러진 채 (회복소에서 부활).
+        /// 웨이브 전멸 = 지도로 퇴각. 턴은 지나가고 (회복소 진행) 이번 웨이브에서 얻은 것 (군자금 · 병법서 · 아이템)은 잃는다. 수비는 그대로 (장수에게 졌으면 조금 회복된다).
+        /// 리더는 쓰러졌든 대기 칸에 있었든 상처 +1 (쓰러졌으면 HP 1). 일반 유닛은 쓰러진 채 상처 +1 (3개면 전사, 아니면 회복소에서 부활).
         /// 끝난 뒤 IsGameOver면 게임 오버.
         /// </summary>
         public WaveReport OnWaveLost(SquadState squad)
         {
             var r = new WaveReport { outcome = WaveOutcome.Lost, battlesWon = waveBattlesWon };
-            r.lootGold = waveLootGold; // 잃은 양
-            r.goldAfter = gold;
-            if (r.lootGold > 0) r.lines.Add($"모아 둔 전리품 (군자금 {r.lootGold})을 잃었다.");
+            LoseLoot(r, squad);
+            if (attackingBoss) LoseToGeneral(attackingLand, r.lines);
             EndWave(squad, r, true);
             return r;
         }
 
-        /// <summary>웨이브가 끝날 때 공통: 턴 +1, 회복소 진행, 리더 상처, 살아 있는 유닛 HP 100%, 정세 보고 예약.</summary>
-        private void EndWave(SquadState squad, WaveReport r, bool woundLeader)
+        /// <summary>이번 웨이브에서 얻은 것 (군자금 · 병법서 · 아이템 · 회유한 유닛)을 모두 잃는다.</summary>
+        private void LoseLoot(WaveReport r, SquadState squad)
         {
-            int attacked = attackingFaction;
-            attackingFaction = -1;
+            r.lootGold = waveLootGold; // 잃은 양
+            r.goldAfter = gold;
+            var lost = new List<string>();
+            if (r.lootGold > 0) lost.Add($"군자금 {r.lootGold}");
+            for (int i = 0; i < waveBooks.Length; i++)
+                if (waveBooks[i] > 0) lost.Add($"{ItemInfo.Name(ItemKind.Book, BookClasses[i])} {waveBooks[i]}권");
+            foreach (var it in bag.items) if (it.fromThisWave) lost.Add(it.Name);
+            bag.items.RemoveAll(it => it.fromThisWave);
+            foreach (var m in waveRecruits)
+            {
+                int at = squad != null ? squad.IndexOf(m) : -1;
+                if (at < 0) continue; // 웨이브 도중에 다른 유닛과 바꿔 이미 떠남
+                squad.Remove(at);
+                lost.Add($"회유한 {m.data.unitName}");
+            }
+            waveRecruits.Clear();
+            if (lost.Count > 0) r.lines.Add($"이번 웨이브에서 얻은 것을 잃었다: {string.Join(" · ", lost)}");
+        }
+
+        /// <summary>웨이브가 끝날 때 공통: 턴 넘기기 (EndTurn), 상처 (리더 · 일반 유닛), 살아 있는 유닛 HP 100%, 전황 일지 예약. moreWounds = 함께 싸운 다른 부대의 상처 (총공격).</summary>
+        private void EndWave(SquadState squad, WaveReport r, bool woundLeader, System.Action moreWounds = null)
+        {
+            int land = attackingLand;
+            lastLand = land; // 전황 일지가 보여줄 땅
+            gotBooks = TotalBooks > booksBefore;
+            attackingLand = NoLand;
+            attackingRoute = null;
+            attackingGear = null;
+            assault = null;
+            // 다음 전투에 쓰려던 전고 · 탁주는 웨이브가 끝나면 사라진다
+            pendingMorale = 0;
+            pendingAttackPercent = 0;
+            foreach (var m in waveRecruits) persuaded.Add(m.data.name); // 살아 돌아온 종류만 (전멸이면 이미 비어 있다)
             ResetLoot();
-            turn++;
-            OnTurnPassed(attacked);
 
             // 경험치 반영 (웨이브 동안 모은 것, 넘치면 다음 레벨로)
             r.exp = new SquadMember.ExpResult[SquadState.TotalSlots];
+            r.members = new SquadMember[SquadState.TotalSlots];
+            for (int i = 0; squad != null && i < SquadState.TotalSlots; i++) r.members[i] = squad.IsEmpty(i) ? null : squad.slots[i];
             if (squad != null)
                 for (int i = 0; i < SquadState.TotalSlots; i++)
                     if (!squad.IsEmpty(i)) r.exp[i] = squad.slots[i].ApplyPendingExp(rng);
 
-            lastReturned.Clear();
-            TickRecovery(reviveSlots, lastReturned);
-            TickRecovery(healSlots, lastReturned);
+            EndTurn(land);
 
+            if (squad != null) WoundFallenUnits(squad, r.lines);
             int ls = squad != null ? squad.LeaderSlot : -1;
             if (ls >= 0 && woundLeader) WoundLeader(squad.slots[ls], r.lines);
+            moreWounds?.Invoke();
             r.gameOver = IsGameOver;
-            if (!IsGameOver) HealAllAlive(squad);
-            newsPending = true;
+            if (!IsGameOver) HealAllAlive();
         }
 
         /// <summary>지도로 돌아올 때: 살아 있는 유닛(돌아온 리더 포함)은 모두 HP 100%. 쓰러진 유닛은 그대로.</summary>
-        private static void HealAllAlive(SquadState squad)
+        private void HealAllAlive()
         {
-            if (squad == null) return;
+            foreach (var m in AllMembers())
+                if (!m.IsDead && !m.IsRecovering && m.hpRatio < 1f) m.hpRatio = 1f;
+        }
+
+        /// <summary>이번 웨이브에서 쓰러진 채 끝난 일반 유닛: 상처 +1. 3개면 전사 (부대에서 영영 빠진다, 12-25 사용자).</summary>
+        private void WoundFallenUnits(SquadState squad, List<string> lines)
+        {
+            var killed = new List<string>();
+            var hurt = new List<string>();
             for (int i = 0; i < SquadState.TotalSlots; i++)
             {
-                if (squad.IsEmpty(i)) continue;
-                var m = squad.slots[i];
-                if (m.IsDead || m.IsRecovering || m.hpRatio >= 1f) continue;
-                m.hpRatio = 1f;
+                var m = squad.IsEmpty(i) ? null : squad.slots[i];
+                if (m == null || m.IsLeader || !m.IsDead || m.IsRecovering || fallenBefore.Contains(m)) continue;
+                m.wounds++;
+                if (m.IsKilled)
+                {
+                    squad.Remove(i);
+                    Unequip(m); // 아이템은 보관함으로
+                    killed.Add($"{m.data.unitName} (Lv {m.level})");
+                }
+                else hurt.Add($"{m.data.unitName} {m.wounds} / {SquadMember.MaxWounds}");
             }
+            // 전사는 가장 큰 소식이라 맨 위에
+            if (killed.Count > 0) lines.Insert(0, $"<color=#ff6b5e>전사: {string.Join(", ", killed)}</color> — 세 번째 상처를 이기지 못했다.");
+            if (hurt.Count > 0) lines.Add($"상처를 입었다: {string.Join(", ", hurt)}");
         }
 
         /// <summary>리더 상처 +1 (쓰러져 있었으면 HP 1로). 3개면 게임 오버.</summary>
@@ -557,175 +694,277 @@ namespace UnicornRogue
                 lines.Add($"{leader.data.unitName}이(가) 상처를 입고 겨우 돌아왔다. (상처 {leader.wounds} / {SquadMember.MaxWounds}, 상처 1개마다 최대 HP −{SquadMember.WoundHpPercent}%)");
         }
 
-        /// <summary>회복소 칸들의 남은 턴을 줄이고, 다 된 유닛은 HP 100%로 내보낸다.</summary>
-        private static void TickRecovery(SquadMember[] slots, List<string> back)
+        /// <summary>병상의 남은 턴을 줄이고, 다 된 유닛은 HP 100%로 있던 자리에 돌려보낸다. 상처 치료면 상처 −1.</summary>
+        private void TickBeds()
         {
-            for (int i = 0; i < slots.Length; i++)
+            for (int i = 0; i < beds.Length; i++)
             {
-                var m = slots[i];
-                if (m == null) continue;
-                m.recoveryTurns--;
-                if (m.recoveryTurns > 0) continue;
+                var m = beds[i];
+                if (m == null || --m.recoveryTurns > 0) continue;
+                if (m.recovery == RecoveryKind.Cure) m.wounds = Mathf.Max(0, m.wounds - 1);
                 m.hpRatio = 1f;
-                m.recovery = RecoveryKind.None;
-                m.recoveryTurns = 0;
-                m.recoveryPaid = 0;
-                slots[i] = null;
-                back.Add(m.data.unitName);
+                LeaveBed(i);
+                lastReturned.Add(m.data.unitName);
             }
         }
 
         private readonly System.Random rng = new System.Random(System.Environment.TickCount);
 
-        /// <summary>
-        /// 턴이 하나 지날 때 (웨이브가 끝날 때마다, 승리 · 퇴각 · 전멸 모두).
-        ///   · 위협도: 이번 턴에 친 세력은 0, 나머지 살아 있는 세력은 +1 (최대 MaxThreat, 가득 차면 침공 — 나중에)
-        ///   · 턴 사건: 몇 턴이면 / 무작위로 일어나는 일 (지금은 비어 있음 → TurnEvents에 추가)
-        /// </summary>
-        private void OnTurnPassed(int attacked)
-        {
-            for (int f = 0; f < factions.Length; f++)
-            {
-                var p = factions[f];
-                p.lastThreat = p.threat;
-                if (IsDestroyed(f)) { p.threat = 0; continue; }
-                p.threat = f == attacked ? 0 : Mathf.Min(MaxThreat, p.threat + 1);
-            }
-            turnEvents.Clear();
-            TurnEvents(turnEvents);
-        }
-
-        /// <summary>턴 사건 자리: turn (막 시작한 턴)에 맞춰 사건을 넣는다. 예: if (turn == 10) list.Add(new NewsItem(...)).</summary>
-        private void TurnEvents(List<NewsItem> list)
-        {
-            // (나중에) 특정 턴 사건 · 무작위 사건 · 위협도 가득 → 침공 예고
-            for (int f = 0; f < factions.Length; f++)
-                if (!IsDestroyed(f) && factions[f].threat >= MaxThreat && factions[f].lastThreat < MaxThreat)
-                    list.Add(new NewsItem(NewsKind.Danger, $"{Faction(f).factionName}의 위협도가 가득 찼다! (침공은 나중에 추가)", NewsAction.Region, f));
-        }
-
-        /// <summary>정세 보고 위쪽 세력 한 줄: 단계 · 점령도 · 위협도 (바뀐 양).</summary>
-        public string FactionLine(int f)
-        {
-            var fa = Faction(f);
-            if (fa == null) return "";
-            if (IsDestroyed(f)) return $"{fa.factionName}  <color=#aaaaaa>멸망 — {fa.regionName}은(는) 우리 영토</color>";
-            var p = factions[f];
-            string bar = "";
-            for (int i = 0; i < MaxThreat; i++) bar += i < p.threat ? "■" : "□";
-            int d = p.threat - p.lastThreat;
-            string delta = d > 0 ? $" <color=#ff8a7a>(+{d})</color>" : d < 0 ? $" <color=#9fd0ff>({d})</color>" : "";
-            string boss = IsBossNext(f) ? "  <color=#ffd27a>보스 출현</color>" : "";
-            return $"{fa.factionName}  {p.stage + 1}단계 · 점령도 {p.occupation}/{Goal(f)}{boss}   위협 <color=#ff8a7a>{bar}</color>{delta}";
-        }
-
         // ─────────────────────────────────────────────────────
-        // 정세 보고 (지도로 돌아왔을 때 한 번)
+        // 회유 · 모병소 · 내보내기 (12-25, GDD 12.8)
         // ─────────────────────────────────────────────────────
 
-        public const int MaxNews = 5;
+        /// <summary>이번 웨이브에서 회유한 유닛 (전멸하면 잃는다)</summary>
+        private readonly List<SquadMember> waveRecruits = new List<SquadMember>();
+        /// <summary>이 캠페인에서 회유해 데려온 적이 있는 유닛 종류 (에셋 이름). 그 유닛의 고향이 내 땅이면 모병 후보로 나온다.</summary>
+        public readonly HashSet<string> persuaded = new HashSet<string>();
+        /// <summary>지금 모병 후보 (데려간 칸은 null)</summary>
+        public readonly SquadMember[] recruits = new SquadMember[RecruitCount];
+        /// <summary>후보를 뽑은 턴 (지금 턴과 다르면 새로 뽑는다)</summary>
+        public int recruitTurn;
+
+        protected override void OnRecruited(SquadMember m) => waveRecruits.Add(m);
+        protected override void OnReplaced(SquadMember m) => Unequip(m); // 떠나는 유닛의 아이템은 보관함으로
+
+        public static int RecruitCost(UnitData d) => d != null ? d.cost * RecruitCostPerUnitCost : 0;
 
         /// <summary>
-        /// 지금 지도에서 챙길 일 (최대 5줄, 위험 → 기회 → 알림 순). 웨이브 결과 화면에 이미 나온 내용은 넣지 않는다.
-        ///   위험: 리더 상처가 한 개만 더 생기면 게임 오버
-        ///   기회: 보스가 기다리는 세력, 쓰러진 유닛 부활 가능
-        ///   알림: 회복소에서 돌아온 유닛
+        /// 지금 모병 후보로 나올 수 있는 유닛: 기본 유닛 + 회유한 적이 있고 고향 땅이 내 것인 유닛 (12-26, 신야는 평정한 뒤).
         /// </summary>
-        public List<NewsItem> BuildNews(SquadState squad)
+        public List<UnitData> RecruitPool(UnitData[] basics)
         {
-            var list = new List<NewsItem>(turnEvents);
-            int ls = squad != null ? squad.LeaderSlot : -1;
-            var leader = ls >= 0 ? squad.slots[ls] : null;
-            if (leader != null && leader.wounds >= SquadMember.MaxWounds - 1)
-                list.Add(new NewsItem(NewsKind.Danger,
-                    $"{leader.data.unitName} 상처 {leader.wounds} / {SquadMember.MaxWounds} — 한 번 더 상처를 입으면 게임 오버. 회복소에서 치료 ({WoundCureCost})",
-                    NewsAction.Recovery));
+            var pool = new List<UnitData>();
+            void Add(UnitData u) { if (u != null && !u.isLeader && !pool.Contains(u)) pool.Add(u); }
+            if (basics != null) foreach (var u in basics) Add(u);
+            for (int t = 0; t < lands.Length; t++)
+                if (GivesRecruits(t)) foreach (var u in Land(t).originUnits) if (u != null && persuaded.Contains(u.name)) Add(u);
+            return pool;
+        }
 
-            for (int f = 0; f < factions.Length; f++)
-            {
-                if (!IsBossNext(f)) continue;
-                var fa = Faction(f);
-                list.Add(new NewsItem(NewsKind.Chance, $"{fa.factionName} 보스가 기다린다 — 이기면 다음 단계로", NewsAction.Region, f));
-            }
-
-            int dead = 0;
-            if (squad != null)
-                for (int i = 0; i < SquadState.TotalSlots; i++)
-                    if (!squad.IsEmpty(i) && squad.slots[i].IsDead && !squad.slots[i].IsRecovering) dead++;
-            if (dead > 0)
-                list.Add(new NewsItem(NewsKind.Chance, $"쓰러진 유닛 {dead}명 — 회복소에서 부활시킬 수 있다", NewsAction.Recovery));
-
-            if (lastReturned.Count > 0)
-                list.Add(new NewsItem(NewsKind.Info, $"회복소에서 돌아옴: {string.Join(", ", lastReturned)} — 다시 출진할 수 있다"));
-
-            if (list.Count > MaxNews) list.RemoveRange(MaxNews, list.Count - MaxNews);
+        /// <summary>연구소 목록 (12-25): 합류한 장수 → 모병소에 나올 수 있는 유닛 → 그 밖에 데리고 있는 유닛, 종류마다 하나씩.</summary>
+        public List<UnitData> ResearchUnits(UnitData[] basics)
+        {
+            var list = new List<UnitData>();
+            var mine = AllMembers();
+            foreach (var m in mine) if (m.IsLeader && !list.Contains(m.data)) list.Add(m.data);
+            foreach (var u in RecruitPool(basics)) if (!list.Contains(u)) list.Add(u);
+            foreach (var m in mine) if (!list.Contains(m.data)) list.Add(m.data);
             return list;
+        }
+
+        /// <summary>턴이 바뀌었으면 모병 후보를 새로 뽑는다 (지도에 들어올 때마다 부른다). 데려가지 않은 후보는 떠난다.</summary>
+        public void RollRecruits(UnitData[] basics)
+        {
+            if (recruitTurn == turn) return;
+            var pool = RecruitPool(basics);
+            if (pool.Count == 0) return; // 지도 씬을 아직 다시 만들지 않음 (5번 메뉴) → 만든 뒤 바로 뽑는다
+            recruitTurn = turn;
+            int best = 1; // 가장 강한 부대 기준 (새 부대를 채울 때도 쓸 만하게)
+            foreach (var s in squads) best = Mathf.Max(best, AverageLevel(s));
+            int level = Mathf.Max(1, best - RecruitLevelGap);
+
+            var used = new Dictionary<UnitData, int>();
+            for (int i = 0; i < recruits.Length; i++)
+            {
+                recruits[i] = null;
+                if (pool.Count == 0) continue;
+                var u = pool[rng.Next(pool.Count)];
+                recruits[i] = NewMember(u, level, rng);
+                used.TryGetValue(u, out int k);
+                used[u] = k + 1;
+                if (k + 1 >= RecruitSameMax) pool.Remove(u);
+            }
+            NoteNewRecruits(basics);
+        }
+
+        /// <summary>모병한 유닛이 들어갈 칸: 빈 출진 칸 (그 유닛에 맞는 열 먼저) → 빈 대기 칸. 모두 찼으면 -1.</summary>
+        public static int HireSlot(SquadState squad, UnitData data)
+        {
+            int battle = FreeBattleSlot(squad, data);
+            return battle >= 0 ? battle : FreeReserveSlot(squad);
+        }
+
+        /// <summary>이 부대에 자리가 있거나, 없으면 공용 대기 칸이 비어 있나.</summary>
+        public bool HasRoomFor(SquadState squad, UnitData data) => HireSlot(squad, data) >= 0 || FreeBenchSlot >= 0;
+
+        public bool CanHire(SquadState squad, int i) =>
+            i >= 0 && i < recruits.Length && recruits[i] != null && squad != null
+            && gold >= RecruitCost(recruits[i].data) && HasRoomFor(squad, recruits[i].data);
+
+        /// <summary>후보 하나를 군자금으로 데려온다. 부대가 꽉 찼으면 공용 대기 칸으로.</summary>
+        public bool Hire(SquadState squad, int i)
+        {
+            if (!CanHire(squad, i)) return false;
+            var m = recruits[i];
+            gold -= RecruitCost(m.data);
+            int at = HireSlot(squad, m.data);
+            if (at >= 0) squad.slots[at] = m;
+            else bench[FreeBenchSlot] = m;
+            recruits[i] = null;
+            return true;
+        }
+
+        /// <summary>부대에서 내보낼 수 있나: 리더와 회복소에 있는 유닛은 안 된다.</summary>
+        public static bool CanDismiss(SquadMember m) => m != null && m.data != null && !m.IsLeader && !m.IsRecovering;
+
+        /// <summary>부대 · 공용 대기 칸에서 내보낸다 (돈은 돌려받지 않고, 돌아오지 않는다).</summary>
+        public bool Dismiss(SquadMember m)
+        {
+            if (!CanDismiss(m)) return false;
+            int b = System.Array.IndexOf(bench, m);
+            if (b >= 0) { Unequip(m); bench[b] = null; return true; }
+            var squad = SquadOf(m);
+            if (squad == null) return false;
+            Unequip(m);
+            squad.Remove(squad.IndexOf(m));
+            return true;
+        }
+
+        // ─────────────────────────────────────────────────────
+        // 부대 · 공용 대기 칸 (12-25, GDD 12.6)
+        // ─────────────────────────────────────────────────────
+
+        public static SquadMember LeaderOf(SquadState s) => s != null && s.LeaderSlot >= 0 ? s.slots[s.LeaderSlot] : null;
+
+        /// <summary>모든 부대원 + 공용 대기 유닛</summary>
+        public IEnumerable<SquadMember> AllMembers()
+        {
+            foreach (var s in squads)
+                for (int i = 0; i < SquadState.TotalSlots; i++) if (!s.IsEmpty(i)) yield return s.slots[i];
+            foreach (var m in bench) if (m != null) yield return m;
+        }
+
+        /// <summary>이 유닛이 속한 부대 (공용 대기 칸이면 null)</summary>
+        public SquadState SquadOf(SquadMember m) => m != null ? squads.Find(s => s.IndexOf(m) >= 0) : null;
+
+        /// <summary>있는 곳 글: "부대 2" · "공용 대기"</summary>
+        public string PlaceName(SquadMember m)
+        {
+            int i = squads.IndexOf(SquadOf(m));
+            return i >= 0 ? $"부대 {i + 1}" : "공용 대기";
+        }
+
+        /// <summary>부대 평균 레벨 (빈 부대 = 1)</summary>
+        public static int AverageLevel(SquadState s)
+        {
+            int sum = 0, n = 0;
+            for (int i = 0; s != null && i < SquadState.TotalSlots; i++)
+                if (!s.IsEmpty(i)) { sum += s.slots[i].level; n++; }
+            return n > 0 ? Mathf.RoundToInt((float)sum / n) : 1;
+        }
+
+        /// <summary>평정한 지역 수 (신야 평정 + 멸망시킨 세력)</summary>
+        public int PacifiedCount
+        {
+            get
+            {
+                int n = IsHomeCalm ? 1 : 0;
+                for (int f = 0; f < factions.Length; f++) if (IsDestroyed(f)) n++;
+                return n;
+            }
+        }
+
+        /// <summary>열린 공용 대기 칸 수 = 평정한 지역 수</summary>
+        public int BenchOpen => Mathf.Min(PacifiedCount, MaxBench);
+
+        /// <summary>빈 공용 대기 칸 (없으면 -1)</summary>
+        public int FreeBenchSlot
+        {
+            get
+            {
+                for (int i = 0; i < BenchOpen; i++) if (bench[i] == null) return i;
+                return -1;
+            }
+        }
+
+        /// <summary>
+        /// 부대 칸과 공용 대기 칸을 맞바꾼다 (빈 칸과도 가능). 장수는 부대를 떠날 수 없고, 회복소 유닛은 움직일 수 없다.
+        /// </summary>
+        public bool SwapWithBench(SquadState squad, int slot, int benchSlot)
+        {
+            if (squad == null || !squad.IsOpen(slot) || benchSlot < 0 || benchSlot >= BenchOpen) return false;
+            var a = squad.IsEmpty(slot) ? null : squad.slots[slot];
+            var b = bench[benchSlot];
+            if ((a != null && (a.IsLeader || a.IsRecovering)) || (b != null && b.IsRecovering)) return false;
+            squad.slots[slot] = b;
+            bench[benchSlot] = a;
+            return true;
         }
 
         // ─────────────────────────────────────────────────────
         // 회복소
         // ─────────────────────────────────────────────────────
 
-        public SquadMember[] RecoverySlots(bool revive) => revive ? reviveSlots : healSlots;
+        /// <summary>상처 1개 치료 비용: 장수는 비싸고 일반 유닛은 싸다.</summary>
+        public static int CureCost(SquadMember m) => m != null && m.IsLeader ? WoundCureCost : UnitWoundCureCost;
 
-        public static int ReviveCost(SquadMember m) => m != null && m.data != null ? m.data.cost * ReviveCostPerUnitCost : 0;
-        public static int RecoveryCost(SquadMember m, bool revive) => revive ? ReviveCost(m) : 0;
+        /// <summary>이 유닛에게 병상에서 할 수 있는 일: 쓰러졌으면 부활, 상처가 있으면 상처 치료, 아니면 (또는 이미 누워 있으면) 없음.</summary>
+        public static RecoveryKind CareFor(SquadMember m) =>
+            m == null || m.data == null || m.IsRecovering ? RecoveryKind.None : m.IsDead ? RecoveryKind.Revive : m.wounds > 0 ? RecoveryKind.Cure : RecoveryKind.None;
 
-        /// <summary>이 칸에 넣을 수 있는 유닛인가 (돈은 따로 확인). 부활 = 쓰러진 유닛, 치료 = HP가 깎인 살아 있는 유닛.</summary>
-        public static bool IsRecoveryCandidate(SquadMember m, bool revive)
+        public static int CareCost(SquadMember m)
         {
-            if (m == null || m.data == null || m.IsRecovering) return false;
-            return revive ? m.IsDead : !m.IsDead && m.hpRatio < 1f;
+            var care = CareFor(m);
+            return care == RecoveryKind.Revive ? ReviveCost : care == RecoveryKind.Cure ? CureCost(m) : 0;
         }
 
-        /// <summary>회복소 칸에 넣는다: 돈을 내고, 대기 칸으로 옮겨 잠근다.</summary>
-        public bool PutInRecovery(SquadState squad, SquadMember m, bool revive, int slot)
+        /// <summary>빈 병상 (없으면 -1)</summary>
+        public int FreeBed => System.Array.IndexOf(beds, null);
+
+        /// <summary>빈 병상에 눕힌다: 돈을 내고, 그 부대의 대기 칸으로 옮겨 잠근다 (공용 대기 유닛은 그 자리에서).</summary>
+        public bool PutInBed(SquadMember m)
         {
-            var slots = RecoverySlots(revive);
-            if (slot < 0 || slot >= slots.Length || slots[slot] != null || !IsRecoveryCandidate(m, revive)) return false;
-            int cost = RecoveryCost(m, revive);
-            if (gold < cost) return false;
-            int at = squad.IndexOf(m);
-            if (at < 0 || squad.MoveToReserve(at) < 0) return false;
+            var care = CareFor(m);
+            int bed = FreeBed, cost = CareCost(m);
+            if (care == RecoveryKind.None || bed < 0 || gold < cost) return false;
+            var squad = SquadOf(m);
+            int from = squad != null ? squad.IndexOf(m) : -1;
+            if (squad == null ? System.Array.IndexOf(bench, m) < 0 : squad.MoveToReserve(from) < 0) return false;
 
             gold -= cost;
-            m.recovery = revive ? RecoveryKind.Revive : RecoveryKind.Heal;
-            m.recoveryTurns = revive ? ReviveTurns : HealTurns;
+            m.recovery = care;
+            m.recoveryTurns = care == RecoveryKind.Revive ? ReviveTurns : CureTurns;
             m.recoveryStartTurn = turn;
             m.recoveryPaid = cost;
-            slots[slot] = m;
+            m.recoveryFromSlot = from;
+            beds[bed] = m;
             return true;
         }
 
         /// <summary>넣은 그 턴 안이면 뺄 수 있다 (낸 돈을 돌려받음).</summary>
-        public bool CanRemoveFromRecovery(bool revive, int slot)
+        public bool CanTakeFromBed(int bed) =>
+            bed >= 0 && bed < beds.Length && beds[bed] != null && beds[bed].recoveryStartTurn == turn;
+
+        public bool TakeFromBed(int bed)
         {
-            var slots = RecoverySlots(revive);
-            return slot >= 0 && slot < slots.Length && slots[slot] != null && slots[slot].recoveryStartTurn == turn;
+            if (!CanTakeFromBed(bed)) return false;
+            gold += beds[bed].recoveryPaid;
+            LeaveBed(bed);
+            return true;
         }
 
-        public bool RemoveFromRecovery(bool revive, int slot)
+        /// <summary>병상에서 일어난다. 눕기 전의 출진 칸이 비어 있으면 그 자리로, 아니면 대기 칸에 그대로.</summary>
+        private void LeaveBed(int bed)
         {
-            if (!CanRemoveFromRecovery(revive, slot)) return false;
-            var slots = RecoverySlots(revive);
-            var m = slots[slot];
-            gold += m.recoveryPaid;
+            var m = beds[bed];
+            beds[bed] = null;
             m.recovery = RecoveryKind.None;
             m.recoveryTurns = 0;
             m.recoveryPaid = 0;
-            slots[slot] = null;
-            return true;
+            var squad = SquadOf(m);
+            int from = m.recoveryFromSlot;
+            if (squad != null && from >= 0 && from < SquadState.BattleSlots && squad.IsEmpty(from)) squad.Swap(squad.IndexOf(m), from);
         }
 
-        public bool CanCureWound(SquadMember leader) => leader != null && leader.wounds > 0 && gold >= WoundCureCost;
-
-        /// <summary>리더 상처 1개 치료 (바로 적용).</summary>
-        public bool CureWound(SquadMember leader)
+        /// <summary>상처 입은 모든 사람 (장수 먼저, 그다음 상처가 많은 순서)</summary>
+        public List<SquadMember> Wounded()
         {
-            if (!CanCureWound(leader)) return false;
-            gold -= WoundCureCost;
-            leader.wounds--;
-            return true;
+            var list = new List<SquadMember>();
+            for (int n = SquadMember.MaxWounds; n > 0; n--)
+                foreach (var m in AllMembers()) if (m.IsLeader && m.wounds == n) list.Add(m);
+            for (int n = SquadMember.MaxWounds; n > 0; n--)
+                foreach (var m in AllMembers()) if (!m.IsLeader && m.wounds == n) list.Add(m);
+            return list;
         }
     }
 }

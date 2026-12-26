@@ -8,7 +8,7 @@ namespace UnicornRogue.Wave
 {
     /// <summary>
     /// 회유 교체 창 (12-23, GDD 19장): 회유에 성공했는데 대기 칸이 꽉 찼을 때, 내보낼 대기 유닛을 고르거나 새 유닛을 돌려보낸다.
-    ///   대기 칸을 누르면 고르기만 하고, [교체]를 눌러야 바뀐다. 돌려보내면 해금되지 않는다.
+    ///   대기 칸을 누르면 고르기만 하고, [교체]를 눌러야 바뀐다. 돌려보내면 (PR에서는) 해금되지 않는다.
     /// 오브젝트는 빌드 스크립트 (4번 메뉴)가 만든다.
     /// </summary>
     public class ReserveSwapPanel : MonoBehaviour
@@ -65,6 +65,9 @@ namespace UnicornRogue.Wave
             return squad != null && !squad.IsEmpty(slot) ? squad.slots[slot] : null;
         }
 
+        /// <summary>내보낼 수 있는 유닛 (리더 · 회복소에 있는 유닛은 안 됨)</summary>
+        private static bool CanPick(SquadMember m) => m != null && !m.IsLeader && !m.IsRecovering;
+
         private static string Describe(string unitName, int level, int hp, int maxHp) =>
             $"{unitName}  <size=20><color=#cccccc>Lv{level}</color></size>\n<size=20>{(hp <= 0 ? "<color=#ff6a5a>쓰러짐</color>" : $"HP {hp} / {maxHp}")}</size>";
 
@@ -74,7 +77,7 @@ namespace UnicornRogue.Wave
             {
                 var m = Member(i);
                 if (slotButtons[i] == null) continue;
-                slotButtons[i].interactable = m != null && !m.IsLeader;
+                slotButtons[i].interactable = CanPick(m);
                 if (slotButtons[i].targetGraphic != null) slotButtons[i].targetGraphic.color = i == picked ? pickedColor : slotColor;
                 if (slotTexts[i] != null) slotTexts[i].text = m != null ? Describe(m.data.unitName, m.level, m.CurrentHp, m.MaxHp)
                     : squad != null && !squad.IsOpen(SquadState.BattleSlots + i) ? "<color=#777777>잠긴 칸</color>" : "";
@@ -82,13 +85,13 @@ namespace UnicornRogue.Wave
             if (swapButton != null) swapButton.interactable = picked >= 0;
             if (messageText != null)
                 messageText.text = picked >= 0
-                    ? $"<color=#ffd27a>{Member(picked).data.unitName}</color> 자리에 <color=#7dff8a>{incomingName}</color> · 내보낸 유닛은 이번 PR에서 돌아오지 않는다"
-                    : "내보낼 유닛을 고르세요. 돌려보내면 해금되지 않는다.";
+                    ? $"<color=#ffd27a>{Member(picked).data.unitName}</color> 자리에 <color=#7dff8a>{incomingName}</color> · 내보낸 유닛은 {(RunState.InPr ? "이번 PR에서 " : "")}돌아오지 않는다"
+                    : "내보낼 유닛을 고르세요." + (RunState.InPr ? " 돌려보내면 해금되지 않는다." : "");
         }
 
         public void OnClickSlot(int i)
         {
-            if (done || Time.frameCount <= openedFrame || Member(i) == null || Member(i).IsLeader) return;
+            if (done || Time.frameCount <= openedFrame || !CanPick(Member(i))) return;
             picked = i;
             Refresh();
             if (EventSystem.current != null && swapButton != null) EventSystem.current.SetSelectedGameObject(swapButton.gameObject);

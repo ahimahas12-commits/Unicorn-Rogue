@@ -17,7 +17,8 @@ namespace UnicornRogue
     /// <summary>
     /// 회차를 넘어 남는 기록 (GDD 12.16 · 21장): 해금한 유닛 (세력 이야기별), 클리어한 장수, 공적, 병법서, 숙련도, 가방 칸, 보스 격파 수.
     /// PlayerPrefs 한 칸에 JSON으로 저장한다.
-    /// 12-23: 기능은 하나씩 열린다 — 숙련도 (한 판을 끝낸 뒤) → 공적 상점 (산적두목 첫 격파) → 다음 장수 (앞 장수로 클리어) → 캠페인 (미축으로 클리어).
+    /// 12-23: 기능은 하나씩 열린다 — 숙련도 (한 판을 끝낸 뒤) → 공적 상점 (산적두목 첫 격파) → 다음 장수 (앞 장수로 클리어).
+    /// 12-25: 캠페인은 처음부터 열려 있고, 병법서 · 숙련도가 PR과 따로다 (캠페인 중에는 Books · Mastery가 CampaignProgress의 것을 본다).
     /// </summary>
     public static class MetaProgress
     {
@@ -26,7 +27,7 @@ namespace UnicornRogue
         /// <summary>저장 모양이 바뀔 때 올린다 (Load에서 옛 저장을 옮긴다).</summary>
         private const int SaveVersion = 3;
 
-        /// <summary>어느 세력 리더든 처음부터 쓰는 기본 유닛 (에셋 이름): 경보병 · 장궁병 · 단창기병.</summary>
+        /// <summary>어느 세력 리더든 처음부터 쓰는 기본 유닛 (에셋 이름): 경보병 · 의용궁병 · 단창기병.</summary>
         public static readonly string[] BasicUnits = { "Unit_LightInfantry", "Unit_ShortBowman", "Unit_ScoutCavalry" };
 
         /// <summary>플레이할 수 있는 장수와 여는 조건 (need = 이 장수로 PR을 클리어, null = 처음부터). 세력마다 3명이 목표.</summary>
@@ -37,8 +38,6 @@ namespace UnicornRogue
             ("Unit_ZhaoYun", "Unit_MiZhu"),
         };
 
-        /// <summary>이 장수로 클리어하면 [캠페인]이 열린다.</summary>
-        public const string CampaignNeed = "Unit_MiZhu";
         /// <summary>이 보스를 처음 쓰러뜨리면 [공적 상점]이 열린다.</summary>
         public const string ShopNeedBoss = "Unit_BanditChief";
 
@@ -46,7 +45,7 @@ namespace UnicornRogue
         private class BookEntry { public ClassType cls; public int count; }
 
         [Serializable]
-        private class MasteryEntry { public string unit; public int step; }
+        private class MasteryEntry { public string unit; public int step, skills; } // step = 12-25 전의 저장 (읽을 때 skills로 옮긴다)
 
         [Serializable]
         private class StoryUnlock { public Faction story; public string unit; }
@@ -109,7 +108,6 @@ namespace UnicornRogue
                 if (!d.storyUnlocks.Exists(u => u.unit == n)) d.storyUnlocks.Add(new StoryUnlock { story = Faction.Shu, unit = n });
             }
             d.unlocked.Clear();
-            foreach (var m in d.mastery) m.step = Mathf.Clamp(m.step, 0, MaxMastery);
             // 이미 플레이하던 저장이면 숙련도 · 상점을 다시 잠그지 않는다
             if (d.runs == 0 && (d.merit > 0 || d.mastery.Count > 0 || d.storyUnlocks.Count > 0))
             {
@@ -186,15 +184,13 @@ namespace UnicornRogue
 
         public static bool IsCleared(string leader) => D.cleared.Contains(leader);
 
-        /// <summary>이 장수로 PR을 클리어했다: 다음 장수 · 캠페인을 연다.</summary>
+        /// <summary>이 장수로 PR을 클리어했다: 다음 장수를 연다.</summary>
         public static void RecordClear(string leader)
         {
             if (string.IsNullOrEmpty(leader) || D.cleared.Contains(leader)) return;
             D.cleared.Add(leader);
             foreach (var l in Leaders)
                 if (l.need == leader) Pending.Add(new UnlockNotice { title = "새 장수 해금!", unit = l.leader });
-            if (leader == CampaignNeed)
-                Pending.Add(new UnlockNotice { title = "새 모드!", message = "<color=#ffd27a>캠페인</color>이 열렸습니다" });
             Save();
         }
 
@@ -202,14 +198,13 @@ namespace UnicornRogue
 
         public static bool MasteryOpen => D.runs > 0;
         public static bool ShopOpen => BossKills(ShopNeedBoss) > 0;
-        public static bool CampaignOpen => IsCleared(CampaignNeed);
 
         /// <summary>PR 한 판이 끝났다 (클리어 · 전멸 모두). 처음이면 숙련도가 열린다.</summary>
         public static void RecordRun()
         {
             D.runs++;
             if (D.runs == 1)
-                Pending.Add(new UnlockNotice { title = "새 기능!", message = "<color=#ffd27a>숙련도</color>가 열렸습니다\n<size=24>병법서로 유닛의 새 기술을 연다. 유닛을 고르고 [수련]</size>" });
+                Pending.Add(new UnlockNotice { title = "새 기능!", message = "<color=#ffd27a>숙련도</color>가 열렸습니다\n<size=24>병법서로 유닛의 기술을 열고 강화한다. 유닛을 고르고 [수련]</size>" });
             Save();
         }
 
@@ -303,28 +298,37 @@ namespace UnicornRogue
             return true;
         }
 
-        // ── 병법서 (계열별 개수) ──
+        // ── 병법서 (계열별 개수). 캠페인 중에는 캠페인에서 얻은 책 ──
 
         public static int Books(ClassType cls)
         {
+            if (RunState.InCampaign) return RunState.Campaign.BookCount(cls);
             var e = D.books.Find(b => b.cls == cls);
             return e != null ? e.count : 0;
         }
 
         public static void AddBooks(ClassType cls, int amount)
         {
+            if (RunState.InCampaign) { RunState.Campaign.AddBooks(cls, amount); return; }
             var e = D.books.Find(b => b.cls == cls);
             if (e == null) { e = new BookEntry { cls = cls }; D.books.Add(e); }
             e.count = Mathf.Max(0, e.count + amount);
             Save();
         }
 
-        // ── 숙련도 (유닛 종류별 0~5단계) ──
+        // ── 숙련도 (유닛 종류별): 액티브 해금 2개 + 강화 3개. 캠페인 중에는 캠페인의 것 (모두 처음부터) ──
 
-        /// <summary>마지막 단계까지 모두 기술을 연다 (능력치 보너스는 12-23에 뺌)</summary>
+        /// <summary>해금 2 + 강화 3을 모두 하면 5</summary>
         public const int MaxMastery = 5;
-        /// <summary>숙련도를 1단계 올리는 데 드는 그 계열 병법서 (index = 지금 단계, 0 → 1단계 …). ★ 임시</summary>
-        public static readonly int[] MasteryBookCost = { 1, 1, 2, 2, 3 };
+        /// <summary>기술 상태: 0 = 잠김, 1 = 해금됨, 2 = 강화됨 (강화는 한 번)</summary>
+        public const int MaxSkillLevel = 2;
+        /// <summary>액티브 1·2·3번째의 해금 · 강화에 드는 그 계열 병법서 (첫 기술은 처음부터 열려 있다). ★ 임시</summary>
+        public static readonly int[] UnlockBookCost = { 0, 1, 2 }, EnhanceBookCost = { 1, 2, 3 };
+        // 저장은 비트로: 순서는 예전 1~5단계와 같다 (액티브② · ① 강화 · 액티브③ · ② 강화 · ③ 강화) → 예전 N단계 = 앞의 N개
+        private static readonly int[] UnlockBits = { 0, 1, 4 }, EnhanceBits = { 2, 8, 16 };
+        public const int AllSkills = 31;
+        /// <summary>예전 저장의 숙련도 단계 → 해금 · 강화 비트</summary>
+        public static int SkillsFromStep(int step) => (1 << Mathf.Clamp(step, 0, MaxMastery)) - 1;
 
         /// <summary>이 유닛 숙련도에 쓰는 병법서 계열 (보 → 궁 → 기 순서로 첫 계열)</summary>
         public static ClassType BookClassOf(UnitData unit)
@@ -336,40 +340,66 @@ namespace UnicornRogue
             return ClassType.Infantry;
         }
 
-        /// <summary>다음 단계로 올리는 데 드는 병법서 (최대 단계면 0)</summary>
-        public static int NextMasteryCost(UnitData unit)
+        /// <summary>강화하지 않은 원래 액티브 (없으면 null: 미축 · 조운 · 낭인은 아직 기술이 하나뿐)</summary>
+        public static ActiveSkillData BaseActive(UnitData unit, int i) =>
+            unit != null && unit.learnableActives != null && i >= 0 && i < unit.learnableActives.Length ? unit.learnableActives[i] : null;
+
+        /// <summary>기술 상태: 0 = 잠김, 1 = 해금됨, 2 = 강화됨</summary>
+        public static int SkillLevel(UnitData unit, int i)
         {
-            int m = Mastery(unit);
-            return m >= MaxMastery ? 0 : MasteryBookCost[m];
+            if (i < 0 || i >= UnlockBits.Length) return 0;
+            int s = Skills(unit);
+            if ((s & UnlockBits[i]) != UnlockBits[i]) return 0;
+            return (s & EnhanceBits[i]) != 0 ? 2 : 1;
         }
 
-        /// <summary>병법서로 숙련도 1단계 올리기. 성공하면 true.</summary>
-        public static bool RaiseMastery(UnitData unit)
+        /// <summary>다음에 할 일 (해금 또는 강화)에 드는 병법서. 다 했으면 0</summary>
+        public static int UpgradeCost(UnitData unit, int i)
         {
-            if (unit == null) return false;
-            int m = Mastery(unit);
-            if (m >= MaxMastery) return false;
-            var cls = BookClassOf(unit);
-            int cost = MasteryBookCost[m];
-            if (Books(cls) < cost) return false;
-            AddBooks(cls, -cost);
-            SetMastery(unit, m + 1);
+            int level = SkillLevel(unit, i);
+            return level == 0 ? UnlockBookCost[i] : level == 1 ? EnhanceBookCost[i] : 0;
+        }
+
+        /// <summary>지금 가진 병법서로 이 기술을 해금 · 강화할 수 있나</summary>
+        public static bool CanUpgrade(UnitData unit, int i) =>
+            BaseActive(unit, i) != null && SkillLevel(unit, i) < MaxSkillLevel && Books(BookClassOf(unit)) >= UpgradeCost(unit, i);
+
+        /// <summary>지금 해금 · 강화할 수 있는 기술이 하나라도 있나</summary>
+        public static bool CanUpgradeAny(UnitData unit) => CanUpgrade(unit, 0) || CanUpgrade(unit, 1) || CanUpgrade(unit, 2);
+
+        /// <summary>병법서로 잠긴 기술을 해금하거나, 해금된 기술을 강화한다. 성공하면 true.</summary>
+        public static bool UpgradeSkill(UnitData unit, int i)
+        {
+            if (!CanUpgrade(unit, i)) return false;
+            int bit = SkillLevel(unit, i) == 0 ? UnlockBits[i] : EnhanceBits[i];
+            AddBooks(BookClassOf(unit), -UpgradeCost(unit, i));
+            SetSkills(unit, Skills(unit) | bit);
             return true;
         }
 
+        /// <summary>해금 · 강화한 수 (0~5, 화면의 '숙련도 N/5')</summary>
         public static int Mastery(UnitData unit)
         {
-            if (unit == null) return 0;
-            var e = D.mastery.Find(m => m.unit == unit.name);
-            return e != null ? e.step : 0;
+            int n = 0;
+            for (int s = Skills(unit); s != 0; s >>= 1) n += s & 1;
+            return n;
         }
 
-        public static void SetMastery(UnitData unit, int step)
+        private static int Skills(UnitData unit)
         {
-            if (unit == null) return;
+            if (unit == null) return 0;
+            if (RunState.InCampaign) return RunState.Campaign.Skills(unit.name);
+            var e = D.mastery.Find(m => m.unit == unit.name);
+            return e != null ? e.skills | SkillsFromStep(e.step) : 0;
+        }
+
+        private static void SetSkills(UnitData unit, int skills)
+        {
+            if (RunState.InCampaign) { RunState.Campaign.SetSkills(unit.name, skills); return; }
             var e = D.mastery.Find(m => m.unit == unit.name);
             if (e == null) { e = new MasteryEntry { unit = unit.name }; D.mastery.Add(e); }
-            e.step = Mathf.Clamp(step, 0, MaxMastery);
+            e.skills = skills;
+            e.step = 0;
             Save();
         }
     }

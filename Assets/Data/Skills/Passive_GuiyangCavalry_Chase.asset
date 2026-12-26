@@ -13,9 +13,8 @@ MonoBehaviour:
   m_Name: Passive_GuiyangCavalry_Chase
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
   skillName: "\uCD94\uACA9 \uBCF8\uB2A5"
-  description: "\uC801\uC774 \uBB36\uC774\uBA74 \uB0B4 \uB2E4\uC74C \uD589\uB3D9\uC774
-    \uB05D\uB0A0 \uB54C\uAE4C\uC9C0 \uC18D\uB3C4 +20%.\n\uB2E8\uC810: \uC790\uC2E0
-    \uBC29\uC5B4 -10%"
+  description: "\uC801\uC774 \uBB36\uC774\uBA74 \uB0B4 \uD589\uB3D9 2\uBC88 \uB3D9\uC548
+    \uC18D\uB3C4 +20%."
   usableRow: 0
   trigger: 3
   chance: 100
@@ -34,10 +33,11 @@ MonoBehaviour:
   rowDefensePercent: 0
   selfHpPercent: 0
   selfAttackPercent: 0
-  selfDefensePercent: -10
+  selfDefensePercent: 0
   selfAccuracyPercent: 0
   selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
-  builderVersion: 28
+  selfGuardReduction: 0
+  builderVersion: 49

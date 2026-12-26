@@ -7,7 +7,7 @@ namespace UnicornRogue.Battle
     ///   기본 10% + 깎인 HP 비율 × 60% + (리더 Lv − 적 Lv) × 5% (최대 +25%) + 무너진 상태 +15%, 5% ~ 90%.
     ///   적 레벨이 리더보다 높으면 1 차이마다 −10%p (12-22: 막지 않고 확률만 깎음).
     ///   대화에서 고른 답이 +25%p / 0 / −25%p.
-    ///   장수 (리더 · 보스)와 보스전은 회유 불가.
+    ///   장수 (리더 · 보스) · 정예와 보스전은 회유 불가.
     /// </summary>
     public static class Persuasion
     {
@@ -32,6 +32,7 @@ namespace UnicornRogue.Battle
             if (BossBattle) return "보스전에서는 회유 불가";
             if (leader == null || target == null || !target.IsAlive || target.team == leader.team) return "회유 불가";
             if (target.IsLeader) return "장수는 회유 불가";
+            if (target.elite) return "정예는 회유 불가";
             return null;
         }
 

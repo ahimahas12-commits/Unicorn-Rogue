@@ -18,14 +18,17 @@ MonoBehaviour:
   classTypes: 1
   weaponType: 3
   description: "\uB5A0\uB3CC\uB358 \uC0B0\uC801\uB4E4\uC744 \uB04C\uC5B4\uBAA8\uC544
-    \uC0B0\uCC44\uB97C \uCC28\uB9B0 \uC6B0\uB450\uBA38\uB9AC. \uBD80\uD558\uB4E4\uC774
-    \uD45C\uC2DD\uC744 \uCC0D\uC740 \uC801\uC744 \uB2E4 \uAC19\uC774 \uB450\uB4E4\uACA8
-    \uD328\uAC8C \uB9CC\uB4E4\uACE0, \uD070 \uB3C4\uB07C\uB85C \uC57D\uD574\uC9C4
-    \uC801\uBD80\uD130 \uB0B4\uB824\uCC0D\uB294\uB2E4. \uB9DE\uC744\uC218\uB85D \uC0AC\uB098\uC6CC\uC9C4\uB2E4."
+    \uC0B0\uCC44\uB97C \uCC28\uB9B0 \uC6B0\uB450\uBA38\uB9AC. \uBE44\uC5F4\uD558\uACE0
+    \uAC81\uC774 \uB9CE\uC544 \uB298 \uBD80\uD558\uB4E4 \uB4A4\uC5D0 \uC228\uB294\uB2E4.
+    \uBD80\uD558\uB4E4\uC774 \uD45C\uC2DD\uC744 \uCC0D\uC740 \uC801\uC744 \uB2E4
+    \uAC19\uC774 \uB450\uB4E4\uACA8 \uD328\uAC8C \uB9CC\uB4E4\uACE0, \uC57D\uD574\uC9C4
+    \uC801\uC5D0\uAC8C\uB9CC \uD070 \uB3C4\uB07C\uB97C \uD718\uB450\uB978\uB2E4.
+    \uD63C\uC790 \uB0A8\uC73C\uBA74 \uC0AC\uB0A9\uAC8C \uB0A0\uB6F4\uB2E4."
   playable: 1
   isLeader: 1
   leaderEffect: {fileID: 11400000, guid: 35669059eceba410f8e37cdc90e0d637, type: 2}
-  bossGimmick: {fileID: 0}
+  eliteEffect: {fileID: 0}
+  bossGimmick: {fileID: 11400000, guid: 5c6020e58c234422b84b378ee6eefc3f, type: 2}
   breakSlots: 8
   weaknesses: 0100000002000000
   personality: 2
@@ -68,6 +71,7 @@ MonoBehaviour:
     speed: 11
   activeSkill: {fileID: 11400000, guid: 45af8ec6c320a4b05977a3b8e83210b0, type: 2}
   passiveSkill: {fileID: 11400000, guid: 129c7402af3c844e38d7ca5a1d6ebe3f, type: 2}
+  innatePassive: {fileID: 0}
   learnableActives:
   - {fileID: 11400000, guid: 45af8ec6c320a4b05977a3b8e83210b0, type: 2}
   - {fileID: 11400000, guid: 85428bf1f87da4e779a4d3893d5213dd, type: 2}
@@ -76,4 +80,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 129c7402af3c844e38d7ca5a1d6ebe3f, type: 2}
   - {fileID: 11400000, guid: bc2d46cd56c0f40ff95f13aa267b799a, type: 2}
   - {fileID: 11400000, guid: 95f16ce5d1f764c83b24c97370007c52, type: 2}
-  builderVersion: 28
+  builderVersion: 49

@@ -37,7 +37,7 @@ namespace UnicornRogue
         public float damageMultiplier = 2f;
 
         [Header("수치 효과 (행동속도 · 회피 · 공격 · 위력 · 회복)")]
-        [Tooltip("효과의 크기. SpeedUp = 속도 +%, EvasionVsWeapon = 회피 +, AttackPerAlly = 1기당 공격 +%, PowerByTargetHp = 최대 위력 +%, HealLowestAlly = 최대 HP의 %")]
+        [Tooltip("효과의 크기. SpeedUp = 속도 +%, EvasionVsWeapon = 회피 +, AttackPerAlly = 1기당 공격 +%, PowerByTargetHp = 최대 위력 +%, HealLowestAlly = 자신 최대 HP의 %")]
         public int value;
         [Tooltip("EvasionVsWeapon: 이 무기 타입의 공격일 때")]
         public WeaponType weaponType = WeaponType.Sword;
@@ -60,6 +60,14 @@ namespace UnicornRogue
         public int selfSpeedPercent;
         [Tooltip("켜져 있는 동안 자신의 가드 확률 ± (%p, 예: -20)")]
         public int selfGuardChance;
+        [Tooltip("켜져 있는 동안 자신이 가드할 때 막는 피해 ± (%p, 예: -10 = 피해 -50%가 -40%로)")]
+        public int selfGuardReduction;
+
+        // 장착 아이템 전용 (GearTable이 실행 중에 채운다): 유닛의 원래 수치와 상관없이 더하는 값
+        /// <summary>회피 + · 치명 +%p</summary>
+        [System.NonSerialized] public int selfEvasionFlat, selfCritFlat;
+        /// <summary>가드 확률 +%p. 가드 패시브가 없는 유닛도 이 확률로 가드한다 (selfGuardChance는 가드 패시브가 있을 때만)</summary>
+        [System.NonSerialized] public int gearGuardChance;
 
         [HideInInspector] public int builderVersion;
 
