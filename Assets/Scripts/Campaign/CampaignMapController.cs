@@ -1,3 +1,5 @@
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -14,11 +16,11 @@ namespace UnicornRogue.Campaign
     ///   · 화면은 셋 (12-25): 한 번에 할 일 하나만 보인다
     ///     1) 평소: 지도는 전황만 (누를 수 없고 테두리 없음), 오른쪽 정보 뷰는 [회복소] [모병소] [편성] … [쉬기] [출진 준비]
     ///     2) 회복소 · 모병소: 지도 자리에 그 시설, 정보 뷰에는 주인의 그림 · 대사와 [확인] (RecoveryPanel · RecruitPanel)
-    ///     3) 출진 준비: 지도에서 땅을 고른다 (고른 땅 = 금색 테두리, 갈 수 있는 땅 = 옅은 테두리). 출진할 부대는 지도 가운데 아래, 정보 뷰에는 그 땅의 정보 · [뒤로] [편성] [출진] (빈 땅이면 [땅 얻기])
+    ///     3) 출진 준비: 지도에서 땅을 고른다 (고른 땅 = 금색 테두리, 갈 수 있는 땅 = 옅은 테두리). 출진할 부대는 지도 가운데 아래, 정보 뷰에는 그 땅의 정보 · [뒤로] [출진] (빈 땅이면 [땅 얻기])
     ///   · [이벤트] (12-26): 다음에 갈 길을 지도에서 고른다 (EventPanel). 고른 이벤트의 땅만 칠 수 있다
     ///   · 지도: 땅마다 주인의 색 (빈 땅은 회색), 이름 · 남은 수비 · 나와 있는 장수의 얼굴 (MapLandMark)
     ///   · [편성] = 편성 창 (화면 전체. 자리 · 패시브, [숙련도]에서 병법서로 기술 열기)
-    ///   · 위: 턴 · 군자금 · 리더 상처
+    ///   · 위: 턴 · 군자금 · 병법서 · 공적
     ///   · 모든 세력이 멸망하면 클리어 창
     /// 오브젝트는 빌드 스크립트(Tools > Unicorn Rogue > 5. 천하 지도 씬 만들기)가 만들고, 여기서는 보이기/숨기기와 글 · 색만 바꾼다.
     /// 이 씬을 바로 Play 하면 테스트 부대로 새 판을 시작한다.
@@ -28,7 +30,6 @@ namespace UnicornRogue.Campaign
         [Header("빌드 스크립트가 연결 — 위")]
         public Text turnText;
         public Text goldText;
-        public Text woundText;
         [Tooltip("가진 병법서 · 공적 (위 막대)")]
         public Text inventoryText;
 
@@ -40,13 +41,19 @@ namespace UnicornRogue.Campaign
         public Selectable[] landButtons;
         [Tooltip("땅 위의 이름 · 수비 · 장수")]
         public MapLandMark[] landMarks;
+        [Tooltip("땅을 옮기는 장수 (평소에는 꺼져 있다): 큰 그림 + 이름")]
+        public RectTransform generalWalker;
+        public UIFrameAnimator generalWalkerAnim;
+        public Text generalWalkerName;
+        [Tooltip("장수가 옆 땅까지 걷는 시간 (초)")]
+        public float generalWalkSeconds = 1.3f;
         [Tooltip("← 를 누르면 지도로 가는 오른쪽 버튼들 (지금 고른 땅으로 간다)")]
         public Selectable[] leftToMap;
 
         [Header("빌드 스크립트가 연결 — 정보 뷰 (둘 중 하나만 보인다)")]
         [Tooltip("평소: 메뉴 · [출진 준비]")]
         public GameObject menuView;
-        [Tooltip("출진 준비: 웨이브 정보 · 보상 · [뒤로] [편성] [출진]")]
+        [Tooltip("출진 준비: 웨이브 정보 · 보상 · [뒤로] [출진]")]
         public GameObject sortieView;
         public Button prepareButton;
         [Tooltip("[쉬기]와 확인 창")]
@@ -62,6 +69,8 @@ namespace UnicornRogue.Campaign
 
         [Header("빌드 스크립트가 연결 — 출진 준비")]
         public GameObject infoContent;
+        [Tooltip("출진 준비를 막 열어 아직 땅을 고르지 않았을 때의 한 줄")]
+        public GameObject pickLandHint;
         public Text factionNameText;
         public Text stageText;
         [Tooltip("오른쪽 위: 이 땅에 나와 있는 장수의 이름 · 얼굴 (올리면 언제 싸우는지)")]
@@ -73,11 +82,14 @@ namespace UnicornRogue.Campaign
         public Text defenseText;
         [Tooltip("땅 특성 이름 ('수비' 글자 옆)")]
         public LandTraitChip traitChip;
-        [Tooltip("길 고르기 버튼 자리의 제목 (장수와 단판 · 빈 땅 …, 버튼이 보이면 숨김)")]
+        [Tooltip("수비 아래의 제목 (빈 땅 · 우리 땅 · 총공격 …)")]
         public Text nextWaveLabel;
-        [Tooltip("길 고르기 버튼 (정찰 · 공략), 고를 길이 있을 때만")]
+        [Tooltip("아래 띠의 길 고르기 버튼 (정찰 · 공략), 고를 길이 있을 때만")]
         public Button[] routeButtons;
         public Text[] routeButtonTexts;
+        [Tooltip("길 고르기 버튼 자리: 장수와 단판 승부일 때")]
+        public GameObject duelNote;
+        public Text duelText;
         public Text nextWaveText;
         [Tooltip("'등장 유닛' 제목")]
         public Text enemyLabel;
@@ -95,11 +107,11 @@ namespace UnicornRogue.Campaign
         public GearCardView gearCard;
         [Tooltip("등장 유닛 제목 오른쪽: 이 지역의 적 레벨")]
         public Text enemyLevelText;
-        [Tooltip("지도 가운데 아래의 '출진할 부대' 줄: 지금 칠 수 있는 땅을 골랐을 때만 보인다")]
+        [Tooltip("지도 맨 아래의 띠 (어떻게 · 어느 부대가): 지금 칠 수 있는 땅을 골랐을 때만 보인다")]
         public GameObject squadBar;
         [Tooltip("출진할 부대 고르기")]
         public SquadTabsView squadTabs;
-        [Tooltip("'출진할 부대' 오른쪽: 또 쓰러지면 끝인 사람 (출진 칸만)")]
+        [Tooltip("[뒤로] [출진] 바로 위: 또 쓰러지면 끝인 사람 (출진 칸만, 띠가 보일 때만)")]
         public Text criticalText;
         public Button attackButton;
         public Text attackLabel;
@@ -107,6 +119,8 @@ namespace UnicornRogue.Campaign
         public Button claimButton;
         [Tooltip("버튼 아랫줄: 값")]
         public Text claimNote;
+        [Tooltip("출진 준비의 [뒤로] (방향키가 켜져 있는 [출진] · [땅 얻기]로 가게)")]
+        public Button sortieBack;
         public Button formationButton;
         public FormationView formationView;
 
@@ -166,12 +180,12 @@ namespace UnicornRogue.Campaign
         [Range(1, 25)] public int testLevel = 1;
 
         private CampaignProgress progress;
-        /// <summary>고른 땅 번호</summary>
+        /// <summary>고른 땅 번호. 출진 준비를 열 때마다 비어 있다 (12-26, 사용자)</summary>
         private int selected = CampaignProgress.NoLand;
         /// <summary>이벤트 화면에서 보고 있는 이벤트 (NoEvent = 화면이 닫혀 있음): 지도에 그 땅의 테두리</summary>
         private int shownEvent = CampaignProgress.NoEvent;
-        /// <summary>고른 길 번호 (0 = 정찰, 1 = 공략)</summary>
-        private int selectedRoute;
+        /// <summary>고른 길 번호 (0 = 정찰, 1 = 공략). 싸우고 돌아와도 지난번 것이 골라져 있게 static</summary>
+        private static int selectedRoute;
         /// <summary>출진 준비 화면인가 (아니면 평소 화면)</summary>
         private bool sortie;
         /// <summary>출진 준비를 연 시각 ([출진 준비]와 [출진]이 같은 자리라, 두 번 눌러 바로 나가지 않게)</summary>
@@ -196,7 +210,7 @@ namespace UnicornRogue.Campaign
             if (assaultPanel != null) assaultPanel.gameObject.SetActive(false);
             if (clearPanel != null) clearPanel.SetActive(false);
 
-            SelectNextGoal();
+            NoteGeneralMoves();
             if (squadTabs != null) squadTabs.Bind(Refresh);
             ShowSortie(false);
 
@@ -213,16 +227,18 @@ namespace UnicornRogue.Campaign
         /// <summary>총공격 화면에서 싸우지 않고 [뒤로]: 그 땅을 고른 출진 준비로.</summary>
         private void OnAssaultBack() => ShowSortie(true);
 
-        /// <summary>처음 고를 땅 = 신야를 평정하기 전에는 신야, 그 뒤에는 갈 수 있는 적 땅 중 가장 쉬운 곳 (없으면 얻을 수 있는 빈 땅).</summary>
-        private void SelectNextGoal()
+        /// <summary>고른 땅, 아직 없으면 키보드 커서가 처음 갈 땅 = 산적 토벌 이벤트 동안은 신야, 그 뒤에는 갈 수 있는 적 땅 중 가장 쉬운 곳 (없으면 얻을 수 있는 빈 땅).</summary>
+        private int CursorLand()
         {
-            selected = progress.NextGoal();
-            if (selected == CampaignProgress.NoLand || (selected == progress.HomeLand && progress.IsHomeCalm))
+            if (progress.Land(selected) != null) return selected;
+            int land = progress.NextGoal();
+            if (land == CampaignProgress.NoLand || (land == progress.HomeLand && (progress.IsHomeCalm || progress.currentEvent != CampaignProgress.NoEvent)))
             {
                 // 칠 수 있는 적 땅이 없으면: 이벤트에서 얻을 수 있는 빈 땅, 그것도 없으면 신야
-                selected = progress.HomeLand;
-                for (int t = 0; t < progress.lands.Length; t++) if (progress.IsClaimable(t)) selected = t;
+                land = progress.HomeLand;
+                for (int t = 0; t < progress.lands.Length; t++) if (progress.IsClaimable(t)) land = t;
             }
+            return land;
         }
 
         /// <summary>턴이 지났으면 (출진하고 돌아옴 · 쉬기 · 빈 땅 얻기) 전황 일지를 띄운다. 소식이 없어도 매번 띄운다.</summary>
@@ -230,16 +246,90 @@ namespace UnicornRogue.Campaign
         {
             if (!progress.newsPending) return;
             progress.newsPending = false;
-            if (newsPanel != null) newsPanel.Open(progress, progress.BuildNews(recruitBasics), OnNewsGo);
+            if (newsPanel != null) newsPanel.Open(progress, progress.BuildNews(recruitBasics), OnNewsGo, PlayGeneralMoves);
+        }
+
+        // ── 장수가 땅을 옮기는 모습 (12-26, 사용자): 일지를 닫을 때까지는 떠난 땅에 서 있다가, 닫으면 새 땅으로 걸어간다 ──
+
+        /// <summary>아직 보여주지 않은 이동 (번호 순서대로 하나씩)</summary>
+        private readonly List<NewsItem> generalMoves = new List<NewsItem>();
+        /// <summary>지금 걷고 있는 이동 (null = 없음)</summary>
+        private NewsItem walking;
+
+        /// <summary>이번 턴에 옮긴 장수를 적어 둔다. 이미 본 턴이면 비운다.</summary>
+        private void NoteGeneralMoves()
+        {
+            StopGeneralMoves();
+            if (!progress.newsPending || generalWalker == null) return;
+            foreach (var n in progress.turnEvents)
+                if (n.movedFrom >= 0 && n.movedFrom < landMarks.Length && n.target >= 0 && n.target < landMarks.Length && n.target != n.movedFrom && n.unit != null) generalMoves.Add(n);
+        }
+
+        /// <summary>남은 이동을 보여주지 않고 끝낸다 (모두 새 땅에 서 있다).</summary>
+        private void StopGeneralMoves()
+        {
+            generalMoves.Clear();
+            walking = null;
+            if (generalWalker != null) generalWalker.gameObject.SetActive(false);
+        }
+
+        private void PlayGeneralMoves()
+        {
+            if (generalMoves.Count > 0) StartCoroutine(WalkGenerals());
+        }
+
+        private IEnumerator WalkGenerals()
+        {
+            yield return new WaitForSeconds(0.25f);
+            while (generalMoves.Count > 0)
+            {
+                walking = generalMoves[0];
+                Vector3 from = landMarks[walking.movedFrom].transform.position, to = landMarks[walking.target].transform.position;
+                var unit = walking.unit;
+                bool walks = unit.walkFrames != null && unit.walkFrames.Length > 0;
+                generalWalkerAnim.SetFrames(walks ? unit.walkFrames : unit.idleFrames, unit.frameRate);
+                generalWalkerAnim.SetPlaying(true);
+                generalWalkerAnim.transform.localScale = new Vector3(to.x < from.x ? -1f : 1f, 1f, 1f); // 가는 쪽을 본다
+                generalWalkerName.text = unit.unitName;
+                generalWalker.position = from;
+                generalWalker.gameObject.SetActive(true);
+                RefreshMap(); // 떠난 땅의 얼굴을 끈다
+                yield return new WaitForSeconds(0.35f);
+                for (float t = 0f; t < generalWalkSeconds; t += Time.deltaTime)
+                {
+                    float k = Mathf.Clamp01(t / generalWalkSeconds);
+                    generalWalker.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, k));
+                    yield return null;
+                }
+                generalWalker.position = to;
+                yield return new WaitForSeconds(0.35f);
+                generalMoves.RemoveAt(0);
+                walking = null;
+                generalWalker.gameObject.SetActive(false);
+                RefreshMap(); // 새 땅에 얼굴이 뜬다
+            }
+        }
+
+        /// <summary>지도에서 이 땅에 보일 장수: 아직 걷지 않은 장수는 떠난 땅에, 걷는 중이면 어디에도 없다.</summary>
+        private UnitData GeneralShownAt(int t, UnitData now)
+        {
+            foreach (var n in generalMoves)
+            {
+                if (n.target == t) now = null;
+                if (n.movedFrom == t && n != walking) return n.unit;
+            }
+            return now;
         }
 
         /// <summary>전황 일지 [가기]: 시설 열기 / 그 땅을 고른 채로 출진 준비.</summary>
         private void OnNewsGo(NewsItem n)
         {
+            if (n.action == NewsAction.Land) PlayGeneralMoves(); // 지도가 보이므로 여기서도 걸어간다
+            else StopGeneralMoves();
             switch (n.action)
             {
                 case NewsAction.Recovery: OnClickRecovery(); break;
-                case NewsAction.Land: ShowSortie(true); OnClickLand(n.target); break;
+                case NewsAction.Land: selected = n.target; ShowSortie(true); break;
                 case NewsAction.Research: OnClickResearch(); break;
                 case NewsAction.Event: OnClickEvent(); break;
                 case NewsAction.Recruit:
@@ -271,12 +361,12 @@ namespace UnicornRogue.Campaign
             foreach (var b in landButtons) b.interactable = on;
             Refresh();
 
-            // 키보드 커서: 평소 = [출진 준비], 출진 준비 = 길 고르기 (없으면 [출진])
+            // 키보드 커서: 평소 = [출진 준비], 출진 준비 = [뒤로] (← 지도), 땅을 고른 채로 열면 길 고르기 (없으면 [출진])
             Selectable first = prepareButton;
             if (on)
             {
-                bool hasRoute = routeButtons != null && selectedRoute < routeButtons.Length && routeButtons[selectedRoute].gameObject.activeSelf;
-                first = hasRoute ? routeButtons[selectedRoute] : claimButton != null && claimButton.gameObject.activeSelf ? claimButton : attackButton;
+                bool hasRoute = routeButtons != null && selectedRoute < routeButtons.Length && routeButtons[selectedRoute].gameObject.activeInHierarchy;
+                first = progress.Land(selected) == null ? sortieBack : hasRoute ? routeButtons[selectedRoute] : claimButton != null && claimButton.gameObject.activeSelf ? claimButton : attackButton;
             }
             if (keyboardScope != null) keyboardScope.firstSelected = first;
             if (EventSystem.current != null && KeyboardScope.Top == keyboardScope && first != null) EventSystem.current.SetSelectedGameObject(first.gameObject);
@@ -284,8 +374,12 @@ namespace UnicornRogue.Campaign
 
         // ── 버튼 ──
 
-        /// <summary>[출진 준비]</summary>
-        public void OnClickPrepare() => ShowSortie(true);
+        /// <summary>[출진 준비]: 땅은 아직 고르지 않은 채로 연다.</summary>
+        public void OnClickPrepare()
+        {
+            selected = CampaignProgress.NoLand;
+            ShowSortie(true);
+        }
 
         /// <summary>출진 준비의 [뒤로] · Esc</summary>
         public void OnClickSortieBack()
@@ -352,7 +446,7 @@ namespace UnicornRogue.Campaign
         private void AfterQuietTurn()
         {
             progress.RollTurnGear();
-            SelectNextGoal();
+            NoteGeneralMoves();
             ShowSortie(false);
             ShowNews();
         }
@@ -376,7 +470,6 @@ namespace UnicornRogue.Campaign
         private void OnEventStarted()
         {
             progress.RollTurnGear();
-            SelectNextGoal();
             Refresh();
         }
 
@@ -447,24 +540,11 @@ namespace UnicornRogue.Campaign
             RefreshInfo();
         }
 
-        /// <summary>위 막대: 턴 · 군자금 · 상처 · 병법서 (회복소 · 모병소 안에서도 바로 바뀐다)</summary>
+        /// <summary>위 막대: 턴 · 군자금 · 병법서 · 공적 (회복소 · 모병소 안에서도 바로 바뀐다)</summary>
         private void RefreshTop()
         {
             if (turnText != null) turnText.text = $"{progress.turn} 턴";
             if (goldText != null) goldText.text = $"군자금 {progress.gold}";
-            if (woundText != null)
-            {
-                // 장수마다 상처 (부대가 둘 이상이면 글을 작게)
-                var parts = new System.Collections.Generic.List<string>();
-                foreach (var s in progress.squads)
-                {
-                    var leader = CampaignProgress.LeaderOf(s);
-                    if (leader == null) continue;
-                    parts.Add($"{leader.data.unitName} {(progress.squads.Count == 1 ? "상처 " : "")}{leader.WoundDots}");
-                }
-                woundText.fontSize = parts.Count <= 1 ? 30 : 20;
-                woundText.text = string.Join("   ", parts);
-            }
             if (inventoryText != null)
                 inventoryText.text = $"병법서 보{Books(ClassType.Infantry)} 궁{Books(ClassType.Archer)} 기{Books(ClassType.Cavalry)}  ·  공적 {progress.merit}";
         }
@@ -543,7 +623,6 @@ namespace UnicornRogue.Campaign
         private void RefreshMap()
         {
             if (squadTabs != null) squadTabs.Refresh();
-            if (criticalText != null) criticalText.text = CriticalWarning(RunState.Squad);
             for (int t = 0; t < landImages.Length && t < progress.lands.Length; t++)
             {
                 var fa = progress.OwnerFaction(t);
@@ -561,12 +640,13 @@ namespace UnicornRogue.Campaign
                 bool general = fa != null && !capital && progress.HasGeneral(t);
                 var ruler = fa != null && fa.displayOnly && progress.LandName(t) == fa.regionName ? fa.rulerUnit : null; // 표시만 하는 세력의 본거지
                 landMarks[t].Bind(mine || fa != null, mine ? "내 땅" : fa != null ? fa.factionName : "", progress.Defense(t), pips ? progress.MaxDefense(t) : 0,
-                    note, general ? progress.BossUnit(t) : home && progress.BossNext(t) ? progress.BossUnit(t) : ruler);
+                    note, GeneralShownAt(t, general ? progress.BossUnit(t) : home && progress.BossNext(t) ? progress.BossUnit(t) : ruler));
             }
             if (selected >= 0 && selected < landFrames.Length) landFrames[selected].transform.SetAsLastSibling(); // 고른 땅의 테두리가 옆 땅 테두리 위에
 
             // 오른쪽 버튼에서 ← = 지금 고른 땅 (커서가 가면 고른 땅이 바뀌므로)
-            var land = selected >= 0 && selected < landButtons.Length ? landButtons[selected] : null;
+            int cursor = CursorLand();
+            var land = cursor >= 0 && cursor < landButtons.Length ? landButtons[cursor] : null;
             for (int i = 0; leftToMap != null && i < leftToMap.Length; i++)
             {
                 var s = leftToMap[i];
@@ -597,9 +677,23 @@ namespace UnicornRogue.Campaign
         {
             int t = selected;
             RefreshRoutes();
-            if (squadBar != null) squadBar.SetActive(sortie && progress.CanAttackLand(t) && !progress.CanAssault(t));
+            bool choose = sortie && progress.CanAttackLand(t) && !progress.CanAssault(t); // 길과 부대를 고르는 땅
+            if (squadBar != null) squadBar.SetActive(choose);
+            if (criticalText != null) criticalText.text = choose ? CriticalWarning(RunState.Squad) : "";
             if (infoContent != null) infoContent.SetActive(progress.Land(t) != null);
-            if (progress.Land(t) == null) { attackButton.interactable = false; return; }
+            if (pickLandHint != null) pickLandHint.SetActive(progress.Land(t) == null);
+            if (progress.Land(t) == null)
+            {
+                // 아직 고르지 않았다: 안내 한 줄과 꺼진 [출진]
+                cutFrom = cutTo = 0;
+                claimButton.gameObject.SetActive(false);
+                attackButton.gameObject.SetActive(true);
+                attackButton.interactable = false;
+                attackLabel.text = "출진";
+                LinkSortieKeys(attackButton);
+                LinkBarKeys(false);
+                return;
+            }
 
             var fa = progress.OwnerFaction(t);
             bool home = t == progress.HomeLand, calm = home && progress.IsHomeCalm;
@@ -632,17 +726,20 @@ namespace UnicornRogue.Campaign
             defenseText.text = pips ? $"{defense} / {max}" : capital ? $"{progress.OuterLeft(progress.OwnerOf(t))}곳" : "";
 
             if (traitChip != null) traitChip.Bind(capital || empty ? null : progress.Land(t).trait);
-            // 키보드 ↑: 길 고르기에서 땅 특성으로, 특성이 없는 땅이면 장수로
-            for (int i = 0; traitChip != null && generalChip != null && i < routeButtons.Length; i++)
+            // 키보드 ↑: 등장 유닛 첫 줄에서 땅 특성으로, 특성이 없는 땅이면 장수로
+            for (int i = 0; traitChip != null && generalChip != null && i < EnemyCols && i < enemyCells.Length; i++)
             {
-                var nav = routeButtons[i].navigation;
+                var nav = enemyCells[i].selectable.navigation;
                 nav.selectOnUp = traitChip.gameObject.activeSelf ? traitChip.GetComponent<Selectable>() : generalChip.selectable;
-                routeButtons[i].navigation = nav;
+                enemyCells[i].selectable.navigation = nav;
             }
 
             // 무슨 일이 일어나나
             bool assault = progress.CanAssault(t);
-            nextWaveLabel.text = !fight ? (empty ? "주인 없는 땅" : display ? $"{fa.rulerName}의 땅" : "우리 땅") : assault ? "서문 · 동문 · 본성을 모두 뚫어라" : capital ? "" : boss ? $"{bossName} · 단판 승부" : "";
+            nextWaveLabel.text = !fight ? (empty ? "주인 없는 땅" : display ? $"{fa.rulerName}의 땅" : "우리 땅") : assault ? "서문 · 동문 · 본성을 모두 뚫어라" : capital ? "" : boss && !choose ? $"{bossName} · 단판 승부" : "";
+            bool duel = choose && boss; // 고를 길이 없다: 띠의 같은 자리에 글만
+            if (duelNote != null) duelNote.SetActive(duel);
+            if (duelText != null) duelText.text = duel ? $"{bossName} · 단판 승부" : "";
             string what;
             if (empty) what = !progress.IsEventLand(t) ? "지금 이벤트의 땅이 아니다." : progress.IsClaimable(t) ? "싸우지 않고 군자금으로 얻는다. 1턴이 지난다." : "우리 땅과 붙어 있지 않아 얻을 수 없다.";
             else if (display) what = "아직은 싸울 수 없는 세력이다.";
@@ -685,6 +782,47 @@ namespace UnicornRogue.Campaign
                 : leader != null && leader.IsRecovering ? "장수가 병상에 있다"
                 : RunState.Squad != null && RunState.Squad.AliveBattleCount == 0 ? "출진할 유닛 없음"
                 : boss ? $"{bossName}에게 도전" : "출진";
+            LinkSortieKeys(empty ? claimButton : attackButton);
+            LinkBarKeys(choose);
+        }
+
+        /// <summary>방향키: 등장 유닛 맨 아랫줄 ↓ 와 [뒤로] → 는 지금 보이는 [출진] · [땅 얻기] (꺼져 있으면 등장 유닛 ↓ [뒤로])</summary>
+        private void LinkSortieKeys(Button go)
+        {
+            for (int i = 0; i < enemyCells.Length; i++)
+            {
+                if (i + EnemyCols < enemyCells.Length && enemyCells[i + EnemyCols].gameObject.activeSelf) continue; // ↓ = 아랫줄 칸
+                var down = enemyCells[i].selectable.navigation;
+                down.selectOnDown = go.interactable ? go : sortieBack;
+                enemyCells[i].selectable.navigation = down;
+            }
+            var nav = sortieBack.navigation;
+            nav.selectOnRight = go.interactable ? go : null;
+            sortieBack.navigation = nav;
+        }
+
+        /// <summary>방향키: 아래 띠의 [정찰] [공략] [부대 …] → [뒤로] 가 한 줄, ↑ = 고른 땅. 띠가 없으면 [뒤로] ← 는 고른 땅</summary>
+        private void LinkBarKeys(bool shown)
+        {
+            var row = new System.Collections.Generic.List<Selectable>();
+            if (shown)
+            {
+                foreach (var b in routeButtons) if (b.gameObject.activeSelf) row.Add(b);
+                for (int i = 0; i < squadTabs.Count; i++) row.Add(squadTabs.buttons[i]);
+            }
+            int cursor = CursorLand();
+            Selectable land = cursor >= 0 && cursor < landButtons.Length ? landButtons[cursor] : null;
+            for (int i = 0; i < row.Count; i++)
+            {
+                var n = row[i].navigation;
+                n.selectOnUp = land;
+                n.selectOnLeft = i > 0 ? row[i - 1] : land;
+                n.selectOnRight = i + 1 < row.Count ? row[i + 1] : sortieBack;
+                row[i].navigation = n;
+            }
+            var nav = sortieBack.navigation;
+            nav.selectOnLeft = row.Count > 0 ? row[row.Count - 1] : land;
+            sortieBack.navigation = nav;
         }
 
         /// <summary>깎일 수비 칸의 범위 [cutFrom, cutTo)</summary>
@@ -714,7 +852,7 @@ namespace UnicornRogue.Campaign
                 routeButtons[i].gameObject.SetActive(on);
                 if (!on) continue;
                 int battles = routes[i].wave != null && routes[i].wave.battles != null ? routes[i].wave.battles.Length : 0;
-                routeButtonTexts[i].text = $"{routes[i].label} <size=18>전투 {battles}</size>";
+                routeButtonTexts[i].text = $"{routes[i].label} <size=22>전투 {battles}</size>";
                 routeButtons[i].targetGraphic.color = i == selectedRoute ? routeOnColor : routeOffColor;
             }
             if (nextWaveLabel != null) nextWaveLabel.gameObject.SetActive(routes.Length == 0);
@@ -750,12 +888,12 @@ namespace UnicornRogue.Campaign
         {
             for (int i = 0; enemyCells != null && i < enemyCells.Length; i++)
                 enemyCells[i].Bind(i < list.Count ? list[i].unit : null, i < list.Count && list[i].elite);
-            // 키보드 ↓: 아랫줄 칸이 비어 있으면 건너뛰고 그 칸의 아래 ([뒤로] [편성])로
+            // 키보드 ↓: 아랫줄 칸으로 (비어 있으면 LinkSortieKeys가 [출진] · [뒤로]로 맞춘다)
             for (int i = 0; enemyCells != null && i + EnemyCols < enemyCells.Length; i++)
             {
                 var below = enemyCells[i + EnemyCols];
                 var nav = enemyCells[i].selectable.navigation;
-                nav.selectOnDown = i + EnemyCols < list.Count ? below.selectable : below.selectable.navigation.selectOnDown;
+                nav.selectOnDown = below.selectable;
                 enemyCells[i].selectable.navigation = nav;
             }
         }

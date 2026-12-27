@@ -7,9 +7,10 @@ namespace UnicornRogue.Campaign
 {
     /// <summary>
     /// 이벤트 화면 (GDD 12.21, 12-26): 천하 지도는 그대로 보이고, 그 위에 갈 수 있는 길마다 깃발이 꽂힌다.
-    ///   깃발을 고르면 싸울 땅에 금색 테두리, 그 사이 이웃 세력이 차지할 땅에 화살표. 오른쪽 = 설명 · 함께할 동료 · [○○ 시작] · [확인]
-    ///   [시작] → 동료가 있으면 합류 장면 (그림 · 한마디 · 데려온 병사) → [확인]
-    ///   벌이는 이벤트가 있으면 그 내용만 보인다.
+    ///   들어가면 오른쪽에 이벤트 목록만 보이고, 아무것도 골라져 있지 않아 [이벤트 시작]은 꺼져 있다.
+    ///   목록 (또는 깃발)에서 고르면 카드가 펼쳐지고 (동료 · 그 사이 천하는), 지도에는 싸울 땅의 금색 테두리와 이웃 세력의 화살표, [이벤트 시작]이 켜진다.
+    ///   [이벤트 시작] → 동료가 있으면 합류 장면 (그림 · 한마디 · 데려온 병사) → [확인]
+    ///   벌이는 이벤트가 있으면 그 카드 하나만 보인다 ([뒤로]만).
     /// 규칙은 CampaignEvents.cs, 오브젝트는 빌드 스크립트 (5. 천하 지도 씬 만들기)가 만든다.
     /// </summary>
     public class EventPanel : MonoBehaviour
@@ -24,25 +25,16 @@ namespace UnicornRogue.Campaign
         public GameObject[] arrows;
 
         [Header("빌드 스크립트가 연결 — 오른쪽")]
-        public Text titleText;
-        public Text landsText;
-        public Text summaryText;
-        [Tooltip("함께할 동료 (없으면 숨김)")]
-        public GameObject companionBox;
-        public UIFrameAnimator companionAnim;
-        public Text companionName;
-        public GameObject[] unitBoxes;
-        public UIFrameAnimator[] unitAnims;
-        public Text unitsText;
-        [Tooltip("그 사이 천하는 (없으면 숨김)")]
-        public GameObject worldBox;
-        public Image[] worldDots;
-        public Text[] worldTexts;
-        [Tooltip("[시작] 대신 보이는 글 (진행 중 · 준비 중)")]
-        public Text stateText;
+        [Tooltip("다음 이벤트 · 진행 중인 이벤트")]
+        public Text headText;
+        [Tooltip("목록의 카드 (순서 = CampaignData.events 순서)")]
+        public EventItemView[] items;
+        [Tooltip("[이벤트 시작]")]
         public Button startButton;
-        public Text startText;
+        [Tooltip("[뒤로]")]
         public Button closeButton;
+        [Tooltip("키보드 범위 (처음 커서 = 고를 수 있는 첫 카드)")]
+        public KeyboardScope scope;
 
         [Header("빌드 스크립트가 연결 — 동료 합류 장면")]
         public GameObject joinView;
@@ -82,13 +74,19 @@ namespace UnicornRogue.Campaign
             if (p.currentEvent != CampaignProgress.NoEvent) shown.Add(p.currentEvent);
             else shown.AddRange(p.EventChoices());
             for (int i = 0; i < flags.Length; i++) flags[i].gameObject.SetActive(shown.Contains(i));
+            for (int i = 0; i < items.Length; i++) items[i].gameObject.SetActive(shown.Contains(i));
+            bool running = p.currentEvent != CampaignProgress.NoEvent;
+            headText.text = running ? "진행 중인 이벤트" : "다음 이벤트";
+            startButton.gameObject.SetActive(!running);
+            // 처음에는 아무것도 고르지 않는다. 벌이는 이벤트를 다시 볼 때만 펼쳐 둔다
+            Select(running ? p.currentEvent : CampaignProgress.NoEvent);
             int first = shown.FindIndex(p.CanStartEvent);
-            Select(shown.Count == 0 ? CampaignProgress.NoEvent : shown[Mathf.Max(0, first)]);
+            scope.firstSelected = first >= 0 ? items[shown[first]].button : closeButton;
             gameObject.SetActive(true);
         }
 
-        /// <summary>지도의 깃발</summary>
-        public void OnClickFlag(int e) => Select(e);
+        /// <summary>목록의 카드 · 지도의 깃발</summary>
+        public void OnClickEvent(int e) => Select(e);
 
         private void Select(int e)
         {
@@ -99,100 +97,43 @@ namespace UnicornRogue.Campaign
 
         private void Refresh()
         {
-            var ev = progress.Event(selected);
-            bool running = selected != CampaignProgress.NoEvent && selected == progress.currentEvent, ready = ev != null && ev.ready;
             for (int i = 0; i < flags.Length; i++)
             {
-                bool open = progress.Event(i) != null && progress.Event(i).ready;
-                flagFrames[i].color = i == selected ? frameOnColor : frameOffColor;
+                var ev = progress.Event(i);
+                bool open = ev != null && ev.ready, on = i == selected;
+                flags[i].interactable = open;
+                flagFrames[i].color = on ? frameOnColor : frameOffColor;
                 flagFaces[i].color = open ? readyColor : lockedColor;
                 flagTexts[i].color = open ? textColor : lockedTextColor;
-                arrows[i].SetActive(i == selected && open);
+                arrows[i].SetActive(on && open);
+                if (ev == null || !shown.Contains(i)) continue;
+
+                bool running = i == progress.currentEvent;
+                var world = new List<(Color color, string text)>();
+                if (on) foreach (var a in ev.aftermath) if (progress.AbsorbLine(a, out var line, out var color)) world.Add((color, line));
+                items[i].Bind(ev, on, running, on && !running ? progress.CompanionOf(i) : null, world);
             }
-            if (ev == null) return;
-
-            titleText.text = ev.title;
-            landsText.text = LandsLine(selected);
-            summaryText.text = ev.summary;
-
-            // 함께할 동료: 아직 시작하지 않은 이벤트만
-            var leader = running || !ready ? null : progress.CompanionOf(selected);
-            companionBox.SetActive(leader != null);
-            if (leader != null)
-            {
-                Play(companionAnim, leader);
-                companionName.text = leader.unitName;
-                for (int i = 0; i < unitBoxes.Length; i++)
-                {
-                    bool on = i < ev.companionUnits.Length && ev.companionUnits[i] != null;
-                    unitBoxes[i].SetActive(on);
-                    if (on) Play(unitAnims[i], ev.companionUnits[i]);
-                }
-                unitsText.text = UnitsLine(ev.companionUnits);
-            }
-
-            // 그 사이 천하는
-            var world = new List<(Color color, string text)>();
-            if (ready) foreach (var a in ev.aftermath) if (progress.AbsorbLine(a, out var line, out var color)) world.Add((color, line));
-            worldBox.SetActive(world.Count > 0);
-            for (int i = 0; i < worldTexts.Length; i++)
-            {
-                bool on = i < world.Count;
-                worldTexts[i].gameObject.SetActive(on);
-                worldDots[i].gameObject.SetActive(on);
-                if (!on) continue;
-                worldTexts[i].text = world[i].text;
-                worldDots[i].color = world[i].color;
-            }
-
-            bool can = progress.CanStartEvent(selected);
-            startButton.gameObject.SetActive(can);
-            startText.text = $"{ev.title} 시작";
-            stateText.text = can ? "" : running ? "진행 중" : "준비 중";
-            LinkKeys(can);
+            startButton.interactable = progress.CanStartEvent(selected);
+            LinkKeys();
         }
 
-        /// <summary>방향키: 깃발끼리 ← →, 맨 오른쪽 깃발에서 → 는 오른쪽 버튼</summary>
-        private void LinkKeys(bool can)
+        /// <summary>방향키: 목록은 ↑ ↓, ← 는 지도의 깃발, 맨 아래는 [이벤트 시작] · [뒤로]</summary>
+        private void LinkKeys()
         {
-            Selectable right = can ? startButton : closeButton;
-            for (int i = 0; i < shown.Count; i++)
-                Link(flags[shown[i]], null, null, i > 0 ? flags[shown[i - 1]] : null, i + 1 < shown.Count ? flags[shown[i + 1]] : right);
-            var flag = selected != CampaignProgress.NoEvent ? flags[selected] : null;
-            Link(startButton, flag, closeButton, flag, null);
-            Link(closeButton, can ? startButton : flag, null, flag, null);
+            var open = shown.FindAll(e => progress.Event(e).ready);
+            Selectable bottom = startButton.interactable && startButton.gameObject.activeSelf ? startButton : closeButton;
+            var last = open.Count > 0 ? items[open[open.Count - 1]].button : null;
+            for (int i = 0; i < open.Count; i++)
+            {
+                Link(items[open[i]].button, i > 0 ? items[open[i - 1]].button : null, i + 1 < open.Count ? items[open[i + 1]].button : bottom, flags[open[i]], null);
+                Link(flags[open[i]], null, null, i > 0 ? flags[open[i - 1]] : null, i + 1 < open.Count ? flags[open[i + 1]] : items[open[i]].button);
+            }
+            Link(startButton, last, null, closeButton, null);
+            Link(closeButton, last, null, null, bottom == startButton ? startButton : null);
         }
 
         private static void Link(Selectable s, Selectable up, Selectable down, Selectable left, Selectable right) =>
             s.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = up, selectOnDown = down, selectOnLeft = left, selectOnRight = right };
-
-        /// <summary>싸울 곳 한 줄: 바깥 땅 → 본거지. 바깥 땅이 많으면 수만.</summary>
-        private string LandsLine(int e)
-        {
-            var outer = new List<string>();
-            string last = "";
-            for (int t = 0; t < progress.lands.Length; t++)
-            {
-                if (!progress.IsLandOf(e, t) || (progress.IsMine(t) && t != progress.HomeLand)) continue;
-                var fa = progress.OwnerFaction(t);
-                if (t == progress.HomeLand || (fa != null && fa.regionName == progress.LandName(t))) last = progress.LandName(t);
-                else outer.Add(progress.LandName(t));
-            }
-            string way = outer.Count > 3 ? $"땅 {outer.Count}곳" : string.Join(" · ", outer);
-            return way == "" ? last : last == "" ? way : $"{way} → {last}";
-        }
-
-        /// <summary>"단창기병 2 · 의용궁병 1"</summary>
-        private static string UnitsLine(UnitData[] units)
-        {
-            var names = new List<string>();
-            foreach (var u in units)
-            {
-                if (u == null || names.Exists(n => n.StartsWith(u.unitName + " "))) continue;
-                names.Add($"{u.unitName} {Array.FindAll(units, x => x == u).Length}");
-            }
-            return string.Join(" · ", names);
-        }
 
         private static void Play(UIFrameAnimator anim, UnitData u)
         {
@@ -200,7 +141,7 @@ namespace UnicornRogue.Campaign
             anim.SetPlaying(true);
         }
 
-        /// <summary>[○○ 시작]</summary>
+        /// <summary>[이벤트 시작]</summary>
         public void OnClickStart()
         {
             if (!progress.CanStartEvent(selected)) return;
@@ -222,7 +163,7 @@ namespace UnicornRogue.Campaign
             joinView.SetActive(true);
         }
 
-        /// <summary>[확인] · Esc (합류 장면의 [확인]도)</summary>
+        /// <summary>[뒤로] · Esc (합류 장면의 [확인]도)</summary>
         public void OnClickClose()
         {
             joinView.SetActive(false);

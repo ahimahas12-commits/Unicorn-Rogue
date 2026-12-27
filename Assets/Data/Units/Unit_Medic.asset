@@ -18,10 +18,10 @@ MonoBehaviour:
   classTypes: 1
   weaponType: 0
   description: "\uB2E4\uCE5C \uC544\uAD70\uC744 \uB3CC\uBCF4\uB294 \uBCD1\uC0AC.
-    \uC2F8\uC6B0\uBA74\uC11C \uC544\uAD70\uC744 \uD68C\uBCF5\uC2DC\uD0A4\uACE0, \uAC78\uB9B0
-    \uB514\uBC84\uD504\uB97C \uD480\uC5B4 \uC900\uB2E4. \uC790\uC2E0\uC758 HP\uAC00
-    \uB192\uC744\uC218\uB85D \uD68C\uBCF5\uB7C9\uB3C4 \uCEE4\uC9C4\uB2E4. \uACF5\uACA9\uC740
-    \uC57D\uD558\uACE0 \uD65C\uC5D0 \uC57D\uD558\uB2E4."
+    \uC2F8\uC6B0\uBA74\uC11C \uC544\uAD70\uC744 \uD68C\uBCF5\uC2DC\uD0A4\uACE0, \uC4F0\uB7EC\uC9C0\uB824\uB294
+    \uC544\uAD70\uC5D0\uAC8C \uAC00\uC7A5 \uBA3C\uC800 \uB2EC\uB824\uAC04\uB2E4.
+    \uC790\uC2E0\uC758 HP\uAC00 \uB192\uC744\uC218\uB85D \uD68C\uBCF5\uB7C9\uB3C4
+    \uCEE4\uC9C4\uB2E4. \uACF5\uACA9\uC740 \uC57D\uD558\uACE0 \uD65C\uC5D0 \uC57D\uD558\uB2E4."
   playable: 1
   isLeader: 0
   leaderEffect: {fileID: 0}
@@ -63,14 +63,18 @@ MonoBehaviour:
     critRate: 3
     speed: 16
   activeSkill: {fileID: 11400000, guid: c707d564b44cc4b78920acafadafa07f, type: 2}
-  passiveSkill: {fileID: 11400000, guid: 5e71de63598204c81a74426f7e13e2cf, type: 2}
-  innatePassive: {fileID: 11400000, guid: 5e71de63598204c81a74426f7e13e2cf, type: 2}
+  passiveSkill: {fileID: 11400000, guid: 154d2c94bee0b4c2ca5461152d226289, type: 2}
+  innatePassive: {fileID: 11400000, guid: 154d2c94bee0b4c2ca5461152d226289, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: c707d564b44cc4b78920acafadafa07f, type: 2}
   - {fileID: 11400000, guid: 66dccec56b71c4a1d85c18deb5cb3c94, type: 2}
-  - {fileID: 11400000, guid: d643edec07dfc415dbbe88024b73c6ac, type: 2}
+  - {fileID: 11400000, guid: 8d17918d9f2bd4584ac1ea095a982702, type: 2}
+  allyActives:
+  - {fileID: 11400000, guid: c707d564b44cc4b78920acafadafa07f, type: 2}
+  - {fileID: 11400000, guid: 655c238a473d64f13b32c499bf315a6f, type: 2}
+  - {fileID: 11400000, guid: 8166d71056e6b42798e07865524a6767, type: 2}
   learnablePassives:
-  - {fileID: 11400000, guid: 5e71de63598204c81a74426f7e13e2cf, type: 2}
-  - {fileID: 11400000, guid: 43831fabdd3ec4aa7a0f7c12d23e1a1f, type: 2}
   - {fileID: 11400000, guid: 154d2c94bee0b4c2ca5461152d226289, type: 2}
-  builderVersion: 49
+  - {fileID: 11400000, guid: 5e71de63598204c81a74426f7e13e2cf, type: 2}
+  - {fileID: 0}
+  builderVersion: 51

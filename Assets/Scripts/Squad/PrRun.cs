@@ -202,6 +202,7 @@ namespace UnicornRogue
 
             var fought = new List<BattleUnit>();
             foreach (var u in sim.units) if (u.team == Team.Ally && u.member != null) fought.Add(u);
+            foreach (var u in sim.withdrawn) if (System.Array.IndexOf(squad.slots, u.member) >= 0) fought.Add(u); // 교대로 물러난 유닛도 싸운 것으로 (회유 때 내보냈으면 빼고)
             int n = Mathf.Max(1, fought.Count);
             float pool = AverageExp(battleNumber, bossBattle) * n;
             float basePer = pool * BaseShare / n;

@@ -32,6 +32,8 @@ namespace UnicornRogue
         [Header("피해 배율")]
         [Tooltip("가드: HP가 절반 이상일 때만 (텃세)")]
         public bool requireHpAboveHalf;
+        [Tooltip("AllyEvaded 반격: 회피한 아군에게 회피↑가 걸려 있을 때만 (덤불 엄호 = 바위 뒤에 숨은 아군)")]
+        public bool requireEvasionUp;
         [Tooltip("이 클래스 타입을 공격할 때만 적용 (SelfAttackedByClass 반격이면 이 클래스에게 공격받을 때)")]
         public ClassType targetClass = ClassType.Infantry;
         public float damageMultiplier = 2f;

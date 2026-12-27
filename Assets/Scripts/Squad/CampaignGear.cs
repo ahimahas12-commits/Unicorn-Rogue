@@ -110,7 +110,6 @@ namespace UnicornRogue
             if (g == null) return;
             storage.Add(g);
             r.rewards.Insert(0, new RewardItem(g));
-            r.lines.Insert(0, $"{g.GradeName} 아이템 {g.ColoredName}: {g.Desc}");
         }
 
         // ── 끼고 빼기 (지도의 [편성]) ──

@@ -14,13 +14,13 @@ public static class URButtonColor
 {
     /// <summary>싸우러 나간다: 출진 준비 · 출진</summary>
     public static readonly Color Go = new Color(0.80f, 0.30f, 0.22f);
-    /// <summary>한다 · 좋다: 확인</summary>
+    /// <summary>한다 · 좋다: 확인 · 이벤트 시작 · 쉬기</summary>
     public static readonly Color Confirm = new Color(0.27f, 0.56f, 0.36f);
-    /// <summary>값을 내고 고른 것에게 한다: 해금 · 강화 · 부활 · 상처 치료 · 모병 ([확인] 바로 위라 헷갈리지 않게 보라)</summary>
+    /// <summary>값을 내고 고른 것에게 한다: 해금 · 강화 · 부활 · 상처 치료 · 모병</summary>
     public static readonly Color Upgrade = new Color(0.50f, 0.32f, 0.70f);
     /// <summary>다른 창으로 들어간다: 회복소 · 모병소 · 편성 · 가기 · 시설 아이콘. 어두운 바탕 + 회색 테두리 (금색 테두리는 "다 키운 유닛"만)</summary>
     public static readonly Color Open = new Color(0.13f, 0.135f, 0.18f), OpenEdge = new Color(0.34f, 0.36f, 0.44f);
-    /// <summary>되돌아간다 · 무른다: 뒤로 · 메인으로 · 빼기</summary>
+    /// <summary>나간다 · 무른다: 뒤로 · 메인으로 · 빼기</summary>
     public static readonly Color Back = new Color(0.36f, 0.37f, 0.45f);
     /// <summary>여럿 중 하나 고르기: 고른 것 (노랑) · 안 고른 것</summary>
     public static readonly Color Selected = new Color(0.78f, 0.58f, 0.16f), Unselected = new Color(0.27f, 0.29f, 0.37f);

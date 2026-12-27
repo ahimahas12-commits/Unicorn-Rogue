@@ -27,7 +27,7 @@ public static class URUnitDataBuilder
     public const int PixelsPerUnit = 16;
 
     /// <summary>이 숫자보다 낮은 버전으로 만들어진 데이터는 새 수치로 덮어쓴다. 수치를 크게 바꿀 때만 올린다.</summary>
-    public const int DataVersion = 49; // 12-25: 약점 사격 = 디버프가 하나라도 있으면 · 이전: 12-24: 몰이 돌격 묶인 적 150 → 120% · 버티기 가드 성공 시 50% 확률로 회복 · 방패 뒤 사격 100 → 50% 확률 · 이전: 진응 = 부하도 말 탄 동안 피해 −50% · 부하 전멸이면 2페이즈 · 기술 번갈아 · HP 1.8배, 관통 돌격 80 → 60%, 관문 함성 60 → 40% · 이전: 기병 = 보병보다 살짝 약하고 공격은 세게 (단창기병 · 계양 기병 · 추격기병 능력치) · 이전: 군수 보급 = 고치는 유닛 자신의 HP 기준, 그물줄은 조건이 채워진 순간 발동 · 이전: 진응 기믹 = 그물줄 (사냥감 지목 대신), 그물 사냥꾼 속도 14 → 17 · 이전: 12-24: 장궁병 → 의용궁병 이름, 단창기병 = 버팀칸 깨는 돌파 기병 (빈틈 찌르기 · 흔들기 바꿈 · 회피 25), 갑옷 꿰기 = 적 방어가 높을수록 위력↑, 수성 지휘 단점 = 막는 피해 -10%p, 갑옷 꿰기 관통 100%, 군수 보급 10%, 모래 뿌리기 50% 확률, 몰매 1라운드부터 예고, 날뛰기 HP 절반 조건, 부하 부르기 2번 (한 명씩 줄어듦), 몰매 2라운드부터 · 쉼 2 · 수치, 몰매는 예고한 다음 라운드 시작에 한꺼번에, 산적두목 후열 · '부하 뒤에 숨기', 산적두목 몰매 기믹, 능력치 ↑↓ 행동 2번, 탈영병 첫 기술 = 모래 뿌리기
+    public const int DataVersion = 51; // 12-27: 기력 (아군 전용 기술 ②③을 따로 만들고 기력만큼 세게) · 이전: 12-27: 새 열 규칙 (근접은 앞이 막힌 후열을 못 친다)에 맞춘 산길 기습 · 우회 기습, 의용궁병 · 낭인 · 의무병 · 계양 기병 · 유장군 유닛 4종 기술 · 이전: 12-25: 약점 사격 = 디버프가 하나라도 있으면 · 이전: 12-24: 몰이 돌격 묶인 적 150 → 120% · 버티기 가드 성공 시 50% 확률로 회복 · 방패 뒤 사격 100 → 50% 확률 · 이전: 진응 = 부하도 말 탄 동안 피해 −50% · 부하 전멸이면 2페이즈 · 기술 번갈아 · HP 1.8배, 관통 돌격 80 → 60%, 관문 함성 60 → 40% · 이전: 기병 = 보병보다 살짝 약하고 공격은 세게 (단창기병 · 계양 기병 · 추격기병 능력치) · 이전: 군수 보급 = 고치는 유닛 자신의 HP 기준, 그물줄은 조건이 채워진 순간 발동 · 이전: 진응 기믹 = 그물줄 (사냥감 지목 대신), 그물 사냥꾼 속도 14 → 17 · 이전: 12-24: 장궁병 → 의용궁병 이름, 단창기병 = 버팀칸 깨는 돌파 기병 (빈틈 찌르기 · 흔들기 바꿈 · 회피 25), 갑옷 꿰기 = 적 방어가 높을수록 위력↑, 수성 지휘 단점 = 막는 피해 -10%p, 갑옷 꿰기 관통 100%, 군수 보급 10%, 모래 뿌리기 50% 확률, 몰매 1라운드부터 예고, 날뛰기 HP 절반 조건, 부하 부르기 2번 (한 명씩 줄어듦), 몰매 2라운드부터 · 쉼 2 · 수치, 몰매는 예고한 다음 라운드 시작에 한꺼번에, 산적두목 후열 · '부하 뒤에 숨기', 산적두목 몰매 기믹, 능력치 ↑↓ 행동 2번, 탈영병 첫 기술 = 모래 뿌리기
 
     [MenuItem("Tools/Unicorn Rogue/1. 유닛 데이터 만들기", priority = 2)]
     public static void Build()
@@ -91,21 +91,21 @@ public static class URUnitDataBuilder
         // 의용궁병 (주 컨셉 가드 후열 + 회복, 연계: 약점 사격 = 기절 · 도발)
         var lbShot = Active("Active_ShortBow_BackShot", "정밀 사격", "적 후열 하나를 공격한다. (후열이 비면 전열) 치명타 확률 +15%\n명중 배율 " + SkillTier.Describe(120), s =>
         { s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.BackFirst; s.accuracyMultiplier = 120; s.critBonus = 15; });
-        var lbWeak = Active("Active_LongBow_WeakSpot", "약점 사격", "적 하나를 공격한다. 디버프가 걸린 적이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
-        { s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.StatusFirst; s.powerVsStatusBonus = 40; });
+        var lbWeak = Active("Active_LongBow_WeakSpot", "약점 사격", "적 하나를 공격한다. 무너진 적이면 공격 배율 " + SkillTier.Describe(200) + ".", s =>
+        { s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.BrokenFirst; s.powerVsBrokenBonus = 100; });
         var lbRain = Active("Active_LongBow_ArrowRain", "화살비", "적 후열 전원을 공격한다. 맞은 적은 50% 확률로 행동 2번 동안 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(60), s =>
         { s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 60; s.accuracyDownOnHit = 35; s.accuracyDownChance = 50; });
         var lbSupply = Passive("Passive_ShortBow_Supply", "군수 보급", "라운드가 끝날 때 HP 비율이 가장 낮은 아군의 HP를 자신 최대 HP의 10%만큼 회복한다.\n단점: 자신 공격 -30%", p =>
         { p.trigger = PassiveTrigger.RoundEnd; p.chance = 100; p.effect = PassiveEffect.HealLowestAlly; p.value = 10; p.selfAttackPercent = -30; });
         var lbGuardCounter = Passive("Passive_LongBow_GuardCounter", "방패 뒤 사격", "전열 아군이 가드에 성공하면 50% 확률로 공격한 적에게 반격한다.\n공격 배율 " + SkillTier.Describe(80) + "\n단점: 자신 속도 -20%", p =>
         { p.trigger = PassiveTrigger.FrontAllyGuarded; p.chance = 50; p.effect = PassiveEffect.Counter; p.counterPower = 80; p.selfSpeedPercent = -20; });
-        var lbCover = Passive("Passive_ShortBow_CoverFire", "연계 사격", "전열 아군이 적을 공격해 맞히면 30% 확률로 그 적을 이어서 쏜다.\n공격 배율 " + SkillTier.Describe(80) + "\n단점: 자신 명중 -10%", p =>
-        { p.trigger = PassiveTrigger.FrontAllyHit; p.chance = 30; p.effect = PassiveEffect.Counter; p.counterPower = 80; p.selfAccuracyPercent = -10; });
+        var lbCover = Passive("Passive_ShortBow_CoverFire", "연계 사격", "전열 아군이 공격해 치명타를 내면 그 적을 이어서 강하게 쏜다.\n공격 배율 " + SkillTier.Describe(250), p => // 12-27: 치명타가 났을 때만, 대신 세게
+        { p.trigger = PassiveTrigger.FrontAllyCrit; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 250; });
 
         // ───────── 촉 리더 ─────────
         var zyLeader = Leader("Leader_ZhaoYun", "소수정예", "출진 유닛이 3명 이하면 부대 전원의 HP · 공격 · 방어 · 행동속도 +100%.", e =>
         { e.type = LeaderEffectType.SmallSquadBoost; e.maxUnits = 3; e.percent = 100; });
-        var zyCharge = Active("Active_ZhaoYun_Charge", "단기 돌파", "적 하나를 공격한다. 어느 열의 적이든 노릴 수 있다.", s =>
+        var zyCharge = Active("Active_ZhaoYun_Charge", "단기 돌파", "적 하나를 공격한다.", s =>
         { s.targetRule = TargetRule.HighestMaxHp; });
         var zyValor = Passive("Passive_ZhaoYun_Valor", "담력", "공격할 때 적의 남은 HP가 많을수록 위력이 오른다.\n(HP 가득 = 위력 +60%, 절반 = +30%)", p =>
         { p.trigger = PassiveTrigger.SelfAttacking; p.chance = 100; p.effect = PassiveEffect.PowerByTargetHp; p.value = 60; });
@@ -137,7 +137,7 @@ public static class URUnitDataBuilder
         { s.usableRow = RowRestriction.FrontOnly; s.targetRule = TargetRule.LowHpInfantryFirst; s.moraleOnKill = 1; s.firstStrikePowerBonus = 20; s.firstStrikeAccuracyBonus = 20; });
         var puDash = Active("Active_Pursuit_Dash", "질주 베기", "적 하나를 공격한다. 이 공격으로 적을 쓰러뜨리면 바로 한 번 더 행동한다.\n공격 배율 " + SkillTier.Describe(90), s =>
         { s.physicalPower = 90; s.extraActionOnKill = true; });
-        var puFlank = Active("Active_Pursuit_Flank", "우회 기습", "적 후열 하나를 공격한다. (후열이 비면 전열) 선공이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
+        var puFlank = Active("Active_Pursuit_Flank", "우회 기습", "적 하나를 공격한다. 앞이 뚫린 후열 적을 먼저 노린다. 선공이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
         { s.targetRule = TargetRule.BackFirst; s.firstStrikePowerBonus = 40; });
         var puHunt = Passive("Passive_Scout_InfantryHunter", "보병 사냥", "보병 계열을 공격할 때 피해 1.5배. (항상 적용)\n단점: 자신 방어 -10%", p =>
         { p.trigger = PassiveTrigger.SelfAttacking; p.chance = 100; p.effect = PassiveEffect.DamageMultiplier; p.targetClass = ClassType.Infantry; p.damageMultiplier = 1.5f; p.selfDefensePercent = -10; });
@@ -195,7 +195,7 @@ public static class URUnitDataBuilder
         { e.type = LeaderEffectType.RoundMoraleDrain; e.percent = 1; });
         var zlVanguard = Active("Active_ZhangLiao_Vanguard", "선봉 돌격", "적 하나를 공격한다. 선공이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
         { s.firstStrikePowerBonus = 40; });
-        var zlHefei = Active("Active_ZhangLiao_Hefei", "합비 돌파", "적 한 열 전원을 공격한다. (후열 먼저, 후열이 없으면 전열)\n공격 배율 " + SkillTier.Describe(70), s =>
+        var zlHefei = Active("Active_ZhangLiao_Hefei", "합비 돌파", "적 한 열 전원을 공격한다. (앞이 뚫린 후열 먼저, 없으면 전열)\n공격 배율 " + SkillTier.Describe(70), s =>
         { s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 70; });
         var zlShout = Active("Active_ZhangLiao_Shout", "요래요래!", "적 하나를 공격한다. 맞히면 상대 사기 -1. 이번 전투의 첫 행동이면 -2.\n공격 배율 " + SkillTier.Describe(80), s =>
         { s.physicalPower = 80; s.moraleOnHit = 1; s.firstActionMoraleBonus = 1; });
@@ -208,26 +208,26 @@ public static class URUnitDataBuilder
 
         // ───────── 유장군 (12-19, GDD 16.4~16.6: 발목 잡기(지연) + 회피) ─────────
         // 판순병 (주 컨셉 회피, 걸침: 강한 적 노리기)
-        var bsRock = Active("Active_Banshun_Rock", "바위 뒤로", "적 하나를 공격한다. 내 행동 2번 동안 회피 +30.", s =>
-        { s.evasionUpAfterAttack = 30; });
+        var bsRock = Active("Active_Banshun_Rock", "바위 뒤로", "적 하나를 공격한 뒤 숨는다. 내 행동 2번 동안 회피 +40.", s =>
+        { s.evasionUpAfterAttack = 40; });
         var bsGap = Active("Active_Banshun_Gap", "틈 노리기", "적 하나를 공격한다. 나보다 공격이 높은 적이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
         { s.powerVsStrongerBonus = 40; });
-        var bsAmbush = Active("Active_Banshun_Ambush", "산길 기습", "적 후열 하나를 공격한다. (후열이 비면 전열)\n명중 배율 " + SkillTier.Describe(120) + " · 공격 배율 " + SkillTier.Describe(90) + "", s =>
-        { s.targetRule = TargetRule.BackFirst; s.accuracyMultiplier = 120; s.physicalPower = 90; });
-        var bsStep = Passive("Passive_Banshun_Step", "산길 발걸음", "적의 공격을 회피하면 그 적에게 반격한다.\n공격 배율 " + SkillTier.Describe(70) + "\n단점: 자신 공격 -10%", p =>
-        { p.trigger = PassiveTrigger.SelfEvaded; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 70; p.selfAttackPercent = -10; });
+        var bsAmbush = Active("Active_Banshun_Ambush", "산길 기습", "적 하나를 공격한다. 앞이 뚫린 후열 적이면 공격 배율 " + SkillTier.Describe(160) + ".", s =>
+        { s.targetRule = TargetRule.BackFirst; s.powerVsOpenBackBonus = 60; });
+        var bsStep = Passive("Passive_Banshun_Step", "산길 발걸음", "적의 공격을 회피하면 그 적에게 반격한다.\n공격 배율 " + SkillTier.Describe(150), p =>
+        { p.trigger = PassiveTrigger.SelfEvaded; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 150; });
         var bsLow = Passive("Passive_Banshun_Low", "몸 낮추기", "자신 회피 +30%. (항상 적용)\n단점: 자신 방어 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.StatOnly; p.selfEvasionPercent = 30; p.selfDefensePercent = -10; });
         var bsNimble = Passive("Passive_Banshun_Nimble", "날랜 몸", "적의 공격을 회피하면 내 행동 2번 동안 속도 +30%.\n단점: 자신 명중 -10%", p =>
         { p.trigger = PassiveTrigger.SelfEvaded; p.effect = PassiveEffect.SpeedUpAfterEvade; p.value = 30; p.selfAccuracyPercent = -10; });
 
         // 동주병 (주 컨셉 방진 가드, 걸침: 공격↓)
-        var dzWall = Active("Active_Dongzhou_Wall", "창벽 찌르기", "적 하나를 공격한다. 같은 열의 다른 동주병 1명마다 공격 배율 +15%.", s =>
-        { s.powerPerSameUnitInRow = 15; });
+        var dzWall = Active("Active_Dongzhou_Wall", "창벽 찌르기", "적 하나를 공격한다. 같은 열의 다른 동주병 1명마다 공격 배율 +25%.", s =>
+        { s.powerPerSameUnitInRow = 25; });
         var dzRanks = Active("Active_Dongzhou_Ranks", "대열 정비", "적 하나를 공격한다. 같은 열의 다른 아군은 각자 다음 행동까지 가드 확률 +20%p.\n공격 배율 " + SkillTier.Describe(80) + "", s =>
         { s.physicalPower = 80; s.rowGuardUpChance = 20; });
-        var dzSweep = Active("Active_Dongzhou_Sweep", "창 휘두르기", "적 전열 전원을 공격한다. 맞은 적은 행동 2번 동안 공격 -30%.\n공격 배율 " + SkillTier.Describe(40) + "", s =>
-        { s.hitsWholeRow = true; s.physicalPower = 40; s.attackDownOnHit = 30; });
+        var dzSweep = Active("Active_Dongzhou_Sweep", "창 휘두르기", "적 전열 전원을 공격한다.\n공격 배율 " + SkillTier.Describe(60), s =>
+        { s.hitsWholeRow = true; s.physicalPower = 60; });
         var dzRow = Passive("Passive_Dongzhou_Row", "동주 대열", "같은 열의 보병 계열 1명마다 (자신 포함) 자신 방어 +10%. (최대 +30%, 항상 적용)\n단점: 자신 속도 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DefensePerRowClass; p.allyClass = ClassType.Infantry; p.value = 10; p.maxValue = 30; p.selfSpeedPercent = -10; });
         var dzBrace = Passive("Passive_Dongzhou_Brace", "창 세우기", "기병에게 공격받으면 (맞든 빗나가든) 50% 확률로 반격한다.\n공격 배율 " + SkillTier.Describe(80) + "\n단점: 자신 회피 -10%", p =>
@@ -235,27 +235,27 @@ public static class URUnitDataBuilder
         var dzTurf = Passive("Passive_Dongzhou_Turf", "텃세", "HP가 절반 이상이면 적의 공격을 30% 확률로 가드한다.\n단점: 자신 공격 -10%", p =>
         { p.trigger = PassiveTrigger.SelfAttacked; p.chance = 30; p.effect = PassiveEffect.Guard; p.guardReduction = 50; p.requireHpAboveHalf = true; p.selfAttackPercent = -10; });
 
-        // 그림자 사수 (주 컨셉 지연, 걸침: 회피 엄호) — 모두 후열 전용
+        // 그림자 사수 (주 컨셉 엄호 사격, 디버프는 다리 꿰기의 지연뿐) — 모두 후열 전용
         var saLeg = Active("Active_ShadowArcher_Leg", "다리 꿰기", "적 하나를 공격한다. 맞은 적은 65% 확률로 지연된다.\n공격 배율 " + SkillTier.Describe(80) + "", s =>
         { s.usableRow = RowRestriction.BackOnly; s.physicalPower = 80; s.delayChance = 65; });
-        var saVital = Active("Active_ShadowArcher_Vital", "급소 저격", "적 하나를 공격한다. 나보다 속도가 낮은 적이면 공격 배율 " + SkillTier.Describe(130) + ".", s =>
-        { s.usableRow = RowRestriction.BackOnly; s.powerVsSlowerBonus = 30; });
-        var saScatter = Active("Active_ShadowArcher_Scatter", "흩뿌려 쏘기", "적 후열 전원을 공격한다. 맞은 적은 행동 2번 동안 속도 -50%.\n공격 배율 " + SkillTier.Describe(40) + "", s =>
-        { s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 40; s.speedDownOnHit = 50; });
+        var saVital = Active("Active_ShadowArcher_Vital", "급소 저격", "적 하나를 공격한다. 치명타 확률 +40%", s =>
+        { s.usableRow = RowRestriction.BackOnly; s.critBonus = 40; });
+        var saScatter = Active("Active_ShadowArcher_Scatter", "흩뿌려 쏘기", "적 후열 전원을 공격한다.\n공격 배율 " + SkillTier.Describe(40), s =>
+        { s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 40; });
         var saEye = Passive("Passive_ShadowArcher_Eye", "매의 눈", "자신 명중 +12%. (항상 적용)\n단점: 자신 방어 -5%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.StatOnly; p.selfAccuracyPercent = 12; p.selfDefensePercent = -5; });
         var saBind = Passive("Passive_ShadowArcher_Bind", "잔상", "나보다 속도가 낮은 적에게 공격받으면 회피 +30. (항상 적용)\n단점: 나보다 속도가 높은 적에게 맞으면 받는 피해 +20%", p => // 12-22: 발 묶는 화살 리메이크 (파일 이름은 그대로)
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.EvasionVsSlower; p.value = 30; p.damageFromFasterPercent = 20; });
-        var saCover = Passive("Passive_ShadowArcher_Cover", "덤불 엄호", "다른 아군이 적의 공격을 회피하면 30% 확률로 그 적을 쏜다.\n공격 배율 " + SkillTier.Describe(70), p =>
-        { p.trigger = PassiveTrigger.AllyEvaded; p.chance = 30; p.effect = PassiveEffect.Counter; p.counterPower = 70; });
+        var saCover = Passive("Passive_ShadowArcher_Cover", "덤불 엄호", "숨은 (회피↑) 아군이 적의 공격을 회피하면 그 적을 함께 쏜다.\n공격 배율 " + SkillTier.Describe(80), p =>
+        { p.trigger = PassiveTrigger.AllyEvaded; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 80; p.requireEvasionUp = true; });
 
-        // 산악 도끼병 (2단계부터, 주 컨셉 강타, 걸침: 지연 · 마무리)
-        var maChop = Active("Active_MountainAxe_Chop", "산도끼 찍기", "적 하나를 공격한다.\n강타: 약점으로 맞히면 버팀칸 −2.\n명중 배율 " + SkillTier.Describe(80) + " · 공격 배율 " + SkillTier.Describe(130) + "", s =>
-        { s.physicalPower = 130; s.accuracyMultiplier = 80; s.heavyBreak = true; });
-        var maBlock = Active("Active_MountainAxe_Block", "길 막기", "적 하나를 공격한다. 맞은 적은 40% 확률로 지연된다.\n공격 배율 " + SkillTier.Describe(90) + "", s =>
-        { s.physicalPower = 90; s.delayChance = 40; });
-        var maFinish = Active("Active_MountainAxe_Finish", "마무리 찍기", "적 하나를 공격한다. 버팀칸이 1칸 남은 적이면 공격 배율 " + SkillTier.Describe(140) + ".", s =>
-        { s.powerVsLastBreakSlot = 40; });
+        // 산악 도끼병 (2단계부터, 주 컨셉 강타 · 마무리)
+        var maChop = Active("Active_MountainAxe_Chop", "산도끼 찍기", "적 하나를 공격한다.\n강타: 약점으로 맞히면 버팀칸 −2.", s =>
+        { s.heavyBreak = true; });
+        var maBlock = Active("Active_MountainAxe_Block", "길 막기", "적 하나를 있는 힘껏 내려친다.\n명중 배율 " + SkillTier.Describe(60) + " · 공격 배율 " + SkillTier.Describe(200), s =>
+        { s.accuracyMultiplier = 60; s.physicalPower = 200; });
+        var maFinish = Active("Active_MountainAxe_Finish", "마무리 찍기", "적 하나를 공격한다. 버팀칸이 1칸 남은 적이면 공격 배율 " + SkillTier.Describe(160) + ".", s =>
+        { s.powerVsLastBreakSlot = 60; });
         var maRegen = Passive("Passive_MountainAxe_Regen", "산사람 체력", "라운드가 끝날 때 자신 HP를 최대 HP의 5% 회복한다.\n단점: 자신 속도 -10%", p =>
         { p.trigger = PassiveTrigger.RoundEnd; p.effect = PassiveEffect.RegenSelf; p.value = 5; p.selfSpeedPercent = -10; });
         var maHeavy = Passive("Passive_MountainAxe_Heavy", "육중한 도끼", "자신 치명타 확률 2배. (항상 적용)\n단점: 자신 명중 -10%", p =>
@@ -355,12 +355,12 @@ public static class URUnitDataBuilder
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.CritVsBound; p.value = 20; p.selfDefensePercent = -10; });
 
         // 계양 기병 (주 컨셉 묶인 적 몰아치기, 걸침: 속도)
-        var gcDrive = Active("Active_GuiyangCavalry_Drive", "몰이 돌격", "적 하나를 공격한다. 묶인 적이면 공격 배율 " + SkillTier.Describe(120) + ". 묶인 적은 후열에 있어도 노릴 수 있다.", s =>
-        { s.targetRule = TargetRule.BoundFirst; s.powerVsBoundBonus = 20; });
-        var gcRope = Active("Active_GuiyangCavalry_Rope", "밧줄 던지기", "적 하나를 공격한다. 맞은 적은 40% 확률로 묶인다.\n공격 배율 " + SkillTier.Describe(70), s =>
-        { s.physicalPower = 70; s.bindChance = 40; });
-        var gcPress = Active("Active_GuiyangCavalry_Press", "몰아붙이기", "적 하나를 공격한다. 이미 묶인 적이면 묶임이 행동 1번 더 이어진다.", s =>
-        { s.targetRule = TargetRule.BoundFirst; s.extendBind = true; });
+        var gcDrive = Active("Active_GuiyangCavalry_Drive", "몰이 돌격", "적 하나를 공격한다. 묶인 적이면 공격 배율 " + SkillTier.Describe(180) + ", 대신 그물이 풀린다.", s =>
+        { s.targetRule = TargetRule.BoundFirst; s.powerVsBoundBonus = 80; s.releaseBind = true; });
+        var gcRope = Active("Active_GuiyangCavalry_Rope", "말 위 찌르기", "적 하나를 공격한다.\n명중 배율 " + SkillTier.Describe(120), s => // 12-27: 밧줄 던지기 대신 (묶는 것은 그물 사냥꾼만)
+        { s.accuracyMultiplier = 120; });
+        var gcPress = Active("Active_GuiyangCavalry_Press", "힘껏 찌르기", "적 하나를 공격한다.\n명중 배율 " + SkillTier.Describe(80) + " · 공격 배율 " + SkillTier.Describe(120), s => // 12-27: 몰아붙이기 대신
+        { s.accuracyMultiplier = 80; s.physicalPower = 120; });
         var gcChase = Passive("Passive_GuiyangCavalry_Chase", "추격 본능", "적이 묶이면 내 행동 2번 동안 속도 +20%.\n단점: 자신 방어 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.SpeedUpOnBind; p.value = 20; p.selfDefensePercent = -10; });
         var gcControl = Passive("Passive_GuiyangCavalry_Control", "기선 제압", "묶인 적에게 받는 피해 -25%. (항상 적용)\n단점: 자신 회피 -10%", p =>
@@ -372,10 +372,10 @@ public static class URUnitDataBuilder
         var cyLeader = Leader("Leader_ChenYing", "사냥 대형", "묶인 적은 우리 부대에게 받는 피해 +15%.", e =>
         { e.type = LeaderEffectType.BoundDamageUp; e.percent = 15; });
         var cyToss = Active("Active_ChenYing_Toss", "비차 던지기", "적 하나를 공격한다. 전열 · 후열 누구든 노릴 수 있고, 맞은 적은 60% 확률로 묶인다.\n공격 배율 " + SkillTier.Describe(80), s =>
-        { s.targetRule = TargetRule.AnyRow; s.physicalPower = 80; s.bindChance = 60; });
+        { s.targetRule = TargetRule.AnyRow; s.thrown = true; s.physicalPower = 80; s.bindChance = 60; });
         var cySweep = Active("Active_ChenYing_Sweep", "비차 휘두르기", "적 전열 전원을 공격한다.\n공격 배율 " + SkillTier.Describe(60), s =>
         { s.hitsWholeRow = true; s.physicalPower = 60; });
-        var cyFinish = Active("Active_ChenYing_Finish", "숨통 끊기", "적 하나를 공격한다. 묶인 적이면 공격 배율 " + SkillTier.Describe(150) + ". 묶인 적은 후열에 있어도 노릴 수 있다.", s =>
+        var cyFinish = Active("Active_ChenYing_Finish", "숨통 끊기", "적 하나를 공격한다. 묶인 적이면 공격 배율 " + SkillTier.Describe(150) + ".", s =>
         { s.targetRule = TargetRule.BoundFirst; s.powerVsBoundBonus = 50; });
         var cyThrowBack = Passive("Passive_ChenYing_ThrowBack", "비차 되던지기", "보병에게 공격받으면 (맞든 빗나가든) 30% 확률로 반격한다.\n공격 배율 " + SkillTier.Describe(70) + "\n단점: 자신 회피 -10%", p =>
         { p.trigger = PassiveTrigger.SelfAttackedByClass; p.targetClass = ClassType.Infantry; p.chance = 30; p.effect = PassiveEffect.Counter; p.counterPower = 70; p.selfEvasionPercent = -10; });
@@ -423,8 +423,12 @@ public static class URUnitDataBuilder
 
         var rnInsight = Active("Active_Ronin_Insight", "간파", "적 하나를 공격한다.\n명중 배율 " + SkillTier.Describe(140), s =>
         { s.targetRule = TargetRule.HighestEvasionFrontFirst; s.accuracyMultiplier = 140; });
-        var rnParry = Passive("Passive_Ronin_Parry", "흘려 베기", "적의 공격을 회피하면 그 적에게 반격한다. (라운드당 횟수 제한 없음)\n공격 배율 " + SkillTier.Describe(80), p =>
-        { p.trigger = PassiveTrigger.SelfEvaded; p.chance = 100; p.effect = PassiveEffect.Counter; p.counterPower = 80; });
+        var rnVital = Active("Active_Ronin_Vital", "급소 베기", "적 하나를 공격한다. 치명타 확률 +40%", s =>
+        { s.critBonus = 40; });
+        var rnFlurry = Active("Active_Ronin_Flurry", "연속 베기", "적 하나를 세 번 공격한다.\n공격 배율 " + SkillTier.Describe(45), s =>
+        { s.hitCount = 3; s.physicalPower = 45; });
+        var rnParry = Passive("Passive_Ronin_Parry", "받아 흘리기", "적의 공격을 회피하면 다음에 맞히는 공격은 반드시 치명타.", p => // 12-27: 반격 (흘려 베기)은 판순병에게
+        { p.trigger = PassiveTrigger.SelfEvaded; p.chance = 100; p.effect = PassiveEffect.SureCritAfterEvade; });
         // 산적두목 (주 컨셉 인원수 + 표식, 연계: 처치 연쇄(내려찍기) · 회복(약탈) · 대신 맞기(부하 방패))
         var bcLeader = Leader("Leader_BanditChief", "몰매", "표식 걸린 적은 아군에게 맞을 때마다 받는 피해가 +10%씩 쌓인다. (최대 +50%, 표식 자체의 +25%와 따로) 표식이 풀리면 처음부터 다시 쌓인다.", e =>
         { e.type = LeaderEffectType.MarkFocus; e.percent = 10; e.maxPercent = 50; });
@@ -469,17 +473,15 @@ public static class URUnitDataBuilder
         var chMomentum = Passive("Passive_CaoHong_Momentum", "기세 타기", "우리 사기가 우세 이상이면 속도 +20%. (항상 적용)\n단점: 자신 공격 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.SpeedUpWhenMoraleAdvantage; p.value = 20; p.selfAttackPercent = -10; });
 
-        // 의무병 (12-22, 주 컨셉 회복: 회복량은 자신의 최대 HP 기준 · 걸침: 강화 붕대 = 가드, 상처 벌리기 = 디버프)
+        // 의무병 (12-22, 주 컨셉 회복: 회복량은 자신의 최대 HP 기준 · 걸침: 기운 북돋기 = 다음 공격 강화)
         var mdStrike = Active("Active_Medic_Strike", "치유의 일격", "적 하나를 공격하고, HP가 가장 낮은 아군을 " + HealTier.Describe(HealTier.Small) + "시킨다.\n공격 배율 " + SkillTier.Describe(80), s =>
         { s.physicalPower = 80; s.healLowestBySelfHpPercent = HealTier.Small; });
         var mdAid = Active("Active_Medic_FirstAid", "응급 처치", "아군 한 명을 " + HealTier.Describe(HealTier.Medium) + "시키고, 가장 먼저 걸린 디버프 1개를 없앤다.", s =>
         { s.physicalPower = 0; s.targetsAlly = true; s.healTargetBySelfHpPercent = HealTier.Medium; s.cleanseCount = 1; });
-        var mdWound = Active("Active_Medic_OpenWound", "상처 벌리기", "적 하나를 공격한다. 맞은 적에게 걸린 디버프마다 60% 확률로 행동 1번 연장된다.\n공격 배율 " + SkillTier.Describe(80), s =>
-        { s.physicalPower = 80; s.extendDebuffChance = 60; });
+        var mdCheer = Active("Active_Medic_Cheer", "기운 북돋기", "아군 한 명을 " + HealTier.Describe(HealTier.Small) + "시키고, 그 아군의 다음 공격을 50% 강하게 한다.", s => // 12-27: 상처 벌리기 대신
+        { s.physicalPower = 0; s.targetsAlly = true; s.healTargetBySelfHpPercent = HealTier.Small; s.allyNextAttackUp = 50; });
         var mdBandage = Passive("Passive_Medic_Bandage", "강화 붕대", "내가 회복시킨 아군은 행동 2번 동안 방어 +10%. (항상 적용)\n단점: 자신 HP -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.DefenseUpOnHeal; p.value = 10; p.selfHpPercent = -10; });
-        var mdPurify = Passive("Passive_Medic_Purify", "정화", "라운드가 끝날 때 25% 확률로 아군 한 명의 디버프 1개를 없앤다.\n단점: 자신 방어 -15%", p =>
-        { p.trigger = PassiveTrigger.RoundEnd; p.chance = 25; p.effect = PassiveEffect.RoundEndCleanse; p.value = 1; p.selfDefensePercent = -15; });
         var mdRescue = Passive("Passive_Medic_Rescue", "긴급 구조", "아군의 HP가 30% 아래로 떨어지면 바로 " + HealTier.Describe(HealTier.Large) + "시킨다. (전투당 1번)\n단점: 자신 명중 -10%", p =>
         { p.trigger = PassiveTrigger.Always; p.effect = PassiveEffect.EmergencyHeal; p.value = HealTier.Large; p.maxValue = 30; p.selfAccuracyPercent = -10; });
 
@@ -493,11 +495,11 @@ public static class URUnitDataBuilder
             "가장 기본적인 기병. HP는 조금 낮지만 공격이 보병보다 높고 행동이 빠르다. 누구보다 먼저 달려들어 적의 버팀칸을 깎아 놓고, 긴 창으로 앞뒤 적을 한 번에 꿰뚫는다.");
         Unit("Unit_ShortBowman", "의용궁병", Faction.Shu, 2, ClassType.Archer, WeaponType.Bow, St(65, 38, 6, 125, 25, 5, 14),
             new[] { lbShot, lbWeak, lbRain }, new[] { lbSupply, lbGuardCounter, lbCover }, "Archer",
-            "가장 기본적인 궁병. 후열에서 적 후열을 노리고, 전열 아군과 호흡을 맞춰 같은 적에게 화살을 이어 쏜다. HP와 방어가 낮다.",
+            "가장 기본적인 궁병. 후열에서 적 후열을 노리고, 전열 아군이 급소를 찌르면 놓치지 않고 이어 쏜다. HP와 방어가 낮다.",
             defaultPassive: 1);
         Unit("Unit_ZhaoYun", "조운", Faction.Shu, 5, ClassType.Cavalry, WeaponType.Sword, St(130, 55, 16, 140, 40, 12, 22),
             new[] { zyCharge }, new[] { zyValor }, "Knight Templar",
-            "장판에서 홀로 조조의 대군을 뚫고 아두를 구해낸 명장. 적은 인원으로 싸울수록 강해지며, 가장 강한 적을 골라 단숨에 베어 들어간다.",
+            "장판에서 홀로 조조의 대군을 뚫고 아두를 구해낸 명장. 적은 인원으로 싸울수록 강해지며, 힘이 넘치는 적일수록 더 매섭게 벤다.",
             leader: zyLeader);
         Unit("Unit_MiZhu", "미축", Faction.Shu, 4, ClassType.Archer, WeaponType.Bow, St(90, 42, 8, 145, 28, 6, 15),
             new[] { mzShot }, new[] { mzAid }, "Wizard",
@@ -509,12 +511,12 @@ public static class URUnitDataBuilder
             "유비가 촉으로 들어갈 때 가맹관을 수백 명으로 1년 가까이 지켜낸 장수. 적의 공격을 자신에게 끌어모아 막아내고, 막아낸 만큼 되돌려준다.",
             leader: gjLeader);
         Unit("Unit_Ronin", "낭인", Faction.Shu, 3, ClassType.Infantry, WeaponType.Sword, St(90, 44, 10, 130, 50, 20, 15),
-            new[] { rnInsight }, new[] { rnParry }, "Werewolf",
-            "주인 없이 떠도는 검객. 방어와 HP는 낮지만 눈이 매서워 날랜 적도 놓치지 않고, 상대의 칼을 흘려 피하며 되받아 벤다. 치명타가 높다.");
+            new[] { rnInsight, rnVital, rnFlurry }, new[] { rnParry }, "Werewolf",
+            "주인 없이 떠도는 검객. 방어와 HP는 낮지만 눈이 매서워 날랜 적도 놓치지 않고, 상대의 칼을 흘려 피한 뒤 급소를 벤다. 치명타가 높다.");
 
         Unit("Unit_Medic", "의무병", Faction.Shu, 2, ClassType.Infantry, WeaponType.Sword, St(80, 28, 8, 120, 25, 3, 16),
-            new[] { mdStrike, mdAid, mdWound }, new[] { mdBandage, mdPurify, mdRescue }, "Slime",
-            "다친 아군을 돌보는 병사. 싸우면서 아군을 회복시키고, 걸린 디버프를 풀어 준다. 자신의 HP가 높을수록 회복량도 커진다. 공격은 약하고 활에 약하다.",
+            new[] { mdStrike, mdAid, mdCheer }, new[] { mdRescue, mdBandage }, "Slime",
+            "다친 아군을 돌보는 병사. 싸우면서 아군을 회복시키고, 쓰러지려는 아군에게 가장 먼저 달려간다. 자신의 HP가 높을수록 회복량도 커진다. 공격은 약하고 활에 약하다.",
             preferredRow: RowRestriction.BackOnly);
 
         Unit("Unit_Qingzhou", "청주병", Faction.Wei, 3, ClassType.Infantry, WeaponType.Axe, St(95, 54, 14, 105, 23, 10, 8),
@@ -589,7 +591,7 @@ public static class URUnitDataBuilder
             g.awakenedTargets = 1;
             g.firstWarnRound = 1;
             g.restRounds = 2;
-            g.bossHpPercent = 200;
+            g.bossHpPercent = 170;
             g.followerGuardPercent = 90;
             g.followerPower = 40;
             g.powerPerFollowerHit = 40;
@@ -613,7 +615,7 @@ public static class URUnitDataBuilder
             playable: false, preferredRow: RowRestriction.BackOnly);
         Unit("Unit_GuiyangCavalry", "계양 기병", Faction.Jingnan, 3, ClassType.Cavalry, WeaponType.Spear, St(100, 44, 14, 117, 30, 5, 17),
             new[] { gcDrive, gcRope, gcPress }, new[] { gcChase, gcControl, gcSpoils }, "Orc rider",
-            "형남 계양 땅의 기병. 사냥감을 몰아서 잡듯, 밧줄로 묶고 여럿이 몰아붙여 쓰러뜨린다. 묶인 적이라면 후열에 숨어도 놓치지 않는다. 창에 약하다.",
+            "형남 계양 땅의 기병. 사냥꾼의 그물에 걸린 적을 향해 온 힘으로 달려들어 꿰뚫는다. 창에 약하다.",
             playable: false);
         // 정예 리더 효과 (12-25, 캠페인 형남 4군, ★ 임시 수치)
         SetElite(AssetDatabase.LoadAssetAtPath<UnitData>($"{UnitDir}/Unit_NetHunter.asset"), Leader("Leader_Elite_NetHunter", "사냥 신호", "묶인 적이 우리 부대에게 받는 피해 +20%.", e =>
@@ -663,11 +665,11 @@ public static class URUnitDataBuilder
             playable: false);
         var shadowArcher = Unit("Unit_ShadowArcher", "그림자 사수", Faction.LiuZhang, 3, ClassType.Archer, WeaponType.Bow, St(60, 42, 3, 128, 40, 6, 15),
             new[] { saLeg, saVital, saScatter }, new[] { saEye, saBind, saCover }, "Archer",
-            "촉의 험한 산길 곳곳에 숨어 있는 날쌘 사수. 의용궁병보다 한발 빠르고 화살도 매섭다. 다리를 쏘아 적의 차례를 늦추고, 자기보다 굼뜬 적의 급소를 노리며, 굼뜬 적의 공격은 가볍게 피한다. 대신 한 번 맞으면 크게 다친다. 검에 약하다.",
+            "촉의 험한 산길 곳곳에 숨어 있는 날쌘 사수. 의용궁병보다 한발 빠르고 화살도 매섭다. 다리를 쏘아 적의 차례를 늦추고 급소를 노리며, 바위 뒤에 숨은 동료가 공격을 피하면 일제히 쏜다. 대신 한 번 맞으면 크게 다친다. 검에 약하다.",
             playable: false, defaultPassive: 1, preferredRow: RowRestriction.BackOnly);
         Unit("Unit_MountainAxe", "산악 도끼병", Faction.LiuZhang, 3, ClassType.Infantry, WeaponType.Axe, St(110, 50, 14, 105, 18, 8, 8),
             new[] { maChop, maBlock, maFinish }, new[] { maRegen, maHeavy, maProp }, "Armored Axeman",
-            "산을 타며 나무를 베던 산사람들로 꾸린 도끼 부대. 느리지만 한 번 내려찍으면 묵직하고, 길을 막아 적을 묶은 뒤 무너지기 직전의 적을 마무리한다. 창에 약하다. (2단계부터)",
+            "산을 타며 나무를 베던 산사람들로 꾸린 도끼 부대. 느리지만 한 번 내려찍으면 묵직하고, 길을 막아선 적을 힘으로 내려치고 무너지기 직전의 적을 마무리한다. 창에 약하다. (2단계부터)",
             playable: false);
 
         var gmZhangRen = Gimmick("Gimmick_ZhangRen", g =>
@@ -746,6 +748,118 @@ public static class URUnitDataBuilder
             "유장의 맏아들. 낙성에서 1년 가까이 성을 지켜 내며 유비군을 막았다. 쓰러진 병사도 다시 일으켜 세우는 끈질긴 농성이 특기. 창과 활에 약하다.",
             leader: ysLeader, playable: false, preferredRow: RowRestriction.BackOnly, gimmick: gmLiuXun);
 
+        // ───────── 아군이 쓰는 기술 (12-27, GDD 14.6 기력) ─────────
+        // 첫 기술은 기력 0이고 적과 같은 것을 쓴다. ②③은 기력이 드는 만큼 센 아군 전용 (적은 위의 기술을 그대로 쓰므로 여기를 고쳐도 적은 안 바뀐다).
+        // 세기 기준 ★: 기력 1 = 1.5배 안팎, 2 = 2배 남짓, 3 = 2.5~3배 이상. 기력이 적게 드는 기술이 앞에 온다. 미축 · 조운 · 다른 장수는 아직 없음 (원래 기술, 기력 0)
+        // 경보병
+        var aLightInfantry2 = Active("Active_Ally_LightInfantry_Taunt", "도발", "적 하나를 공격한다. 80% 확률로 도발한다.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.physicalPower = 150; s.taunt = true; s.tauntChance = 80; });
+        var aLightInfantry3 = Active("Active_Ally_LightInfantry_ShieldBash", "방패 치기", "적 하나를 공격한다. 50% 확률로 기절시킨다.\n공격 배율 " + SkillTier.Describe(220), s =>
+        { s.energyCost = 2; s.physicalPower = 220; s.stunChance = 50; });
+        AllySkills("Unit_LightInfantry", liStrike, aLightInfantry2, aLightInfantry3);
+        // 단창기병
+        var aScoutCavalry2 = Active("Active_Ally_ScoutCavalry_GuardCrush", "가드 파괴", "적 하나를 공격한다. 가드를 무시하고, 50% 확률로 가드 불가로 만든다.\n공격 배율 " + SkillTier.Describe(160), s =>
+        { s.energyCost = 1; s.physicalPower = 160; s.unguardable = true; s.guardBreakChance = 50; });
+        var aScoutCavalry3 = Active("Active_Ally_ScoutCavalry_LanceCharge", "관통 돌격", "적 전열과 후열을 함께 공격한다.\n공격 배율 " + SkillTier.Describe(240), s =>
+        { s.energyCost = 3; s.hitsLine = true; s.physicalPower = 240; });
+        AllySkills("Unit_ScoutCavalry", spFirst, aScoutCavalry2, aScoutCavalry3);
+        // 의용궁병
+        var aShortBowman2 = Active("Active_Ally_ShortBowman_WeakSpot", "약점 사격", "적 하나를 공격한다. 무너진 적이면 위력이 2배가 된다.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.BrokenFirst; s.physicalPower = 150; s.powerVsBrokenBonus = 100; });
+        var aShortBowman3 = Active("Active_Ally_ShortBowman_ArrowRain", "화살비", "적 후열 전원을 공격한다. 맞은 적은 50% 확률로 행동 2번 동안 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(120), s =>
+        { s.energyCost = 2; s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 120; s.accuracyDownOnHit = 35; s.accuracyDownChance = 50; });
+        AllySkills("Unit_ShortBowman", lbShot, aShortBowman2, aShortBowman3);
+        // 곽준
+        var aGuoJun2 = Active("Active_Ally_GuoJun_Shout", "관문 함성", "적 전열 전원을 공격한다. 맞은 적마다 70% 확률로 도발한다.\n공격 배율 " + SkillTier.Describe(70), s =>
+        { s.energyCost = 1; s.hitsWholeRow = true; s.physicalPower = 70; s.taunt = true; s.tauntChance = 70; });
+        var aGuoJun3 = Active("Active_Ally_GuoJun_Riposte", "가맹관 역습", "적 하나를 공격한다. 이번 전투에서 아군이 가드한 횟수 1번마다 위력 +10% (최대 +100%).\n공격 배율 " + SkillTier.Describe(280), s =>
+        { s.energyCost = 3; s.physicalPower = 280; s.powerPerTeamGuard = 10; s.powerPerTeamGuardMax = 100; });
+        AllySkills("Unit_GuoJun", gjTaunt, aGuoJun2, aGuoJun3);
+        // 낭인
+        var aRonin2 = Active("Active_Ally_Ronin_Vital", "급소 베기", "적 하나를 공격한다. 치명타 확률 +50%\n공격 배율 " + SkillTier.Describe(140), s =>
+        { s.energyCost = 1; s.physicalPower = 140; s.critBonus = 50; });
+        var aRonin3 = Active("Active_Ally_Ronin_Flurry", "연속 베기", "적 하나를 세 번 공격한다.\n공격 배율 " + SkillTier.Describe(110), s =>
+        { s.energyCost = 3; s.hitCount = 3; s.physicalPower = 110; });
+        AllySkills("Unit_Ronin", rnInsight, aRonin2, aRonin3);
+        // 의무병
+        var aMedic2 = Active("Active_Ally_Medic_FirstAid", "응급 처치", "아군 한 명을 " + HealTier.Describe(HealTier.Large) + "시키고, 가장 먼저 걸린 디버프 1개를 없앤다.", s =>
+        { s.energyCost = 1; s.physicalPower = 0; s.targetsAlly = true; s.healTargetBySelfHpPercent = HealTier.Large; s.cleanseCount = 1; });
+        var aMedic3 = Active("Active_Ally_Medic_Cheer", "기운 북돋기", "아군 한 명을 " + HealTier.Describe(HealTier.Medium) + "시키고, 그 아군의 다음 공격을 2배로 강하게 한다.", s =>
+        { s.energyCost = 2; s.physicalPower = 0; s.targetsAlly = true; s.healTargetBySelfHpPercent = HealTier.Medium; s.allyNextAttackUp = 100; });
+        AllySkills("Unit_Medic", mdStrike, aMedic2, aMedic3);
+        // 탈영병
+        var aYellowTurban2 = Active("Active_Ally_YellowTurban_Strike", "몰려 베기", "적 하나를 공격한다. 이번 라운드에 이미 공격받은 적이면 위력 +30%.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.physicalPower = 150; s.powerVsAttackedBonus = 30; });
+        var aYellowTurban3 = Active("Active_Ally_YellowTurban_Cling", "물고 늘어지기", "적 하나를 공격한다. 맞힌 적에게 걸린 디버프마다 40% 확률로 지속이 행동 1번 늘어난다.\n공격 배율 " + SkillTier.Describe(230), s =>
+        { s.energyCost = 2; s.physicalPower = 230; s.extendDebuffChance = 40; });
+        AllySkills("Unit_YellowTurban", ytSand, aYellowTurban2, aYellowTurban3);
+        // 은신처 척후병
+        var aHideoutScout2 = Active("Active_Ally_HideoutScout_Ankle", "발목 사격", "적 하나를 공격한다. 맞은 적은 행동 2번 동안 속도 -50%.\n공격 배율 " + SkillTier.Describe(160), s =>
+        { s.energyCost = 1; s.usableRow = RowRestriction.BackOnly; s.physicalPower = 160; s.speedDownOnHit = 50; });
+        var aHideoutScout3 = Active("Active_Ally_HideoutScout_Smoke", "연막 뿌리기", "적 전열 전원을 공격한다. 맞은 적마다 50% 확률로 표식을 건다.\n공격 배율 " + SkillTier.Describe(100), s =>
+        { s.energyCost = 2; s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.physicalPower = 100; s.markChance = 50; });
+        AllySkills("Unit_HideoutScout", hsShot, aHideoutScout2, aHideoutScout3);
+        // 그물 사냥꾼
+        var aNetHunter2 = Active("Active_Ally_NetHunter_Prey", "사냥감 노리기", "적 하나를 공격한다. 디버프가 걸린 적이면 위력 +40%.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.usableRow = RowRestriction.BackOnly; s.targetRule = TargetRule.BoundFirst; s.physicalPower = 150; s.powerVsDebuffedBonus = 40; });
+        var aNetHunter3 = Active("Active_Ally_NetHunter_WideNet", "큰 그물", "적 전열 전원을 공격한다. 맞은 적마다 35% 확률로 묶인다.\n공격 배율 " + SkillTier.Describe(100), s =>
+        { s.energyCost = 2; s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.physicalPower = 100; s.bindChance = 35; });
+        AllySkills("Unit_NetHunter", nhNet, aNetHunter2, aNetHunter3);
+        // 계양 기병
+        var aGuiyangCavalry2 = Active("Active_Ally_GuiyangCavalry_Rope", "말 위 찌르기", "적 하나를 공격한다.\n명중 배율 " + SkillTier.Describe(120) + " · 공격 배율 " + SkillTier.Describe(160), s =>
+        { s.energyCost = 1; s.accuracyMultiplier = 120; s.physicalPower = 160; });
+        var aGuiyangCavalry3 = Active("Active_Ally_GuiyangCavalry_Press", "힘껏 찌르기", "적 하나를 공격한다.\n명중 배율 " + SkillTier.Describe(80) + " · 공격 배율 " + SkillTier.Describe(380), s =>
+        { s.energyCost = 3; s.accuracyMultiplier = 80; s.physicalPower = 380; });
+        AllySkills("Unit_GuiyangCavalry", gcDrive, aGuiyangCavalry2, aGuiyangCavalry3);
+        // 판순병
+        var aBanshun2 = Active("Active_Ally_Banshun_Gap", "틈 노리기", "적 하나를 공격한다. 나보다 공격이 높은 적이면 위력 +40%.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.physicalPower = 150; s.powerVsStrongerBonus = 40; });
+        var aBanshun3 = Active("Active_Ally_Banshun_Ambush", "산길 기습", "적 하나를 공격한다. 앞이 뚫린 후열 적이면 위력 +50%.\n공격 배율 " + SkillTier.Describe(200), s =>
+        { s.energyCost = 2; s.targetRule = TargetRule.BackFirst; s.physicalPower = 200; s.powerVsOpenBackBonus = 50; });
+        AllySkills("Unit_Banshun", bsRock, aBanshun2, aBanshun3);
+        // 동주병
+        var aDongzhou2 = Active("Active_Ally_Dongzhou_Ranks", "대열 정비", "적 하나를 공격한다. 같은 열의 다른 아군은 각자 다음 행동까지 가드 확률 +30%p.\n공격 배율 " + SkillTier.Describe(140), s =>
+        { s.energyCost = 1; s.physicalPower = 140; s.rowGuardUpChance = 30; });
+        var aDongzhou3 = Active("Active_Ally_Dongzhou_Sweep", "창 휘두르기", "적 전열 전원을 공격한다.\n공격 배율 " + SkillTier.Describe(120), s =>
+        { s.energyCost = 2; s.hitsWholeRow = true; s.physicalPower = 120; });
+        AllySkills("Unit_Dongzhou", dzWall, aDongzhou2, aDongzhou3);
+        // 그림자 사수
+        var aShadowArcher2 = Active("Active_Ally_ShadowArcher_Vital", "급소 저격", "적 하나를 공격한다. 치명타 확률 +40%\n공격 배율 " + SkillTier.Describe(210), s =>
+        { s.energyCost = 2; s.usableRow = RowRestriction.BackOnly; s.physicalPower = 210; s.critBonus = 40; });
+        var aShadowArcher3 = Active("Active_Ally_ShadowArcher_Scatter", "흩뿌려 쏘기", "적 후열 전원을 공격한다.\n공격 배율 " + SkillTier.Describe(170), s =>
+        { s.energyCost = 3; s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.wholeRowBackFirst = true; s.physicalPower = 170; });
+        AllySkills("Unit_ShadowArcher", saLeg, aShadowArcher2, aShadowArcher3);
+        // 산악 도끼병
+        var aMountainAxe2 = Active("Active_Ally_MountainAxe_Block", "길 막기", "적 하나를 있는 힘껏 내려친다.\n명중 배율 " + SkillTier.Describe(70) + " · 공격 배율 " + SkillTier.Describe(300), s =>
+        { s.energyCost = 2; s.accuracyMultiplier = 70; s.physicalPower = 300; });
+        var aMountainAxe3 = Active("Active_Ally_MountainAxe_Finish", "마무리 찍기", "적 하나를 공격한다. 버팀칸이 1칸 남은 적이면 위력 +60%.\n공격 배율 " + SkillTier.Describe(280), s =>
+        { s.energyCost = 3; s.physicalPower = 280; s.powerVsLastBreakSlot = 60; });
+        AllySkills("Unit_MountainAxe", maChop, aMountainAxe2, aMountainAxe3);
+        // 청주병
+        var aQingzhou2 = Active("Active_Ally_Qingzhou_FuryBlow", "분노의 일격", "적 하나를 공격한다. 내 HP가 절반 이하면 위력 +50%.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.physicalPower = 150; s.powerWhenLowHpBonus = 50; });
+        var aQingzhou3 = Active("Active_Ally_Qingzhou_Reckless", "막무가내", "적 하나를 공격한다. 가드당하지 않는다.\n강타: 약점으로 맞히면 버팀칸 −2.\n명중 배율 " + SkillTier.Describe(80) + " · 공격 배율 " + SkillTier.Describe(250), s =>
+        { s.energyCost = 2; s.unguardable = true; s.heavyBreak = true; s.accuracyMultiplier = 80; s.physicalPower = 250; });
+        AllySkills("Unit_Qingzhou", qzCleave, aQingzhou2, aQingzhou3);
+        // 추격기병
+        var aPursuitCavalry2 = Active("Active_Ally_PursuitCavalry_Dash", "질주 베기", "적 하나를 공격한다. 이 공격으로 적을 쓰러뜨리면 바로 한 번 더 행동한다.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.physicalPower = 150; s.extraActionOnKill = true; });
+        var aPursuitCavalry3 = Active("Active_Ally_PursuitCavalry_Flank", "우회 기습", "적 하나를 공격한다. 앞이 뚫린 후열 적을 먼저 노린다. 선공이면 위력이 더 오른다.\n공격 배율 " + SkillTier.Describe(210), s =>
+        { s.energyCost = 2; s.targetRule = TargetRule.BackFirst; s.physicalPower = 210; s.firstStrikePowerBonus = 60; });
+        AllySkills("Unit_PursuitCavalry", puCharge, aPursuitCavalry2, aPursuitCavalry3);
+        // 궁노병
+        var aCrossbow2 = Active("Active_Ally_Crossbow_Mark", "표적 지정", "적 하나를 공격한다. 맞은 적에게 80% 확률로 표식을 건다.\n공격 배율 " + SkillTier.Describe(140), s =>
+        { s.energyCost = 1; s.usableRow = RowRestriction.BackOnly; s.physicalPower = 140; s.markChance = 80; });
+        var aCrossbow3 = Active("Active_Ally_Crossbow_Curtain", "화살 장막", "적 전열 전원을 공격한다. 맞은 적은 행동 2번 동안 명중률 -35%p.\n공격 배율 " + SkillTier.Describe(110), s =>
+        { s.energyCost = 2; s.usableRow = RowRestriction.BackOnly; s.hitsWholeRow = true; s.physicalPower = 110; s.accuracyDownOnHit = 35; });
+        AllySkills("Unit_Crossbow", cbVolley, aCrossbow2, aCrossbow3);
+        // 호표기
+        var aTigerCavalry2 = Active("Active_Ally_TigerCavalry_GuardCharge", "호위 돌격", "적 하나를 공격한다. 80% 확률로 도발한다.\n공격 배율 " + SkillTier.Describe(150), s =>
+        { s.energyCost = 1; s.physicalPower = 150; s.taunt = true; s.tauntChance = 80; });
+        var aTigerCavalry3 = Active("Active_Ally_TigerCavalry_Trample", "짓밟기", "적 전열 전원을 공격한다. 맞은 적마다 30% 확률로 기절시킨다.\n공격 배율 " + SkillTier.Describe(170), s =>
+        { s.energyCost = 3; s.hitsWholeRow = true; s.physicalPower = 170; s.stunChance = 30; });
+        AllySkills("Unit_TigerCavalry", hbCharge, aTigerCavalry2, aTigerCavalry3);
+
         // 고유 패시브 (12-25, GDD 13.1): 유닛마다 하나, 처음부터 늘 켜져 있고 단점이 없다. 보스 장수는 예전처럼 패시브 3개
         Innate("Unit_LightInfantry", liGuard);
         Innate("Unit_ScoutCavalry", spGap);
@@ -754,14 +868,14 @@ public static class URUnitDataBuilder
         Innate("Unit_MiZhu", mzAid);
         Innate("Unit_ZhaoYun", zyValor);
         Innate("Unit_Ronin", rnParry);
-        Innate("Unit_Medic", mdBandage);
+        Innate("Unit_Medic", mdRescue);
         Innate("Unit_YellowTurban", ytHorde);
         Innate("Unit_HideoutScout", hsPop);
         Innate("Unit_NetHunter", nhTight);
         Innate("Unit_GuiyangCavalry", gcChase);
         Innate("Unit_Banshun", bsStep);
         Innate("Unit_Dongzhou", dzBrace);
-        Innate("Unit_ShadowArcher", saBind);
+        Innate("Unit_ShadowArcher", saCover);
         Innate("Unit_MountainAxe", maProp);
         Innate("Unit_Qingzhou", qzRage);
         Innate("Unit_PursuitCavalry", puHunt);
@@ -799,9 +913,65 @@ public static class URUnitDataBuilder
         return a;
     }
 
+    private const string SkillIconDir = "Assets/Art/Icons/Skills";
+
+    /// <summary>기술 카드 그림 (12-27): 기술 이름 → 그림 파일 (UR_Skill_*.png). 여기 없는 기술은 카드가 무기 그림을 쓴다.</summary>
+    private static readonly Dictionary<string, string> SkillIconFiles = new Dictionary<string, string>
+    {
+        { "베고 막기", "Active_LightInfantry_Strike" },
+        { "도발", "Active_LightInfantry_Pierce" },
+        { "방패 치기", "Active_LightInfantry_ShieldBash" },
+        { "갑옷 꿰기", "Active_Spear_FirstThrust" },
+        { "가드 파괴", "Active_Scout_Raid" },
+        { "관통 돌격", "Active_Spear_LanceCharge" },
+        { "정밀 사격", "Active_ShortBow_BackShot" },
+        { "약점 사격", "Active_LongBow_WeakSpot" },
+        { "화살비", "Active_LongBow_ArrowRain" },
+        { "단기 돌파", "Active_ZhaoYun_Charge" },
+        { "견제 사격", "Active_MiZhu_Shot" },
+        { "격장", "Active_GuoJun_Taunt" },
+        { "관문 함성", "Active_GuoJun_Shout" },
+        { "가맹관 역습", "Active_GuoJun_Riposte" },
+        { "간파", "Active_Ronin_Insight" },
+        { "급소 베기", "Active_Ronin_Vital" },
+        { "연속 베기", "Active_Ronin_Flurry" },
+        { "치유의 일격", "Active_Medic_Strike" },
+        { "응급 처치", "Active_Medic_FirstAid" },
+        { "기운 북돋기", "Active_Medic_Cheer" },
+    };
+
+    private static Sprite SkillIcon(string skillName) =>
+        SkillIconFiles.TryGetValue(skillName, out var file) ? LoadSkillIcon(file) : null;
+
+    /// <summary>24×24 기술 그림을 또렷한 픽셀 그림으로 불러온다 (무기 · 방어 · 회유 그림은 전투 씬 빌드가 쓴다).</summary>
+    public static Sprite LoadSkillIcon(string file)
+    {
+        string path = $"{SkillIconDir}/UR_Skill_{file}.png";
+        var imp = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (imp == null)
+        {
+            Debug.LogWarning("[URUnitDataBuilder] 기술 그림이 없습니다: " + path);
+            return null;
+        }
+        if (imp.textureType != TextureImporterType.Sprite || imp.spriteImportMode != SpriteImportMode.Single || imp.filterMode != FilterMode.Point
+            || imp.textureCompression != TextureImporterCompression.Uncompressed)
+        {
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.filterMode = FilterMode.Point;
+            imp.alphaIsTransparency = true;
+            imp.mipmapEnabled = false;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
     private static ActiveSkillData Active(string file, string name, string desc, System.Action<ActiveSkillData> setup)
     {
         var s = LoadOrCreate<ActiveSkillData>($"{SkillDir}/{file}.asset", out bool update);
+        var picture = SkillIcon(name); // 그림도 이름처럼 늘 이 파일을 따른다 (12-27)
+        if (s.icon != picture) { s.icon = picture; EditorUtility.SetDirty(s); }
         if (!update)
         {
             // 이름 · 설명은 늘 이 파일을 따른다 (12-23). 수치는 DataVersion 규칙대로 보존
@@ -810,6 +980,7 @@ public static class URUnitDataBuilder
         }
         s.skillName = name;
         s.description = desc;
+        s.energyCost = 0;
         s.usableRow = RowRestriction.Any;
         s.targetRule = TargetRule.FrontFirst;
         s.physicalPower = 100;
@@ -836,6 +1007,7 @@ public static class URUnitDataBuilder
         s.unguardable = false;
         s.wholeRowBackFirst = false;
         s.hitsLine = false;
+        s.thrown = false;
         s.powerVsNotActedBonus = 0;
         s.critBonus = 0;
         s.powerVsStatusBonus = 0;
@@ -866,9 +1038,13 @@ public static class URUnitDataBuilder
         s.powerVsBoundBonus = 0;
         s.powerVsDebuffedBonus = 0;
         s.extendBind = false;
+        s.releaseBind = false;
+        s.powerVsOpenBackBonus = 0;
+        s.powerVsBrokenBonus = 0;
         s.targetsAlly = false;
         s.healTargetBySelfHpPercent = 0;
         s.cleanseCount = 0;
+        s.allyNextAttackUp = 0;
         s.healLowestBySelfHpPercent = 0;
         setup(s);
         s.builderVersion = DataVersion;
@@ -899,6 +1075,7 @@ public static class URUnitDataBuilder
         s.damageFromFasterPercent = 0;
         s.rowDefensePercent = 0;
         s.requireHpAboveHalf = false;
+        s.requireEvasionUp = false;
         setup(s);
         s.builderVersion = DataVersion;
         EditorUtility.SetDirty(s);
@@ -940,6 +1117,15 @@ public static class URUnitDataBuilder
         if (cut >= 0) p.description = p.description.Substring(0, cut);
         EditorUtility.SetDirty(p);
         u.innatePassive = p;
+        EditorUtility.SetDirty(u);
+    }
+
+    /// <summary>아군이 쓰는 액티브 3개를 연결한다 (기력이 적게 드는 것부터). 적은 learnableActives를 그대로 쓴다.</summary>
+    private static void AllySkills(string unitFile, params ActiveSkillData[] actives)
+    {
+        var u = AssetDatabase.LoadAssetAtPath<UnitData>($"{UnitDir}/{unitFile}.asset");
+        if (u == null) { Debug.LogWarning($"[URUnitDataBuilder] 아군 기술을 연결할 수 없습니다: {unitFile}"); return; }
+        u.allyActives = actives;
         EditorUtility.SetDirty(u);
     }
 

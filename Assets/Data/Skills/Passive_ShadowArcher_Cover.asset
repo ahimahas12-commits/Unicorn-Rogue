@@ -13,17 +13,18 @@ MonoBehaviour:
   m_Name: Passive_ShadowArcher_Cover
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
   skillName: "\uB364\uBD88 \uC5C4\uD638"
-  description: "\uB2E4\uB978 \uC544\uAD70\uC774 \uC801\uC758 \uACF5\uACA9\uC744 \uD68C\uD53C\uD558\uBA74
-    30% \uD655\uB960\uB85C \uADF8 \uC801\uC744 \uC3DC\uB2E4.\n\uACF5\uACA9 \uBC30\uC728
-    -(\uC18C)"
+  description: "\uC228\uC740 (\uD68C\uD53C\u2191) \uC544\uAD70\uC774 \uC801\uC758
+    \uACF5\uACA9\uC744 \uD68C\uD53C\uD558\uBA74 \uADF8 \uC801\uC744 \uD568\uAED8
+    \uC3DC\uB2E4.\n\uACF5\uACA9 \uBC30\uC728 -(\uC18C)"
   usableRow: 0
   trigger: 12
-  chance: 30
+  chance: 100
   effect: 1
   guardReduction: 50
-  counterPower: 70
+  counterPower: 80
   counterAccuracyMultiplier: 100
   requireHpAboveHalf: 0
+  requireEvasionUp: 1
   targetClass: 1
   damageMultiplier: 2
   value: 0
@@ -41,4 +42,4 @@ MonoBehaviour:
   selfSpeedPercent: 0
   selfGuardChance: 0
   selfGuardReduction: 0
-  builderVersion: 49
+  builderVersion: 51

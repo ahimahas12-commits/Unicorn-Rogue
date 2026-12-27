@@ -267,14 +267,13 @@ namespace UnicornRogue
                     storage.Add(got[i]);
                     r.rewards.Add(new RewardItem(got[i]));
                 }
-                r.lines.Add($"전설 아이템: {string.Join(" · ", got.ConvertAll(g => g.ColoredName))}");
                 TakeLoot(r, true);
-                WinLand(a.land, true, r.lines);
+                ReportLand(r, a.land, () => WinLand(a.land, true, r.lines));
             }
             else
             {
                 LoseLoot(r, squad);
-                LoseToGeneral(a.land, r.lines);
+                ReportLand(r, a.land, () => LoseToGeneral(a.land, r.lines));
             }
 
             var others = a.squads.FindAll(s => s.Fought && s.squad != squad);

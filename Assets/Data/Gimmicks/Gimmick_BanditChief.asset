@@ -39,7 +39,7 @@ MonoBehaviour:
   awakenedCounterBonus: 30
   reviveHpPercent: 50
   awakenedReviveHpPercent: 70
-  bossHpPercent: 200
+  bossHpPercent: 170
   followerGuardPercent: 90
   followerPower: 40
   powerPerFollowerHit: 40
@@ -58,4 +58,4 @@ MonoBehaviour:
   alternateSkills: 0
   firstWarnRound: 1
   restRounds: 2
-  builderVersion: 49
+  builderVersion: 51

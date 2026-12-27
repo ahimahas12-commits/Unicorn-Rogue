@@ -20,7 +20,7 @@ MonoBehaviour:
   description: "\uC8FC\uC778 \uC5C6\uC774 \uB5A0\uB3C4\uB294 \uAC80\uAC1D. \uBC29\uC5B4\uC640
     HP\uB294 \uB0AE\uC9C0\uB9CC \uB208\uC774 \uB9E4\uC11C\uC6CC \uB0A0\uB79C \uC801\uB3C4
     \uB193\uCE58\uC9C0 \uC54A\uACE0, \uC0C1\uB300\uC758 \uCE7C\uC744 \uD758\uB824
-    \uD53C\uD558\uBA70 \uB418\uBC1B\uC544 \uBCA4\uB2E4. \uCE58\uBA85\uD0C0\uAC00
+    \uD53C\uD55C \uB4A4 \uAE09\uC18C\uB97C \uBCA4\uB2E4. \uCE58\uBA85\uD0C0\uAC00
     \uB192\uB2E4."
   playable: 1
   isLeader: 0
@@ -72,10 +72,14 @@ MonoBehaviour:
   innatePassive: {fileID: 11400000, guid: eb89b2497a749435bbca787f10c34aca, type: 2}
   learnableActives:
   - {fileID: 11400000, guid: 2b89650583b234566b1463cc9ff95d28, type: 2}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 11400000, guid: fe1271a1c3f6544398265afc640afe2c, type: 2}
+  - {fileID: 11400000, guid: 947f672988b1b4f648dc0181495ab8f7, type: 2}
+  allyActives:
+  - {fileID: 11400000, guid: 2b89650583b234566b1463cc9ff95d28, type: 2}
+  - {fileID: 11400000, guid: 332492790c23c4e5092f451a6089683f, type: 2}
+  - {fileID: 11400000, guid: dc2d9ad3e0ba14f45843fd3704216654, type: 2}
   learnablePassives:
   - {fileID: 11400000, guid: eb89b2497a749435bbca787f10c34aca, type: 2}
   - {fileID: 0}
   - {fileID: 0}
-  builderVersion: 49
+  builderVersion: 51

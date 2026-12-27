@@ -21,6 +21,8 @@ namespace UnicornRogue.MainMenu
         [Tooltip("이름 띠 · 설명 칸")]
         public Image nameBg, descBg;
         public Text nameText;
+        [Tooltip("이름 띠 왼쪽: 드는 기력")]
+        public Text energyText;
         public Text descText;
         [Tooltip("강화하면 좋아지는 것")]
         public Text enhanceText;
@@ -48,6 +50,7 @@ namespace UnicornRogue.MainMenu
             descBg.color = locked ? Dim(descColor) : descColor;
             lockIcon.SetActive(locked);
             nameText.text = a == null ? "새 기술" : done ? a.Enhanced().skillName : a.skillName;
+            if (energyText != null) energyText.text = a == null ? "" : UnitDetailView.EnergyTag(a, !locked);
             descText.text = a == null ? "아직 만들고 있는 기술이다." : UnitDetailView.RowPrefix(a.usableRow) + a.description;
             enhanceText.text = locked ? "" : (done ? "강화됨: " : "강화하면: ") + a.EnhanceText();
             stateText.text = a == null ? "준비 중" : locked ? "잠김" : done ? "강화 완료" : "해금됨";

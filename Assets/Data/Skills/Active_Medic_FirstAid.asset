@@ -15,6 +15,8 @@ MonoBehaviour:
   skillName: "\uC751\uAE09 \uCC98\uCE58"
   description: "\uC544\uAD70 \uD55C \uBA85\uC744 \uD68C\uBCF5\uC2DC\uD0A4\uACE0,
     \uAC00\uC7A5 \uBA3C\uC800 \uAC78\uB9B0 \uB514\uBC84\uD504 1\uAC1C\uB97C \uC5C6\uC564\uB2E4."
+  icon: {fileID: 21300000, guid: eec4f913e60594efaa9c57a6a6129882, type: 3}
+  energyCost: 0
   usableRow: 0
   targetRule: 0
   physicalPower: 0
@@ -32,6 +34,7 @@ MonoBehaviour:
   hitsWholeRow: 0
   wholeRowBackFirst: 0
   hitsLine: 0
+  thrown: 0
   powerPerTeamGuard: 0
   powerPerTeamGuardMax: 0
   stunChance: 0
@@ -74,8 +77,12 @@ MonoBehaviour:
   powerVsBoundBonus: 0
   powerVsDebuffedBonus: 0
   extendBind: 0
+  releaseBind: 0
+  powerVsOpenBackBonus: 0
+  powerVsBrokenBonus: 0
   targetsAlly: 1
   healTargetBySelfHpPercent: 30
   cleanseCount: 1
+  allyNextAttackUp: 0
   healLowestBySelfHpPercent: 0
-  builderVersion: 49
+  builderVersion: 51

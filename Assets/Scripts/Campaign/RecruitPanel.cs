@@ -8,7 +8,7 @@ namespace UnicornRogue.Campaign
 {
     /// <summary>
     /// 천하 지도의 모병소 창 (GDD 12.8, 12-25에 다시 그림): 출진할 때마다 새로 오는 후보 3명 중 골라 군자금으로 데려온다.
-    ///   · 후보 카드를 눌러 고르고, 오른쪽 [확인] 위의 보라 버튼 [모병]으로 데려온다
+    ///   · 처음에는 아무도 골라져 있지 않다. 후보 카드를 눌러 고르면 오른쪽 아래 [모병]이 켜진다 (12-26). 왼쪽은 [뒤로]
     ///   · 아래에는 유닛이 들어갈 부대의 칸이 보인다. 부대가 둘 이상이면 [부대 N]으로 바꾸고, 고른 부대로 들어간다
     ///   · 빈 출진 칸 → 빈 대기 칸 → 공용 대기 칸 순서로 들어가고, 모두 찼으면 데려올 수 없다
     ///   · 후보는 레벨 · 능력치 · 특성이 정해진 채로 나온다. 데려가지 않은 후보는 출진하고 돌아오면 떠난다 (쉬는 동안에는 기다린다)
@@ -39,7 +39,8 @@ namespace UnicornRogue.Campaign
         private CampaignProgress progress;
         private SquadState squad;
         private Action onClose, onChanged;
-        private int selected;
+        private int selected = None;
+        private const int None = -1;
         /// <summary>방금 데려온 유닛 (금색 테두리)</summary>
         private SquadMember hiredNow;
 
@@ -51,7 +52,7 @@ namespace UnicornRogue.Campaign
             onClose = closed;
             onChanged = changed;
             hiredNow = null;
-            selected = Array.FindIndex(progress.recruits, m => m != null);
+            selected = None;
             gameObject.SetActive(true);
             transform.SetAsLastSibling();
             squadTabs.gameObject.SetActive(progress.squads.Count > 1);
@@ -75,7 +76,7 @@ namespace UnicornRogue.Campaign
             if (count == 0) return "오늘은 모두 떠났소. 싸움터에 다녀오면 새 지원자가 와 있을 거요.";
             if (!room) return "부대가 꽉 찼구려. 자리를 비우고 오시오.";
             if (progress.gold < cheapest) return "군자금이 모자라는구려. 싸움터에서 좀 벌어 오시오.";
-            return $"어서 오시오! 이번에는 쓸 만한 이들이 {count}명 왔소.";
+            return $"어서 오시오! 이번에는 쓸 만한 이들이 {count}명 왔소. 누구를 데려가시겠소?";
         }
 
         public void OnClickClose()
@@ -98,7 +99,7 @@ namespace UnicornRogue.Campaign
             if (m == null || !progress.Hire(squad, selected)) return;
             CampaignSave.Save(); // 창을 연 채로 꺼도 남게
             hiredNow = m;
-            selected = Array.FindIndex(progress.recruits, x => x != null);
+            selected = None;
             Refresh();
             keeper.Say(progress.SquadOf(m) != null ? $"좋은 선택이오! {m.data.unitName} 한 명, 잘 부탁하오." : $"{m.data.unitName}, 부대에 자리가 없어 공용 대기 칸으로 보냈소.");
             // 더 누를 수 없게 되었으면 키보드 커서를 옮긴다
@@ -135,8 +136,8 @@ namespace UnicornRogue.Campaign
             var pick = selected >= 0 && selected < progress.recruits.Length ? progress.recruits[selected] : null;
             hireButton.interactable = pick != null && progress.CanHire(squad, selected);
             int price = pick != null ? CampaignProgress.RecruitCost(pick.data) : 0;
-            hireNote.text = pick == null ? "이번 턴의 후보는 모두 데려왔다" : !progress.HasRoomFor(squad, pick.data) ? "빈 칸이 없다"
-                : $"{pick.data.unitName} · 군자금 {price}{(progress.gold < price ? " (모자람)" : "")}";
+            hireNote.text = pick == null ? (Array.Exists(progress.recruits, x => x != null) ? "후보를 고르세요" : "모두 데려왔다")
+                : !progress.HasRoomFor(squad, pick.data) ? "빈 칸이 없다" : $"군자금 {price}{(progress.gold < price ? " (모자람)" : "")}";
         }
     }
 }

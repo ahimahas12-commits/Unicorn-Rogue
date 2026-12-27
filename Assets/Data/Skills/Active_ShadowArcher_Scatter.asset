@@ -13,9 +13,10 @@ MonoBehaviour:
   m_Name: Active_ShadowArcher_Scatter
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
   skillName: "\uD769\uBFCC\uB824 \uC3D8\uAE30"
-  description: "\uC801 \uD6C4\uC5F4 \uC804\uC6D0\uC744 \uACF5\uACA9\uD55C\uB2E4.
-    \uB9DE\uC740 \uC801\uC740 \uD589\uB3D9 2\uBC88 \uB3D9\uC548 \uC18D\uB3C4 -50%.\n\uACF5\uACA9
+  description: "\uC801 \uD6C4\uC5F4 \uC804\uC6D0\uC744 \uACF5\uACA9\uD55C\uB2E4.\n\uACF5\uACA9
     \uBC30\uC728 ---(\uB300)"
+  icon: {fileID: 0}
+  energyCost: 0
   usableRow: 2
   targetRule: 0
   physicalPower: 40
@@ -33,6 +34,7 @@ MonoBehaviour:
   hitsWholeRow: 1
   wholeRowBackFirst: 1
   hitsLine: 0
+  thrown: 0
   powerPerTeamGuard: 0
   powerPerTeamGuardMax: 0
   stunChance: 0
@@ -50,7 +52,7 @@ MonoBehaviour:
   markChance: 0
   powerVsAttackedBonus: 0
   extendDebuffChance: 0
-  speedDownOnHit: 50
+  speedDownOnHit: 0
   attackDownOnHit: 0
   extraActionOnKill: 0
   attackUpPerTargetHit: 0
@@ -75,8 +77,12 @@ MonoBehaviour:
   powerVsBoundBonus: 0
   powerVsDebuffedBonus: 0
   extendBind: 0
+  releaseBind: 0
+  powerVsOpenBackBonus: 0
+  powerVsBrokenBonus: 0
   targetsAlly: 0
   healTargetBySelfHpPercent: 0
   cleanseCount: 0
+  allyNextAttackUp: 0
   healLowestBySelfHpPercent: 0
-  builderVersion: 49
+  builderVersion: 51

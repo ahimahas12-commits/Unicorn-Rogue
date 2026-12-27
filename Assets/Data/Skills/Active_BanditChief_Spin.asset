@@ -17,6 +17,8 @@ MonoBehaviour:
     \uB9DE\uD78C \uC801 1\uBA85\uB9C8\uB2E4 \uAD11\uD3ED\uCC98\uB7FC \uACF5\uACA9
     +10%\uAC00 \uC313\uC778\uB2E4. (\uB2E4\uC74C \uACF5\uACA9 \uB4A4 \uD480\uB9BC)\n\uACF5\uACA9
     \uBC30\uC728 ---(\uB300)"
+  icon: {fileID: 0}
+  energyCost: 0
   usableRow: 0
   targetRule: 0
   physicalPower: 40
@@ -34,6 +36,7 @@ MonoBehaviour:
   hitsWholeRow: 1
   wholeRowBackFirst: 0
   hitsLine: 0
+  thrown: 0
   powerPerTeamGuard: 0
   powerPerTeamGuardMax: 0
   stunChance: 0
@@ -76,8 +79,12 @@ MonoBehaviour:
   powerVsBoundBonus: 0
   powerVsDebuffedBonus: 0
   extendBind: 0
+  releaseBind: 0
+  powerVsOpenBackBonus: 0
+  powerVsBrokenBonus: 0
   targetsAlly: 0
   healTargetBySelfHpPercent: 0
   cleanseCount: 0
+  allyNextAttackUp: 0
   healLowestBySelfHpPercent: 0
-  builderVersion: 49
+  builderVersion: 51

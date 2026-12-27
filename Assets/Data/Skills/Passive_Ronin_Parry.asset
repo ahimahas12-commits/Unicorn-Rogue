@@ -12,18 +12,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa8c3449399e64e12a6a0860ecf3fe97, type: 3}
   m_Name: Passive_Ronin_Parry
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
-  skillName: "\uD758\uB824 \uBCA0\uAE30"
-  description: "\uC801\uC758 \uACF5\uACA9\uC744 \uD68C\uD53C\uD558\uBA74 \uADF8 \uC801\uC5D0\uAC8C
-    \uBC18\uACA9\uD55C\uB2E4. (\uB77C\uC6B4\uB4DC\uB2F9 \uD69F\uC218 \uC81C\uD55C
-    \uC5C6\uC74C)\n\uACF5\uACA9 \uBC30\uC728 -(\uC18C)"
+  skillName: "\uBC1B\uC544 \uD758\uB9AC\uAE30"
+  description: "\uC801\uC758 \uACF5\uACA9\uC744 \uD68C\uD53C\uD558\uBA74 \uB2E4\uC74C\uC5D0
+    \uB9DE\uD788\uB294 \uACF5\uACA9\uC740 \uBC18\uB4DC\uC2DC \uCE58\uBA85\uD0C0."
   usableRow: 0
   trigger: 7
   chance: 100
-  effect: 1
+  effect: 52
   guardReduction: 50
-  counterPower: 80
+  counterPower: 100
   counterAccuracyMultiplier: 100
   requireHpAboveHalf: 0
+  requireEvasionUp: 0
   targetClass: 1
   damageMultiplier: 2
   value: 0
@@ -41,4 +41,4 @@ MonoBehaviour:
   selfSpeedPercent: 0
   selfGuardChance: 0
   selfGuardReduction: 0
-  builderVersion: 49
+  builderVersion: 51

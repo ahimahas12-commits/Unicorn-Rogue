@@ -15,7 +15,13 @@ namespace UnicornRogue.MainMenu
         public FormationView owner;
         public int slotIndex;
         public UIFrameAnimator anim;
-        [Tooltip("고르면 색이 바뀌는 그림 (출진 = 바닥, 대기 = 테두리)")]
+        [Tooltip("출진 칸의 이름표 (모든 유닛 그림보다 위에 그려진다). 적군 보기에서는 자리만 뒤집고 글은 뒤집지 않는다")]
+        public RectTransform plate;
+        [Tooltip("유닛 이름 (출진 = 발밑에 레벨과 함께, 대기 = 칸 안 아래)")]
+        public Text nameText;
+        [Tooltip("이름 뒤에 레벨도 (출진 칸)")]
+        public bool showLevel;
+        [Tooltip("고르면 색이 바뀌는 그림 (출진 = 발밑 고리, 대기 = 테두리)")]
         public Image frame;
         public Color normalColor = Color.white;
         public Color selectedColor = new Color(1f, 0.85f, 0.3f);
@@ -27,7 +33,8 @@ namespace UnicornRogue.MainMenu
         [Tooltip("상태 글 색: 보통 · 상처가 하나만 더 생기면 끝")]
         public Color statusColor = new Color(1f, 0.85f, 0.45f);
         public Color criticalColor = new Color(1f, 0.4f, 0.35f);
-        [Tooltip("HP 바 (빈 칸이면 숨김)")]
+        public Color lockedColor = new Color(0.45f, 0.47f, 0.54f);
+        [Tooltip("HP 바 (다친 유닛만)")]
         public GameObject hpRoot;
         [Tooltip("HP 바 채움 (왼쪽 기준, 가로 크기로 HP 비율 표시)")]
         public RectTransform hpFill;
@@ -42,10 +49,14 @@ namespace UnicornRogue.MainMenu
             if (statusText != null)
             {
                 statusText.text = has ? StatusOf(member) : locked ? "잠긴 칸" : "";
-                statusText.color = has && member.IsCritical ? criticalColor : statusColor;
+                statusText.color = !has ? lockedColor : member.IsCritical ? criticalColor : statusColor;
+                statusText.alignment = has ? TextAnchor.UpperCenter : TextAnchor.MiddleCenter; // "잠긴 칸"은 칸 가운데
             }
+            if (nameText != null)
+                nameText.text = !has ? "" : !showLevel ? member.data.unitName
+                    : (member.data.isLeader ? "★" : "") + (member.enemyElite ? Battle.BattleUnit.ElitePrefix : "") + $"{member.data.unitName} <size=18>Lv.{member.level}</size>";
             frame.color = selected ? selectedColor : normalColor;
-            if (hpRoot != null) hpRoot.SetActive(has);
+            if (hpRoot != null) hpRoot.SetActive(has && member.hpRatio < 1f);
             if (hpFill != null) hpFill.localScale = new Vector3(has ? Mathf.Clamp01(member.hpRatio) : 0f, 1f, 1f);
         }
 

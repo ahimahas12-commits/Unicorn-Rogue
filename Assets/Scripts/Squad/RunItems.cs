@@ -48,13 +48,25 @@ namespace UnicornRogue
             return -1;
         }
 
-        /// <summary>빈 출진 칸: 궁병 계열은 후열, 나머지는 전열 먼저 (없으면 다른 열, 모두 찼으면 -1).</summary>
+        /// <summary>
+        /// 빈 출진 칸: 궁병 계열은 후열, 나머지는 전열 먼저 (없으면 다른 열, 모두 찼으면 -1).
+        /// 같은 열에서는 앞뒤가 짝이 맞는 가로줄부터 (12-27: 후열은 바로 앞 칸의 전열이 막아 준다).
+        /// </summary>
         public static int FreeBattleSlot(SquadState squad, UnitData data)
         {
             bool back = PrTestSquad.IsBackUnit(data);
             for (int pass = 0; pass < 2; pass++)
+            {
+                bool wantFront = back != (pass == 0);
+                int any = -1;
                 for (int i = 0; i < SquadState.BattleSlots; i++)
-                    if (squad.IsEmpty(i) && SquadState.IsFront(i) != (back == (pass == 0))) return i;
+                {
+                    if (!squad.IsEmpty(i) || SquadState.IsFront(i) != wantFront) continue;
+                    if (!squad.IsEmpty((i + SquadState.FrontSlots) % SquadState.BattleSlots)) return i;
+                    if (any < 0) any = i;
+                }
+                if (any >= 0) return any;
+            }
             return -1;
         }
 

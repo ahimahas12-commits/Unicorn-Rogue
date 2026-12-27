@@ -76,8 +76,17 @@ namespace UnicornRogue
         [Header("배울 수 있는 스킬 (각 3개)")]
         [Tooltip("첫 기술은 처음부터, 나머지는 병법서로 해금하고 기술마다 한 번 강화한다 (적은 Lv.1 / 8 / 15에 열림, 강화 없음)")]
         public ActiveSkillData[] learnableActives = new ActiveSkillData[3];
+        [Tooltip("아군이 쓰는 액티브 3개 (12-27): 기력이 적게 드는 것부터. 비어 있으면 위의 것을 그대로 쓴다. 적은 늘 위의 것 (1번 메뉴가 채움)")]
+        public ActiveSkillData[] allyActives = new ActiveSkillData[0];
         [Tooltip("보스 장수의 패시브 (이긴 횟수 · 웨이브 데이터로 정함). 다른 유닛은 고유 패시브 하나만 쓴다")]
         public PassiveSkillData[] learnablePassives = new PassiveSkillData[3];
+
+        /// <summary>아군이 쓰는 i번째 액티브 (없으면 null). 적은 learnableActives를 쓴다.</summary>
+        public ActiveSkillData AllyActive(int i)
+        {
+            var list = allyActives != null && allyActives.Length > 0 ? allyActives : learnableActives;
+            return list != null && i >= 0 && i < list.Length ? list[i] : null;
+        }
 
         /// <summary>액티브 1·2·3번째를 배우는 레벨 (12-22부터 적만 — 아군은 숙련도로만 연다).</summary>
         public static readonly int[] ActiveLearnLevels = { 1, 8, 15 };

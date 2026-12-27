@@ -58,8 +58,11 @@ namespace UnicornRogue
         LowHpInfantryFirst, // HP가 절반 아래인 보병 계열 적 우선 (열 상관없이, HP 비율 낮은 순), 없으면 전열 우선
         BoundFirst,   // 묶인 적 우선 (열 상관없이), 없으면 전열 우선 (몰이 돌격)
         AnyRow,       // 전열 · 후열 아무나 (비차 던지기). 자동이면 아직 안 묶인 적 중 공격이 가장 높은 적
+        BrokenFirst,  // 무너진 적 우선 (열 상관없이), 없으면 전열 우선 (약점 사격)
     }
-    // 참고: 전열 우선 · 후열 우선 · 기절 우선(없을 때)은 고른 열 안에서 표식 걸린 적을 먼저 노린다 (기본 규칙).
+    // 참고: 대상이 여럿이면 표식 걸린 적을 먼저 노린다 (기본 규칙).
+    // 열 규칙 (12-27): 근접 무기는 바로 앞 칸의 적이 버티고 있으면 그 뒤의 적을 칠 수 없다 (BattleSimulator.CanReach).
+    //   '전열 우선'은 플레이어라면 앞이 뚫린 후열도 고를 수 있고 (자동 · 적은 전열부터), 근접의 '후열 우선'은 앞이 뚫린 후열 먼저 · 없으면 전열이다.
 
     /// <summary>패시브가 발동하는 때.</summary>
     public enum PassiveTrigger
@@ -77,7 +80,8 @@ namespace UnicornRogue
         SelfAttackedByWeapon, // 내가 (weaponType) 무기로 공격받았을 때 (맞든 빗나가든) — 하후돈 화살 반격
         SelfAttackedByClass,  // 내가 (targetClass) 유닛에게 공격받았을 때 (맞든 빗나가든) — 동주병 창 세우기
         AllyEvaded,           // (다른) 아군이 적의 공격을 회피했을 때 — 그림자 사수 덤불 엄호
-        FrontAllyHit,         // 전열의 (다른) 아군이 자기 차례의 공격으로 적을 맞혔을 때 (행동 1번에 1번) — 의용궁병 연계 사격
+        FrontAllyHit,         // 전열의 (다른) 아군이 자기 차례의 공격으로 적을 맞혔을 때 (행동 1번에 1번) — 장착 아이템 낙봉파의 활
+        FrontAllyCrit,        // 전열의 (다른) 아군이 자기 차례의 공격으로 치명타를 냈을 때 (행동 1번에 1번) — 의용궁병 연계 사격
     }
 
     /// <summary>패시브의 효과.</summary>
@@ -135,6 +139,7 @@ namespace UnicornRogue
         DefenseDownOnBreakChip, // 내가 버팀칸을 깎은 적은 그 적의 행동 2번 동안 방어 -value% (단창기병 흔들기)
         DefensePerRowAlly,    // 같은 열의 다른 아군 1명마다 (병종 상관없이) 자신 방어 +value% (장착 아이템 대열 깃발)
         LastStandSelf,        // 전투마다 한 번, 쓰러질 피해를 받아도 HP 1로 버틴다 (장착 아이템 낙성의 인장)
+        SureCritAfterEvade,   // 적의 공격을 회피하면 다음에 맞히는 공격은 반드시 치명타 (낭인 받아 흘리기)
     }
 
     /// <summary>리더 효과 종류.</summary>
@@ -170,6 +175,7 @@ namespace UnicornRogue
             if (d == 0) return "";
             string sign = d > 0 ? "+" : "-";
             int a = System.Math.Abs(d);
+            if (d >= 100) return d >= 200 ? "+++++(최강)" : "++++(특대)"; // 기력을 쓰는 큰 기술 (12-27)
             string size = a >= 60 ? "대" : a >= 40 ? "중" : "소";
             int n = a >= 60 ? 3 : a >= 40 ? 2 : 1;
             return new string(sign[0], n) + $"({size})";
@@ -246,8 +252,38 @@ namespace UnicornRogue
             string w = "";
             if (d.weaknesses != null) foreach (var x in d.weaknesses) w += WeaponChip(x);
             if (w == "") w = "없음";
-            int slots = d.breakSlots > 0 ? d.breakSlots : (d.isLeader ? 4 : 3);
-            return $"{w}  <color=#BBBBBB>버팀칸 {slots}</color>";
+            return $"{w}  <color=#BBBBBB>버팀칸 {BreakSlotsOf(d)}</color>";
+        }
+
+        private static int BreakSlotsOf(UnitData d) => d.breakSlots > 0 ? d.breakSlots : (d.isLeader ? 4 : 3);
+
+        /// <summary>편성 화면의 약점 한 줄: "약점 도끼 활 · 버팀 ■■■" (12-27).</summary>
+        public static string WeaknessShort(UnitData d)
+        {
+            if (d == null) return "";
+            string w = "";
+            if (d.weaknesses != null) foreach (var x in d.weaknesses) w += (w == "" ? "" : " ") + WeaponChip(x).Replace("[", "").Replace("]", "");
+            return $"약점 {(w == "" ? "없음" : w)} · 버팀 <color=#FFD94D>{new string('■', BreakSlotsOf(d))}</color>";
+        }
+
+        /// <summary>
+        /// 설명에서 효과만 한 줄로 (12-27, 편성의 한 줄 목록). 누구나 하는 말 ("적 하나를 공격한다.")과 공격 배율 · 괄호 도움말은 빼고, 전체는 마우스를 올리면 보인다.
+        /// </summary>
+        public static string OneLine(string desc)
+        {
+            if (string.IsNullOrEmpty(desc)) return "";
+            const string plain = "적 하나를 공격한다.";
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (var raw in desc.Split('\n'))
+            {
+                // 괄호로 덧붙인 말을 뺀다. "+(소)" 같은 배율 표시는 남긴다
+                string l = System.Text.RegularExpressions.Regex.Replace(raw, @"\s*(?<![+\-−])\((?:[^()]|\([^()]*\))*\)", "").Trim();
+                if (l == "" || l.StartsWith("공격 배율") || l.StartsWith("명중 배율") || l.StartsWith("단점:")) continue;
+                parts.Add(l);
+            }
+            string s = string.Join(" ", parts);
+            if (s.StartsWith(plain) && s.Length > plain.Length) s = s.Substring(plain.Length).Trim();
+            return s.EndsWith(".") ? s.Substring(0, s.Length - 1) : s;
         }
 
         /// <summary>자동 모드 · 적이 이 기술을 쓸 때 노리는 대상 (스킬 설명 끝의 회색 한 줄).</summary>
@@ -265,6 +301,7 @@ namespace UnicornRogue
                 case TargetRule.BackFirst:                t = "후열 적 (표식 걸린 적 먼저)"; break;
                 case TargetRule.LowestHpFrontFirst:       t = "전열에서 HP가 가장 낮은 적"; break;
                 case TargetRule.HighestEvasionFrontFirst: t = "전열에서 회피가 가장 높은 적"; break;
+                case TargetRule.BrokenFirst:              t = "무너진 적 먼저, 없으면 전열"; break;
                 case TargetRule.BoundFirst:               t = "묶인 적 먼저, 없으면 전열"; break;
                 case TargetRule.AnyRow:                   t = "전열 · 후열 아무나"; break;
                 case TargetRule.LowHpInfantryFirst:       t = "HP가 절반 아래인 보병 먼저, 없으면 전열"; break;

@@ -77,8 +77,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: a54fe56cb0dce4876917474b85f3f4df, type: 2}
   - {fileID: 11400000, guid: e34de2cf6e7964439ac5292eed5d209e, type: 2}
   - {fileID: 11400000, guid: ce13aecb1882f481eb1bdf3dcad0d756, type: 2}
+  allyActives: []
   learnablePassives:
   - {fileID: 11400000, guid: 293c58a1dc92f4f8cbfd8509ece5a1e6, type: 2}
   - {fileID: 11400000, guid: 1f8d0a669b8c6446da5789f4579892a8, type: 2}
   - {fileID: 11400000, guid: 1d7de8ee463c54feab24757a6d8c355c, type: 2}
-  builderVersion: 49
+  builderVersion: 51

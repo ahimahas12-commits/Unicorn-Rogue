@@ -294,32 +294,43 @@ namespace UnicornRogue
 
         // ── 점령 ──
 
+        /// <summary>결과 화면 왼쪽 아래에 보일 땅: 수비가 얼마나 줄었나 / 손에 넣었나. change = 결과를 땅에 반영하는 일.</summary>
+        private void ReportLand(WaveReport r, int t, System.Action change)
+        {
+            int level = homeLevel, before = Defense(t);
+            bool mine = IsMine(t), calm = t == HomeLand && IsHomeCalm;
+            change?.Invoke();
+            if (calm || lands == null || t < 0) return; // 평정한 신야: 보일 것이 없다
+            r.landName = LandName(t);
+            if (t == HomeLand && homeLevel > level) r.landCaption = IsHomeCalm ? "평정!" : $"산적 {homeLevel}단계 토벌!";
+            else if (t != HomeLand && !mine && IsMine(t)) r.landCaption = "우리 땅이 되었다!";
+            else if (IsCapital(t)) r.landCaption = "성문이 다시 닫혔다";
+            else
+            {
+                r.defenseMax = MaxDefense(t);
+                r.defenseBefore = before;
+                r.defenseAfter = Defense(t);
+            }
+            r.landWon = r.landCaption != "" && r.outcome == WaveOutcome.Won;
+        }
+
         /// <summary>이긴 결과를 땅에 반영한다: 수비 깎기 · 땅 얻기 · 신야 토벌 단계. EndWave 전에 부른다.</summary>
         private void WinLand(int t, bool boss, List<string> lines)
         {
             var land = lands[t];
-            string name = LandName(t);
             if (t == HomeLand && boss)
             {
                 if (homeLevel < HomeSlotCount - 1) homeLevel++;
                 land.defense = MaxDefense(t);
-                lines.Add(IsHomeCalm
-                    ? $"산적두목을 완전히 물리쳤다! {name} 평정! 이제 두목은 나타나지 않는다."
-                    : $"산적두목이 크게 다쳐 달아났다! 남은 산적들이 더 날래게 무리를 짓는다… 산적 토벌 {homeLevel + 1}단계 / {HomeLevelCount}");
-                if (IsHomeCalm)
-                {
-                    HintOrigins(t);
-                    SettleEvents(lines);
-                }
+                lines.Add(IsHomeCalm ? "이제 두목은 나타나지 않는다." : "산적두목이 크게 다쳐 달아났다! 남은 산적들이 다시 무리를 짓는다.");
+                if (IsHomeCalm) HintOrigins(t);
+                SettleEvents(lines);
                 return;
             }
             if (t == HomeLand && IsHomeCalm) return; // 평정한 뒤에는 수비가 없다
             if (!boss)
             {
-                int before = land.defense;
-                land.defense = Mathf.Max(0, before - (attackingRoute != null ? attackingRoute.defenseDown : 1));
-                string who = t == HomeLand ? $"{name} 산적" : name;
-                lines.Add($"{who} 수비 {before} → {land.defense}");
+                land.defense = Mathf.Max(0, land.defense - (attackingRoute != null ? attackingRoute.defenseDown : 1));
                 if (land.defense > 0) return;
                 if (HasGeneral(t))
                 {
@@ -347,7 +358,6 @@ namespace UnicornRogue
             }
             TakeLand(t);
             factions[f].taken++;
-            lines.Add($"<color=#ffd27a>{Korean.With(LandName(t), "을", "를")} 손에 넣었다!</color> 이제 우리 땅이다.");
             if (capital) Surrender(f, lines);
             if (IsDestroyed(f)) lines.Add($"{Korean.With(fa.factionName, "이", "가")} 멸망했다!");
             else if (IsBig(f) && !wasOpen && OuterLeft(f) == 0) lines.Add($"{(OuterLands(f).Count == 0 ? $"{fa.factionName}의 바깥 땅을 모두 뺏었다." : $"{fa.factionName}이 크게 흔들린다.")} 본거지 {Korean.With(fa.regionName, "이", "가")} 열렸다!");
@@ -377,9 +387,9 @@ namespace UnicornRogue
         /// <summary>장수에게 전멸: 수비가 조금 회복된다 (본거지는 수비가 없다).</summary>
         private void LoseToGeneral(int t, List<string> lines)
         {
-            if (IsCapital(t)) { lines.Add($"{LandName(t)}의 성문이 다시 닫혔다."); return; }
+            if (IsCapital(t)) return;
             lands[t].defense = Mathf.Min(MaxDefense(t), DefenseAfterBossLoss);
-            lines.Add((t == HomeLand ? "산적두목이 의기양양하게 산채로 돌아갔다." : "적의 장수가 의기양양하게 돌아갔다.") + $" {LandName(t)} 수비가 {lands[t].defense}칸으로 회복되었다.");
+            lines.Add((t == HomeLand ? "산적두목이 의기양양하게 산채로 돌아갔다." : "적의 장수가 의기양양하게 돌아갔다."));
         }
 
         // ── 빈 땅 · 쉬기 ──
@@ -474,7 +484,7 @@ namespace UnicornRogue
                 turnEvents.Add(new NewsItem(rescue ? NewsKind.Danger : NewsKind.Info,
                     $"{Korean.With(general.unitName, "이", "가")} {Korean.To(LandName(p.generalLand))} 옮겼다",
                     rescue ? "우리가 치던 땅을 구하러 왔다. 수비를 무너뜨리면 장수와 싸워야 한다." : $"{Korean.With(LandName(from), "은", "는")} 이제 장수가 없다.",
-                    general, NewsAction.Land, p.generalLand));
+                    general, NewsAction.Land, p.generalLand) { movedFrom = from });
             }
         }
 

@@ -19,6 +19,8 @@ namespace UnicornRogue
         public NewsAction action;
         /// <summary>action이 Land일 때 땅 번호, Recruit일 때 부대 번호 (-1 = 지금 부대 그대로)</summary>
         public int target = -1;
+        /// <summary>장수가 땅을 옮긴 소식일 때 떠난 땅 (도착한 땅 = target, 아니면 -1). 일지를 닫으면 지도에서 걸어가는 모습을 보여준다</summary>
+        public int movedFrom = -1;
 
         public NewsItem(NewsKind kind, string title, string detail, UnitData unit, NewsAction action = NewsAction.None, int target = -1)
         {
@@ -140,14 +142,15 @@ namespace UnicornRogue
             return $"내 땅 {LandCount(OwnerMe)}곳  ·  {data.playerRegionName} 산적  {bandit}";
         }
 
-        /// <summary>다음에 싸울 만한 땅: 신야를 평정하기 전에는 신야, 그 뒤에는 갈 수 있는 적 땅 중 적 레벨이 가장 낮은 곳 (없으면 NoLand).</summary>
+        /// <summary>다음에 싸울 만한 땅: 산적 토벌 이벤트 동안은 신야, 그 뒤에는 갈 수 있는 적 땅 중 적 레벨이 가장 낮은 곳. 없으면 신야의 남은 산적, 그것도 없으면 NoLand.</summary>
         public int NextGoal()
         {
-            if (HomeStage != null && !IsHomeCalm) return HomeLand;
+            bool bandits = HomeStage != null && !IsHomeCalm;
+            if (bandits && (!HasEvents || doneEvents.Count == 0)) return HomeLand;
             int best = NoLand;
             for (int t = 0; t < lands.Length; t++)
                 if (t != HomeLand && CanAttackLand(t) && (best < 0 || EnemyLevel(t, NextRoute(t, 0)) < EnemyLevel(best, NextRoute(best, 0)))) best = t;
-            return best;
+            return best == NoLand && bandits ? HomeLand : best;
         }
 
         /// <summary>전황 일지 오른쪽 아래에 보일 땅: 방금 싸운 곳. 그곳을 얻었으면 다음 목표.</summary>

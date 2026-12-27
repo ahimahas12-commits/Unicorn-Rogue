@@ -8,76 +8,67 @@ using UnityEngine.UI;
 namespace UnicornRogue.Battle
 {
     /// <summary>
-    /// 수동 모드의 명령 칸 (전투 기록 자리에 대신 보인다). 오브젝트는 빌드 스크립트가 만든다.
-    ///   배치 (12-21): 안 왼쪽 = 차례인 아군 그림 · 이름 · HP, 안 오른쪽 끝 = 겨눈 적 그림 · 이름 · HP,
-    ///   가운데 = 스킬 [1] [2] [3] 가로 + [회유] [방어], 그 아래 설명 (자리 점 · 수치 · 예상 피해 · 효과 · 특징) / 전리품.
-    ///   바깥 위 왼쪽 = 아군 버프 · 디버프 네모, 바깥 위 오른쪽 = 겨눈 적의 네모.
-    ///   명중 · 치명 · 예상 피해 = 전장의 겨눈 적 바로 아래 작은 창 (대상을 바꾸면 따라감).
-    ///   1) 차례인 아군 발밑에 꺽쇠 → 스킬에 마우스를 올리거나 키보드 커서를 두면 설명 카드
-    ///   2) 스킬을 고르면 (클릭 또는 키보드 1 · 2 · 3) 고를 수 있는 적 발밑에 빨간 꺽쇠가 깜빡임
-    ///   3) 적을 클릭하면 결정. 오른쪽 클릭 · Esc · Backspace · [뒤로] = 스킬 다시 고르기
-    /// 키보드: 스킬 ←→ (얇은 테두리 = 커서) + 스페이스/엔터 → 대상 ↑↓(위·가운데·아래) ←→(전열·후열) + 스페이스/엔터
+    /// 수동 모드의 명령 칸 (12-27 카드 모양, GDD 12.22). 상자 없이 화면 아래에 뜬다. 오브젝트는 빌드 스크립트가 만든다.
+    ///   왼쪽 = 차례인 아군의 큰 그림 · 이름 · 기력 구슬, 가운데 = 기술 카드 3장, 그 오른쪽 = [회유] (리더만) · [방어] 카드.
+    ///   카드에 마우스를 잠깐 올려 두면 (또는 ←→로 옮기고 잠깐 두면) 카드 위에 자세한 설명.
+    ///   전장: 지금 기술이 닿지 않는 적은 어둡게, 겨눈 적은 빛 + 화살 + 옆에 큰 예상 피해. 겨눈 적에게 잠깐 머물면 (또는 Tab) 자세한 수치.
+    ///   1) 카드 고르기 (클릭 또는 키보드 1 · 2 · 3) → 2) 빨간 고리가 켜진 적 고르기. 오른쪽 클릭 · Esc · Backspace · [뒤로] = 다시 고르기
+    /// 키보드: 스킬 ←→ (흰 테두리 = 커서) + 스페이스/엔터 → 대상 ↑↓(위·가운데·아래) ←→(전열·후열) + 스페이스/엔터
     /// 스킬 3개 오른쪽에 [회유] (PR 리더, 키 4) · [방어] (모든 유닛, 키 5, 늘 오른쪽 끝, 12-22). 가로 한 줄이라 ←→로 모두 오간다 (12-21).
     /// [방어]는 고른 뒤 스페이스/엔터 (또는 한 번 더 클릭)로 결정.
+    /// 리더가 아닌 유닛은 [회유] 자리에 [교대] (키 R, 12-27): 누르면 기술 카드 자리에 대기 유닛 카드가 뜨고, 하나를 고르면 바로 교대.
     /// </summary>
     public class BattleCommandPanel : MonoBehaviour
     {
         [Header("빌드 스크립트가 연결")]
-        public Button[] skillButtons;
-        public Text[] skillLabels;
-        public Text titleText;
-        public Text descText;
+        [Tooltip("기술 카드 3장 · [회유] · [방어] 카드")]
+        public SkillCardView[] skillCards;
+        public SkillCardView persuadeCard;
+        public SkillCardView defendCard;
+        public SkillCardView swapCard;
+        [Tooltip("[교대]를 고르면 기술 카드 자리에 뜨는 대기 유닛 카드")]
+        public BenchCardView[] benchCards;
+        [Tooltip("[방어] 카드 자리: 회유 · 교대 카드가 없을 때 / 있을 때 (늘 맨 오른쪽)")]
+        public Vector2 defendAlone;
+        public Vector2 defendBeside;
+        [Tooltip("기술 그림이 없을 때 쓰는 무기 그림 (WeaponType 순서: 검 · 창 · 활 · 도끼)")]
+        public Sprite[] weaponIcons;
         public Button backButton;
-        [Tooltip("키보드 커서 (스킬 버튼마다 얇은 테두리, 꺼둔 상태로 둔다)")]
-        public Outline[] skillCursors;
         [Tooltip("연출 중에는 명령 칸 전체를 어둡게 하고 입력을 막는다 (GDD 18.1)")]
         public CanvasGroup group;
-        [Tooltip("대상을 고를 때 예상: 명중 · 피해 · 치명 · 버팀칸 (GDD 18.2)")]
-        public Text previewText;
         [Tooltip("연출 중 어둡게 할 때의 투명도")]
         public float idleAlpha = 0.4f;
+        [Tooltip("명령 칸이 보이는 동안 숨길 대화 · 기록 상자")]
+        public GameObject hideWhileOpen;
+        [Tooltip("차례인 유닛에서 겨눈 적까지 바닥 화살 (전장)")]
+        public AimArrow aimArrow;
 
-        [Header("차례인 유닛 (명령 칸 바깥 왼쪽 위, 빌드 스크립트가 연결)")]
+        [Header("차례인 유닛 (왼쪽 아래, 빌드 스크립트가 연결)")]
         public GameObject actorRoot;
-        public Image actorPortrait;
+        [Tooltip("큰 그림 (움직임). 말 탄 유닛은 키가 커서 더 내리고 조금 줄인다")]
+        public UIFrameAnimator actorPicture;
+        public Vector2 actorPicturePosition;
+        public float actorPictureSize = 1200f;
+        public Vector2 cavalryPicturePosition;
+        public float cavalryPictureSize = 1100f;
         public Text actorName;
-        public Text actorHpText;
-        [Tooltip("HP 막대 채움 (왼쪽 기준, 가로 크기로 비율)")]
-        public RectTransform actorHpFill;
-        public Text actorStatusText;
-        [Tooltip("걸린 상태 네모 (HP 바 위와 같은 한 글자 + 색, 12-20)")]
-        public GameObject[] actorChips;
-        public Image[] actorChipImages;
-        public Text[] actorChipTexts;
-        [Tooltip("아군 네모를 담은 칸 (명령 칸 바깥 왼쪽 위, 네모가 하나도 없으면 숨김)")]
-        public GameObject actorChipRoot;
+        [Tooltip("기력 구슬 3개 (왼쪽부터)")]
+        public Image[] actorEnergyPips;
+        [Tooltip("글자에 쓰는 기력 색 · 빈 구슬 색")]
+        public Color energyColor = new Color(0.4f, 0.82f, 1f, 1f);
+        public Color energyEmptyColor = new Color(0.25f, 0.27f, 0.32f, 1f);
 
-        [Header("겨눈 적 (명령 칸 바깥 오른쪽 위, 12-20). 명중 · 피해 줄(previewText)도 이 칸 안에")]
-        public GameObject targetRoot;
-        public Image targetPortrait;
+        [Header("자세히 (마우스를 잠깐 올려 두면)")]
+        [Tooltip("몇 초 머물면 뜨나")]
+        public float detailDelay = 0.5f;
+        [Tooltip("겨눈 적 자세히 창 (HP · 치명 · 디버프 확률 · 피해 이유). 세로 자리는 겨눈 적을 따라간다")]
+        public RectTransform targetBox;
         public Text targetName;
-        public Text targetHpText;
-        [Tooltip("HP 막대 채움 (왼쪽 기준, 가로 크기로 비율)")]
-        public RectTransform targetHpFill;
-        [Tooltip("HP 아래: 예상 피해 (12-24)")]
-        public Text targetDamageText;
-        [Tooltip("예상 피해 왼쪽: 실제 명중률 (12-25)")]
-        public Text targetHitText;
-        [Tooltip("명중률 아래: 맞았을 때 디버프가 걸릴 확률 (한 줄에 하나, 12-25)")]
-        public Text targetStatusText;
-        [Tooltip("그 아래: 피해가 늘거나 줄어든 이유 (한 줄에 하나)")]
-        public Text targetDamageNotes;
-        [Tooltip("겨눈 적이 없을 때 오른쪽 칸 안내 글")]
-        public Text targetEmptyText;
-        [Tooltip("겨눈 적의 걸린 상태 네모 (명령 칸 바깥 오른쪽 위, 12-21)")]
-        public GameObject targetChipRoot;
-        public GameObject[] targetChips;
-        public Image[] targetChipImages;
-        public Text[] targetChipTexts;
-        [Tooltip("겨눈 적 바로 아래 작은 창 (명중 · 치명 · 예상 피해, previewText가 안에 있음)")]
-        public RectTransform aimPopup;
-        [Tooltip("작은 창 위 끝을 유닛 칸 중심에서 얼마나 아래에 둘까 (월드 단위)")]
-        public float aimPopupDrop = 1.45f;
+        public Text targetDetail;
+        [Tooltip("창 위 끝을 유닛 칸 중심에서 얼마나 아래에 둘까 (월드 단위)")]
+        public float targetBoxDrop = 0.82f;
+        [Tooltip("창 아래 끝이 화면 아래에서 이보다 내려가지 않는다 (카드 · 버튼을 가리지 않게)")]
+        public float targetBoxFloor = 290f;
 
         [Header("전리품 (오른쪽 절반, [전리품] 버튼을 눌렀을 때만 — 연출 중에도 보임)")]
         public GameObject lootRoot;
@@ -85,44 +76,28 @@ namespace UnicornRogue.Battle
         public Button lootButton;
         public Text lootButtonLabel;
 
-        [Header("스킬 설명 (명령 칸 오른쪽 절반, 빌드 스크립트가 연결)")]
-        public GameObject card;
-        public Text cardName;
+        [Header("기술 설명 창 (카드 위에 뜬다, 빌드 스크립트가 연결)")]
+        public RectTransform card;
+        [Tooltip("설명 창이 화면 밖으로 나가지 않는 가운데 자리의 범위 (왼쪽 · 오른쪽)")]
+        public Vector2 cardRangeX;
         [Tooltip("쓰는 자리 점: 0 = 후열, 1 = 전열 (화면 왼쪽부터)")]
         public Image[] useDots;
         [Tooltip("노리는 자리 점: 0 = 적 전열, 1 = 적 후열")]
         public Image[] targetDots;
-        [Tooltip("효과 줄 (기절 · 표식 … 색 글자). 비어 있으면 설명 칸 맨 위에 함께 적는다 (12-22)")]
-        public Text cardStats;
         [Tooltip("대상 (레이블 작게 회색 + 값 크게 색)")]
         public Text cardTargetValue;
         public Text cardDamage;
         public Text cardPower;
         public Text cardAccuracy;
         public Text cardCrit;
-        [Tooltip("대상을 골랐을 때: 그 적에게 명중 · 피해 · 치명")]
-        public Text cardTarget;
         public Text cardDesc;
         public Color useDotColor = new Color(1f, 0.85f, 0.3f, 1f);
         public Color targetDotColor = new Color(1f, 0.35f, 0.3f, 1f);
         public Color offDotColor = new Color(0.3f, 0.3f, 0.34f, 1f);
 
-        [Header("회유 (PR 모드, 리더 차례에만, GDD 19장 · 빌드 스크립트가 연결)")]
-        public Button persuadeButton;
-        public Text persuadeLabel;
-        public Outline persuadeCursor;
-        public Color persuadeColor = new Color(0.22f, 0.45f, 0.32f, 0.95f);
-
-        [Header("방어 (모든 유닛의 기본 명령, 12-21 · 빌드 스크립트가 연결)")]
-        public Button defendButton;
-        public Text defendLabel;
-        public Outline defendCursor;
-        public Color defendColor = new Color(0.3f, 0.42f, 0.55f, 0.95f);
-
-        [Header("색")]
-        public Color normalColor = new Color(0.25f, 0.3f, 0.4f, 0.95f);
-        public Color selectedColor = new Color(0.85f, 0.55f, 0.2f, 1f);
-        public Color disabledColor = new Color(0.2f, 0.2f, 0.22f, 0.9f);
+        [Header("회유 (GDD 19장)")]
+        public Color persuadeAimColor = new Color(0.5f, 1f, 0.6f, 1f);
+        public Color blockedTextColor = new Color(1f, 0.55f, 0.48f, 1f);
 
         /// <summary>고른 스킬 · 대상 (Choose가 끝난 뒤). Cancelled면 둘 다 무시하고 규칙대로.</summary>
         public ActiveSkillData ChosenSkill { get; private set; }
@@ -136,25 +111,32 @@ namespace UnicornRogue.Battle
         /// <summary>[방어]를 골랐다 (차례를 넘기고 다음 행동까지 받는 피해 −50%, ChosenSkill · ChosenTarget = null).</summary>
         public bool ChosenDefend { get; private set; }
 
+        /// <summary>교대로 들어올 수 있는 대기 유닛 (컨트롤러가 Choose 전에 정한다. null = 이번 차례에 [교대]를 보이지 않음: 리더 차례 등)</summary>
+        public List<SquadMember> SwapBench { get; set; }
+        /// <summary>[교대]로 고른 대기 유닛 (없으면 null). ChosenSkill · ChosenTarget = null.</summary>
+        public SquadMember ChosenSwap { get; private set; }
+
         /// <summary>[회유]의 버튼 번호 (스킬 1~3 다음, 키보드 4, 12-22 순서 바꿈)</summary>
         public const int PersuadeIndex = 3;
         /// <summary>[방어]의 버튼 번호 (맨 오른쪽, 키보드 5)</summary>
         public const int DefendIndex = 4;
-        public const string DefendLabel = "방어 <size=16><color=#bbbbbb>[5]</color></size>";
-        public const string PersuadeLabel = "회유 <size=16><color=#bbbbbb>[4]</color></size>";
+        /// <summary>[교대]의 버튼 번호 (키보드 R, 회유 자리)</summary>
+        public const int SwapIndex = 5;
 
         private static bool IsPersuade(int i) => i == PersuadeIndex;
         private static bool IsDefend(int i) => i == DefendIndex;
-        /// <summary>스킬 오른쪽 세로 칸 (방어 · 회유)인가</summary>
-        private static bool IsSide(int i) => IsDefend(i) || IsPersuade(i);
+        private static bool IsSwap(int i) => i == SwapIndex;
+        /// <summary>적을 겨누지 않는 명령 (방어 · 교대)</summary>
+        private static bool NoTarget(int i) => IsDefend(i) || IsSwap(i);
 
         /// <summary>지금 고를 수 있는 버튼인가 (스킬: 열이 맞음 · 방어: 늘 · 회유: 이번 차례에 허락됨)</summary>
         private bool Usable(int i) =>
             IsDefend(i) ? actor != null
+            : IsSwap(i) ? SwapBench != null && SwapBlocked() == ""
             : IsPersuade(i) ? PersuadeAllowed : i >= 0 && i < skills.Count && BattleSimulator.CanUseNow(actor, skills[i]);
 
         /// <summary>마우스를 올린 버튼 번호가 실제 있는 버튼인가</summary>
-        private bool ValidIndex(int i) => i >= 0 && (i < skills.Count || IsDefend(i) || (IsPersuade(i) && PersuadeAllowed));
+        private bool ValidIndex(int i) => i >= 0 && (i < skills.Count || IsDefend(i) || (IsPersuade(i) && PersuadeAllowed) || (IsSwap(i) && SwapBench != null));
 
         private BattleSimulator sim;
         private BattleUnit actor;
@@ -201,37 +183,52 @@ namespace UnicornRogue.Battle
         /// <summary>[방어] 버튼 (한 번 = 고르기, 고른 상태에서 한 번 더 = 결정)</summary>
         public void OnClickDefend() { pendingPick = DefendIndex; }
 
+        /// <summary>[교대] 버튼</summary>
+        public void OnClickSwap() { pendingPick = SwapIndex; }
+
+        /// <summary>대기 유닛 카드를 눌렀다 = 바로 교대</summary>
+        public void OnClickBench(int i) { benchPick = i; }
+
+        /// <summary>대기 유닛 카드에 마우스를 올렸다: 커서를 옮긴다</summary>
+        public void OnHoverBench(int i)
+        {
+            if (!IsChoosing || !IsSwap(selected) || !BenchUsable(i)) return;
+            benchCursor = i;
+            ShowCards();
+        }
+
         /// <summary>[전리품] 버튼 (오른쪽 버튼 줄, 12-22): 그 위 작은 전리품 창을 켜고 끈다.</summary>
         public void OnClickLoot()
         {
             lootOpen = !lootOpen;
-            UpdateRight();
+            UpdateLoot();
         }
 
         private bool lootOpen;
 
-        /// <summary>기술 설명 = 고르는 중에만. 전리품 창 = [전리품] 버튼으로 따로 켜고 끈다 (12-22).</summary>
-        private void UpdateRight()
+        /// <summary>전리품 창 = [전리품] 버튼으로 켜고 끈다 (12-22).</summary>
+        private void UpdateLoot()
         {
-            if (card != null) card.SetActive(IsChoosing && hasCard);
             if (lootRoot != null) lootRoot.SetActive(lootOpen);
             if (lootButton != null) lootButton.gameObject.SetActive(true);
             if (lootButtonLabel != null) lootButtonLabel.text = lootOpen ? "전리품 닫기" : "전리품";
         }
 
-        private bool hasCard;
         public void OnClickBack() => backRequested = true;
 
         public void OnHoverSkill(int i)
         {
             hovered = i;
+            detailSince = Time.unscaledTime;
+            browsing = false;
             // 마우스를 올린 스킬로 키보드 커서도 옮긴다 (못 쓰는 스킬은 설명만)
-            if (IsChoosing && selected < 0 && Usable(i))
+            if (!IsChoosing || selected >= 0) return;
+            if (Usable(i))
             {
                 cursor = i;
-                ShowSkillButtons();
+                ShowCards();
             }
-            if (IsChoosing && selected < 0) { RefreshDesc(); PreviewSkillTargets(); }
+            PreviewSkillTargets();
         }
 
         /// <summary>
@@ -243,10 +240,11 @@ namespace UnicornRogue.Battle
             ClearMarkers();
             int i = ValidIndex(hovered) ? hovered : cursor;
             if (!Usable(i)) return;
-            if (IsDefend(i)) return; // 방어: 노리는 적 없음
+            if (NoTarget(i)) return; // 방어 · 교대: 노리는 적 없음
             if (IsPersuade(i)) { ShowPersuadeAll(); return; }
             foreach (var u in sim.SelectableTargets(actor, skills[i]))
                 if (u.IsAlive && views.TryGetValue(u, out var v)) v.SetTargetMarker(1);
+            ShowBlocked(skills[i]);
         }
 
         /// <summary>고르기를 그만둔다 (자동 모드로 바꿈 · 리셋). Choose는 다음 프레임에 Cancelled로 끝난다.</summary>
@@ -262,8 +260,7 @@ namespace UnicornRogue.Battle
             ClearPreviews();
             if (views != null && actor != null && views.TryGetValue(actor, out var v)) v.SetTurnMarker(false);
             IsChoosing = false;
-            ShowTarget(null);
-            SetTargetLine("");
+            HideDetails();
             gameObject.SetActive(false);
         }
 
@@ -279,6 +276,8 @@ namespace UnicornRogue.Battle
             ChosenTarget = null;
             ChosenPersuade = false;
             ChosenDefend = false;
+            ChosenSwap = null;
+            benchPick = benchCursor = -1;
             Cancelled = false;
             abortRequested = false;
             backRequested = false;
@@ -290,7 +289,8 @@ namespace UnicornRogue.Battle
             Paused = false;
             gameObject.SetActive(true);
             SetLocked(false);
-            if (previewText != null) previewText.text = "";
+            HideDetails();
+            browsing = false;
 
             skills.Clear();
             skills.AddRange(BattleSimulator.ManualSkills(actor));
@@ -299,11 +299,9 @@ namespace UnicornRogue.Battle
             if (cursor < 0 || !BattleSimulator.CanUseNow(actor, skills[cursor])) cursor = FirstUsable();
             targetCursor = null;
             lastMouse = Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero;
-            ShowSkillButtons();
+            ShowCards();
             if (views.TryGetValue(actor, out var av)) av.SetTurnMarker(true);
-            ShowActor(actor, true);
-            ShowTarget(null);
-            RefreshDesc();
+            ShowActor(actor);
             PreviewSkillTargets();
 
             while (true)
@@ -319,6 +317,7 @@ namespace UnicornRogue.Battle
                 {
                     pendingPick = -1;
                     backRequested = false;
+                    HideDetails();
                     yield return null;
                     continue;
                 }
@@ -331,10 +330,13 @@ namespace UnicornRogue.Battle
                 bool confirm = false;
                 if (kb != null)
                 {
-                    if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) pendingPick = 0;
-                    if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) pendingPick = 1;
-                    if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) pendingPick = 2;
-                    if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) pendingPick = PersuadeIndex;
+                    int digit = -1;
+                    if (kb.digit1Key.wasPressedThisFrame || kb.numpad1Key.wasPressedThisFrame) digit = 0;
+                    if (kb.digit2Key.wasPressedThisFrame || kb.numpad2Key.wasPressedThisFrame) digit = 1;
+                    if (kb.digit3Key.wasPressedThisFrame || kb.numpad3Key.wasPressedThisFrame) digit = 2;
+                    if (kb.digit4Key.wasPressedThisFrame || kb.numpad4Key.wasPressedThisFrame) digit = PersuadeIndex;
+                    if (digit >= 0) { if (IsSwap(selected)) benchPick = digit; else pendingPick = digit; } // 교대 중에는 1~4 = 대기 유닛
+                    if (kb.rKey.wasPressedThisFrame) pendingPick = SwapIndex;
                     if (kb.digit5Key.wasPressedThisFrame || kb.numpad5Key.wasPressedThisFrame) pendingPick = DefendIndex;
                     if (kb.escapeKey.wasPressedThisFrame || kb.backspaceKey.wasPressedThisFrame) backRequested = true;
                     confirm = kb.spaceKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame;
@@ -350,6 +352,12 @@ namespace UnicornRogue.Battle
                         // 방어를 고른 상태: 스페이스 · 엔터 = 결정
                         if (confirm) { ChosenDefend = true; break; }
                     }
+                    else if (IsSwap(selected))
+                    {
+                        if (kb.leftArrowKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) MoveBenchCursor(-1);
+                        if (kb.rightArrowKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) MoveBenchCursor(1);
+                        if (confirm) benchPick = benchCursor;
+                    }
                     else
                     {
                         if (kb.upArrowKey.wasPressedThisFrame) MoveTargetCursor(0, -1);
@@ -360,6 +368,13 @@ namespace UnicornRogue.Battle
                 }
                 var mouse = Mouse.current;
                 if (mouse != null && mouse.rightButton.wasPressedThisFrame) backRequested = true;
+
+                if (benchPick >= 0)
+                {
+                    int b = benchPick;
+                    benchPick = -1;
+                    if (IsSwap(selected) && BenchUsable(b)) { ChosenSwap = SwapBench[b]; break; }
+                }
 
                 if (pendingPick >= 0)
                 {
@@ -382,7 +397,7 @@ namespace UnicornRogue.Battle
                     if (selected >= 0) SelectSkill(-1);
                 }
 
-                if (selected >= 0 && !IsDefend(selected))
+                if (selected >= 0 && !NoTarget(selected))
                 {
                     var over = UnitUnderMouse();
                     // 마우스를 움직여 대상 위에 올리면 커서도 그쪽으로
@@ -394,15 +409,17 @@ namespace UnicornRogue.Battle
                     if (over != null && mouse != null && mouse.leftButton.wasPressedThisFrame && TryChoose(over)) break;
                     if (confirm && targetCursor != null && TryChoose(targetCursor)) break;
                 }
+                UpdateDetails();
                 yield return null;
             }
 
             ClearMarkers();
             ClearPreviews();
+            HideDetails();
             if (views.TryGetValue(actor, out var av2)) av2.SetTurnMarker(false);
             IsChoosing = false;
             // 고른 뒤 연출이 끝날 때까지 어둡게 잠근다 (고른 스킬은 강조한 채로)
-            int chosen = ChosenDefend ? DefendIndex : ChosenPersuade ? PersuadeIndex : ChosenSkill != null ? skills.IndexOf(ChosenSkill) : -1;
+            int chosen = ChosenDefend ? DefendIndex : ChosenSwap != null ? SwapIndex : ChosenPersuade ? PersuadeIndex : ChosenSkill != null ? skills.IndexOf(ChosenSkill) : -1;
             ShowIdleInner(actor, chosen);
         }
 
@@ -441,17 +458,15 @@ namespace UnicornRogue.Battle
             }
         }
 
-        /// <summary>회유 대상 고르는 중: 커서가 있는 적 정보 칸 + 확률 줄.</summary>
+        /// <summary>회유 대상 고르는 중: 커서가 있는 적 옆에 확률을 크게.</summary>
         private void UpdatePersuadeMarkers(BattleUnit over)
         {
             ShowPersuadeAll();
-            if (over == null) { SetTargetLine(""); ShowTarget(null); return; }
+            if (over == null || !views.TryGetValue(over, out var v)) return;
             int c = Persuasion.Chance(actor, over);
-            if (c >= 0 && views.TryGetValue(over, out var v)) v.SetTargetMarker(2);
-            ShowTarget(over);
-            SetTargetLine(c >= 0
-                ? $"회유 확률 <color=#7dff8a>{c}%</color>\n<size=17><color=#aaaaaa>대화의 답에 따라 ±25%p</color></size>"
-                : $"<color=#ff8a7a>{Persuasion.Blocked(actor, over)}</color>");
+            if (c >= 0) v.SetTargetMarker(2);
+            if (c >= 0) v.ShowAim($"{c}%", persuadeAimColor, "회유");
+            else v.ShowAim("", blockedTextColor, $"<color=#{ColorUtility.ToHtmlStringRGB(blockedTextColor)}>{Persuasion.Blocked(actor, over)}</color>");
         }
 
         /// <summary>지금 회유할 수 있는 적이 하나라도 있나.</summary>
@@ -466,16 +481,10 @@ namespace UnicornRogue.Battle
         /// <summary>[회유] 설명 카드.</summary>
         private void FillPersuadeCard()
         {
-            hasCard = card != null && IsChoosing;
-            UpdateRight();
-            string desc = "리더가 달려가 적 하나를 설득한다. 적의 질문에 답을 고르면 확률이 바뀐다.\n"
+            string desc = "리더가 달려가 적 하나를 설득한다. 적의 질문에 어떻게 답하느냐에 따라 확률이 ±25%p 바뀐다.\n"
                 + "<color=#aaaaaa>HP가 적을수록 · 리더보다 레벨이 낮을수록 · 무너졌으면 잘 넘어온다. (Lv이 리더보다 높으면 1마다 −10%p)</color>";
             if (Persuasion.BossBattle) desc += "\n<color=#ff8a7a>보스전에서는 회유할 수 없다</color>";
             else if (!AnyPersuadable()) desc += "\n<color=#ff8a7a>지금 회유할 수 있는 적이 없다 (장수뿐)</color>";
-            if (titleText != null) titleText.text = "회유";
-            if (descText != null) descText.text = desc;
-            if (!hasCard) return;
-            if (cardName != null) cardName.text = "회유  <size=20><color=#bbbbbb>[4]</color></size>";
             if (useDots != null) foreach (var d in useDots) if (d != null) d.color = useDotColor;
             if (targetDots != null) foreach (var d in targetDots) if (d != null) d.color = targetDotColor;
             SetText(cardTargetValue, Label("대상") + "<color=#9fd0ff>아무 적 1명 (장수 제외)</color>");
@@ -484,21 +493,13 @@ namespace UnicornRogue.Battle
             SetText(cardAccuracy, "");
             SetText(cardCrit, "");
             SetCardBody("<color=#7dff8a>성공</color> 그 적이 대기 칸으로 · 사기 +1   <color=#ff8a7a>실패</color> 사기 −1", desc);
-            if (selected < 0) { SetTargetLine(""); ShowTarget(null); }
         }
 
         /// <summary>[방어] 설명 카드 (12-21).</summary>
         private void FillDefendCard()
         {
-            hasCard = card != null && IsChoosing;
-            UpdateRight();
-            string desc = $"이번 차례를 넘기고, 다음 자기 차례가 올 때까지 받는 피해 −{BattleSimulator.DefendDamageCutPercent}%.\n버팀칸을 {BattleSimulator.DefendBreakRecover}칸 회복하고, 방어하는 동안 공격받아도 버팀칸이 깎이지 않는다.\n"
+            string desc = $"<color=#{ColorUtility.ToHtmlStringRGB(energyColor)}>기력 +1</color>\n이번 차례를 넘기고, 다음 자기 차례가 올 때까지 받는 피해 −{BattleSimulator.DefendDamageCutPercent}%.\n버팀칸을 {BattleSimulator.DefendBreakRecover}칸 회복하고, 방어하는 동안 공격받아도 버팀칸이 깎이지 않는다.\n"
                 + "<color=#aaaaaa>리더 차례까지 기다려 회유하고 싶을 때 · 적의 큰 공격에 대비할 때.</color>";
-            if (IsDefend(selected) && IsChoosing) desc += "\n<color=#ffd27a>스페이스 · 엔터 (또는 한 번 더 클릭): 방어 (Esc: 뒤로)</color>";
-            if (titleText != null) titleText.text = "방어";
-            if (descText != null) descText.text = desc;
-            if (!hasCard) return;
-            if (cardName != null) cardName.text = "방어  <size=20><color=#bbbbbb>[5]</color></size>";
             if (useDots != null) foreach (var d in useDots) if (d != null) d.color = useDotColor;
             if (targetDots != null) foreach (var d in targetDots) if (d != null) d.color = offDotColor;
             SetText(cardTargetValue, Label("대상") + "<color=#9fd0ff>자신</color>");
@@ -507,19 +508,80 @@ namespace UnicornRogue.Battle
             SetText(cardAccuracy, "");
             SetText(cardCrit, "");
             SetCardBody($"<color=#7dd87d>받는 피해 −{BattleSimulator.DefendDamageCutPercent}%</color> (다음 행동까지)", desc);
-            SetTargetLine("");
-            ShowTarget(null);
+        }
+
+        // ── 교대 (12-27, GDD 5.2.2) ─────────────────────────
+
+        private int benchPick = -1;    // 이번 프레임에 고른 대기 유닛
+        private int benchCursor = -1;  // 커서가 있는 대기 유닛
+
+        private bool BenchUsable(int i) =>
+            SwapBench != null && actor != null && i >= 0 && i < SwapBench.Count && BattleSimulator.FitsRow(SwapBench[i], actor.row);
+
+        /// <summary>지금 교대할 수 없는 까닭 (할 수 있으면 "").</summary>
+        private string SwapBlocked()
+        {
+            if (SwapBench == null || SwapBench.Count == 0) return "대기 없음";
+            if (!BattleSimulator.CanLeave(actor)) return "묶임";
+            for (int i = 0; i < SwapBench.Count; i++) if (BenchUsable(i)) return "";
+            return RowName(actor.row) + " 불가";
+        }
+
+        private static string RowName(Row r) => r == Row.Front ? "전열" : "후열";
+
+        private void MoveBenchCursor(int dir)
+        {
+            int n = SwapBench != null ? SwapBench.Count : 0;
+            for (int k = 1; k <= n; k++)
+            {
+                int i = ((benchCursor + dir * k) % n + n) % n;
+                if (!BenchUsable(i)) continue;
+                benchCursor = i;
+                ShowCards();
+                return;
+            }
+        }
+
+        /// <summary>대기 유닛 카드: [교대]를 고른 동안 기술 카드 자리에.</summary>
+        private void ShowBench(bool on)
+        {
+            if (benchCards == null) return;
+            for (int i = 0; i < benchCards.Length; i++)
+            {
+                var c = benchCards[i];
+                if (c == null) continue;
+                bool has = on && SwapBench != null && i < SwapBench.Count;
+                c.Show(has);
+                if (!has) continue;
+                bool ok = BenchUsable(i);
+                c.SetContent(SwapBench[i], ok ? "" : RowName(actor.row) + " 불가");
+                c.SetState(ok, i == benchCursor);
+            }
+        }
+
+        /// <summary>[교대] 설명 카드.</summary>
+        private void FillSwapCard()
+        {
+            string blocked = SwapBlocked();
+            string desc = "대기 유닛 하나와 자리를 바꾸고 차례를 마친다.\n새 유닛은 다음 라운드부터 움직이고, 이 칸을 노리던 적의 공격을 대신 받는다.\n"
+                + "<color=#aaaaaa>물러난 유닛은 이번 전투에 다시 나올 수 없다.</color>";
+            if (blocked == "묶임") desc += "\n<color=#ff8a7a>묶여 있어서 물러날 수 없다</color>";
+            else if (blocked != "") desc += "\n<color=#ff8a7a>지금 이 자리에 들어올 수 있는 대기 유닛이 없다</color>";
+            if (useDots != null) foreach (var d in useDots) if (d != null) d.color = useDotColor;
+            if (targetDots != null) foreach (var d in targetDots) if (d != null) d.color = offDotColor;
+            SetText(cardTargetValue, Label("대상") + "<color=#9fd0ff>대기 유닛</color>");
+            SetText(cardDamage, "");
+            SetText(cardPower, "");
+            SetText(cardAccuracy, "");
+            SetText(cardCrit, "");
+            SetCardBody("", desc);
         }
 
         // ── 연출 중 잠금 (GDD 18.1) ─────────────────────────
 
         private void SetLocked(bool locked)
         {
-            if (group == null)
-            {
-                if (skillButtons != null) foreach (var b in skillButtons) if (b != null && locked) b.interactable = false;
-                return;
-            }
+            if (group == null) return;
             group.alpha = locked ? idleAlpha : 1f;
             group.interactable = !locked;
             group.blocksRaycasts = !locked;
@@ -542,112 +604,140 @@ namespace UnicornRogue.Battle
             selected = highlight;
             hovered = -1;
             cursor = -1;
-            if (unit == null)
-            {
-                foreach (var b in skillButtons) if (b != null) b.gameObject.SetActive(false);
-                if (persuadeButton != null) persuadeButton.gameObject.SetActive(false);
-                if (defendButton != null) defendButton.gameObject.SetActive(false);
-                if (backButton != null) backButton.gameObject.SetActive(false);
-                if (titleText != null) titleText.text = "";
-                if (descText != null) descText.text = "<color=#bbbbbb>진행 중…</color>";
-            }
-            else
-            {
-                ShowSkillButtons();
-                if (backButton != null) backButton.gameObject.SetActive(false);
-                RefreshDesc();
-            }
-            SetTargetLine("");
-            // 연출 중: 아군 칸은 (어둡게) 그 유닛을 보여주고, 바깥 위 네모 칸 · 겨눈 적은 숨긴다 (전장을 가리지 않게, 12-21)
-            ShowActor(unit, false);
-            ShowTarget(null);
-            hasCard = false; // 연출 중에는 설명을 닫고 전리품을 보인다
-            UpdateRight();
+            ShowCards();
+            if (backButton != null) backButton.gameObject.SetActive(false);
+            ShowActor(unit);
+            UpdateLoot();
         }
 
-        // ── 왼쪽: 차례인 유닛 · 오른쪽: 전리품 ──────────────────
+        // ── 왼쪽 아래: 차례인 유닛 ──────────────────────────
 
-        /// <summary>왼쪽 칸: 차례인 유닛 그림 · 이름 · HP (null = 숨김). chips = 바깥 위 버프 · 디버프 네모도 보일까.</summary>
-        private void ShowActor(BattleUnit u, bool chips)
+        /// <summary>차례인 유닛의 큰 그림 · 이름 · 기력 구슬 (null = 숨김).</summary>
+        private void ShowActor(BattleUnit u)
         {
             if (actorRoot != null) actorRoot.SetActive(u != null);
-            if (u == null || !chips) { if (actorChipRoot != null) actorChipRoot.SetActive(false); }
             if (u == null) return;
-            if (actorPortrait != null)
+            if (actorPicture != null)
             {
-                var f = u.data.idleFrames;
-                actorPortrait.sprite = f != null && f.Length > 0 ? f[0] : null;
-                actorPortrait.enabled = actorPortrait.sprite != null;
-            }
-            int alv = u.member != null ? u.member.level : u.level;
-            if (actorName != null) actorName.text = u.DisplayName + $" <size=18><color=#cccccc>Lv{alv}</color></size>";
-            if (actorHpText != null) actorHpText.text = $"HP {u.hp} / {u.maxHp}";
-            if (actorHpFill != null) actorHpFill.localScale = new Vector3(Mathf.Clamp01(u.HpRatio), 1f, 1f);
-            if (actorStatusText != null) actorStatusText.text = UnitSlotView.StatusShort(u);
-            // 상태 네모: 그 유닛 HP 바 위 네모를 그대로 옮겨 온다 (명령 칸 바깥 왼쪽 위)
-            if (chips) CopyChips(u, actorChipRoot, actorChips, actorChipImages, actorChipTexts);
-        }
-
-        /// <summary>유닛 HP 바 위 상태 네모를 명령 칸 바깥 네모 칸으로 옮긴다. 하나도 없으면 칸을 숨긴다.</summary>
-        private void CopyChips(BattleUnit u, GameObject root, GameObject[] roots, Image[] images, Text[] texts)
-        {
-            bool any = false;
-            if (roots != null)
-            {
-                if (u != null && views != null && views.TryGetValue(u, out var v) && v != null) v.CopyChipsTo(roots, images, texts);
-                else foreach (var c in roots) if (c != null) c.SetActive(false);
-                foreach (var c in roots) if (c != null && c.activeSelf) { any = true; break; }
-            }
-            if (root != null) root.SetActive(any);
-        }
-
-        /// <summary>오른쪽 끝 칸: 겨눈 적 그림 · 이름 · HP (null = 숨김) + 바깥 오른쪽 위 네모. 명중 · 피해 창은 SetTargetLine이 켠다.</summary>
-        private void ShowTarget(BattleUnit u)
-        {
-            aimUnit = u;
-            if (targetRoot != null) targetRoot.SetActive(u != null);
-            if (targetEmptyText != null) targetEmptyText.gameObject.SetActive(u == null && IsChoosing);
-            CopyChips(u, targetChipRoot, targetChips, targetChipImages, targetChipTexts);
-            SetText(targetDamageText, "");
-            SetText(targetDamageNotes, "");
-            SetText(targetHitText, "");
-            SetText(targetStatusText, "");
-            if (u == null) return;
-            if (targetPortrait != null)
-            {
-                var f = u.data.idleFrames;
-                targetPortrait.sprite = f != null && f.Length > 0 ? f[0] : null;
-                targetPortrait.enabled = targetPortrait.sprite != null;
-                // 적은 왼쪽을 본다
-                var sc = targetPortrait.rectTransform.localScale;
-                sc.x = u.team == Team.Enemy ? -Mathf.Abs(sc.x) : Mathf.Abs(sc.x);
-                targetPortrait.rectTransform.localScale = sc;
+                bool cavalry = (u.data.classTypes & ClassType.Cavalry) != 0;
+                var rt = (RectTransform)actorPicture.transform;
+                float size = cavalry ? cavalryPictureSize : actorPictureSize;
+                rt.sizeDelta = new Vector2(size, size);
+                rt.anchoredPosition = cavalry ? cavalryPicturePosition : actorPicturePosition;
+                actorPicture.SetFrames(u.data.idleFrames, u.data.frameRate);
+                actorPicture.SetPlaying(true);
             }
             int lv = u.member != null ? u.member.level : u.level;
+            if (actorName != null) actorName.text = u.DisplayName + $" <size=22><color=#cccccc>Lv{lv}</color></size>";
+            if (actorEnergyPips != null)
+                for (int i = 0; i < actorEnergyPips.Length; i++)
+                    if (actorEnergyPips[i] != null) actorEnergyPips[i].color = i < u.energy ? Color.white : energyEmptyColor;
+        }
+
+        // ── 자세히: 기술 설명 창 · 겨눈 적 창 (12-27, 잠깐 머물렀을 때만) ─────────
+
+        private float detailSince;      // 지금 카드에 머물기 시작한 때
+        private bool browsing;          // ←→로 카드를 넘겨 보는 중 (마우스 대신 커서가 있는 카드의 설명)
+        private int shownCard = -1;     // 설명 창에 지금 적힌 카드
+        private BattleUnit restTarget;  // 마우스가 머물고 있는 적
+        private float restSince;
+        private Canvas uiCanvas;
+
+        private void HideDetails()
+        {
+            shownCard = -1;
+            restTarget = null;
+            if (card != null) card.gameObject.SetActive(false);
+            if (targetBox != null) targetBox.gameObject.SetActive(false);
+        }
+
+        private void UpdateDetails()
+        {
+            // 기술 설명: 마우스를 올려 둔 카드 → 없으면 ←→로 넘겨 보는 카드
+            int want = -1;
+            if (Time.unscaledTime - detailSince >= detailDelay)
+                want = ValidIndex(hovered) ? hovered : browsing && selected < 0 && ValidIndex(cursor) ? cursor : -1;
+            if (want != shownCard)
+            {
+                shownCard = want;
+                if (card != null)
+                {
+                    card.gameObject.SetActive(want >= 0);
+                    if (want >= 0)
+                    {
+                        FillDetail(want);
+                        float x = Mathf.Clamp(CardCenterX(want), cardRangeX.x, cardRangeX.y);
+                        card.anchoredPosition = new Vector2(x, card.anchoredPosition.y);
+                    }
+                }
+            }
+
+            // 겨눈 적: 그 위에 마우스가 머물렀거나 Tab
+            bool aiming = selected >= 0 && !NoTarget(selected) && !IsPersuade(selected) && !skills[selected].targetsAlly && targetCursor != null;
+            var over = aiming ? UnitUnderMouse() : null;
+            if (over != restTarget) { restTarget = over; restSince = Time.unscaledTime; }
+            bool show = aiming && (Tab || (over == targetCursor && Time.unscaledTime - restSince >= detailDelay));
+            if (targetBox == null) return;
+            if (targetBox.gameObject.activeSelf != show) targetBox.gameObject.SetActive(show);
+            if (!show) return;
+            FillTargetBox(targetCursor);
+            PlaceTargetBox(targetCursor);
+        }
+
+        private static bool Tab => Keyboard.current != null && Keyboard.current.tabKey.isPressed;
+
+        private SkillCardView CardOf(int i) =>
+            IsDefend(i) ? defendCard : IsSwap(i) ? swapCard : IsPersuade(i) ? persuadeCard : skillCards != null && i >= 0 && i < skillCards.Length ? skillCards[i] : null;
+
+        private float CardCenterX(int i)
+        {
+            var c = CardOf(i);
+            return c == null ? 0f : c.restPosition.x + ((RectTransform)c.transform).sizeDelta.x * 0.5f;
+        }
+
+        private void FillDetail(int i)
+        {
+            if (IsPersuade(i)) FillPersuadeCard();
+            else if (IsDefend(i)) FillDefendCard();
+            else if (IsSwap(i)) FillSwapCard();
+            else FillCard(skills[i], actor.tauntedBy != null && actor.tauntedBy.IsAlive ? actor.tauntedBy : null);
+        }
+
+        private BattleUnit filledTarget;
+        private int filledSkill = -1;
+
+        /// <summary>겨눈 적 창: 이름 Lv · HP · 치명 · 걸린 상태 · 디버프 확률 · 피해가 늘거나 줄어든 이유.</summary>
+        private void FillTargetBox(BattleUnit u)
+        {
+            if (filledTarget == u && filledSkill == selected && targetBox.gameObject.activeInHierarchy && targetDetail != null && targetDetail.text != "") return;
+            filledTarget = u;
+            filledSkill = selected;
+            var skill = skills[selected];
+            var p = sim.PreviewAttack(actor, skill, u);
+            int lv = u.member != null ? u.member.level : u.level;
             if (targetName != null) targetName.text = u.DisplayName + $" <size=18><color=#cccccc>Lv{lv}</color></size>";
-            if (targetHpText != null) targetHpText.text = $"HP {u.hp} / {u.maxHp}";
-            if (targetHpFill != null) targetHpFill.localScale = new Vector3(Mathf.Clamp01(u.HpRatio), 1f, 1f);
+            var lines = new List<string> { $"HP {u.hp} / {u.maxHp}   {Label("치명")}{p.critChance}%" };
+            string status = UnitSlotView.StatusShort(u);
+            if (status != "") lines.Add(status);
+            foreach (var c in sim.StatusChances(actor, skill, u)) lines.Add($"<color=#c9a0ff>{c.label}</color>  {c.chance}%");
+            if (p.damage > 0 && p.notes != null)
+                foreach (var n in p.notes)
+                    lines.Add($"{n.label}  " + (n.amount > 0 ? $"<color=#ffd27a>+{n.amount}</color>" : $"<color=#8fb4ff>−{-n.amount}</color>"));
+            if (targetDetail != null) targetDetail.text = string.Join("\n", lines);
         }
 
-        /// <summary>겨눈 적 칸: 첫 줄 예상 피해, 그 아래 피해가 늘거나 줄어든 이유 ("가드 2회 +6").</summary>
-        private void ShowTargetDamage(BattleSimulator.AttackPreview p)
+        /// <summary>창의 위 끝을 겨눈 적 발밑 높이에 맞춘다 (가로 자리는 빌드 스크립트 값 그대로).</summary>
+        private void PlaceTargetBox(BattleUnit u)
         {
-            if (p.damage <= 0) return;
-            SetText(targetDamageText, Label("예상 피해") + $"<color=#ff8a7a>{p.damage}</color>");
-            if (p.notes == null) return;
-            var lines = new List<string>();
-            foreach (var n in p.notes)
-                lines.Add($"{n.label}  " + (n.amount > 0 ? $"<color=#ffd27a>+{n.amount}</color>" : $"<color=#8fb4ff>−{-n.amount}</color>"));
-            SetText(targetDamageNotes, string.Join("\n", lines));
-        }
-
-        /// <summary>겨눈 적 칸 왼쪽: 실제 명중률, 그 아래 맞았을 때 디버프가 걸릴 확률 (12-25).</summary>
-        private void ShowTargetHit(BattleSimulator.AttackPreview p, List<(string label, int chance)> chances)
-        {
-            SetText(targetHitText, Label("명중") + $"{p.hitChance}%");
-            var lines = new List<string>();
-            foreach (var c in chances) lines.Add($"<color=#c9a0ff>{c.label}</color>  {c.chance}%");
-            SetText(targetStatusText, string.Join("\n", lines));
+            if (views == null || !views.TryGetValue(u, out var v) || v == null) return;
+            var cam = Camera.main;
+            var parentRect = targetBox.parent as RectTransform;
+            if (cam == null || parentRect == null) return;
+            if (uiCanvas == null) uiCanvas = targetBox.GetComponentInParent<Canvas>();
+            Camera uiCam = uiCanvas != null && uiCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? uiCanvas.worldCamera : null;
+            Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, v.transform.position + Vector3.down * targetBoxDrop);
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, screen, uiCam, out var local))
+                targetBox.localPosition = new Vector3(targetBox.localPosition.x, Mathf.Max(local.y, parentRect.rect.yMin + targetBoxFloor + targetBox.rect.height), 0f);
         }
 
         /// <summary>오른쪽 전리품 칸 글 (컨트롤러가 전투를 시작할 때 넣는다).</summary>
@@ -661,31 +751,19 @@ namespace UnicornRogue.Battle
         {
             if (IsChoosing) Abort();
             ClearPreviews();
-            SetTargetLine("");
+            HideDetails();
             gameObject.SetActive(false);
         }
 
-        // ── 겨눈 적 아래 작은 창 (12-21) ───────────────────────
-
-        private BattleUnit aimUnit;
-        private Canvas uiCanvas;
-
-        private void LateUpdate() => PlaceAimPopup();
-
-        /// <summary>작은 창을 전장의 겨눈 적 바로 아래로 옮긴다 (그 적의 월드 위치 → 화면 → 이 캔버스).</summary>
-        private void PlaceAimPopup()
+        // 카드가 떠 있는 동안에는 같은 자리의 대화 · 기록 상자를 숨긴다
+        private void OnEnable()
         {
-            if (aimPopup == null || !aimPopup.gameObject.activeSelf || aimUnit == null || views == null) return;
-            if (!views.TryGetValue(aimUnit, out var v) || v == null) return;
-            var cam = Camera.main;
-            if (cam == null) return;
-            if (uiCanvas == null) uiCanvas = aimPopup.GetComponentInParent<Canvas>();
-            var parentRect = aimPopup.parent as RectTransform;
-            if (parentRect == null) return;
-            Camera uiCam = uiCanvas != null && uiCanvas.renderMode != RenderMode.ScreenSpaceOverlay ? uiCanvas.worldCamera : null;
-            Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, v.transform.position + Vector3.down * aimPopupDrop);
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parentRect, screen, uiCam, out var local))
-                aimPopup.localPosition = new Vector3(local.x, local.y, 0f);
+            if (hideWhileOpen != null) hideWhileOpen.SetActive(false);
+        }
+
+        private void OnDisable()
+        {
+            if (hideWhileOpen != null) hideWhileOpen.SetActive(true);
         }
 
         // ── 예상 피해 (GDD 18.2) ─────────────────────────────
@@ -696,83 +774,52 @@ namespace UnicornRogue.Battle
             foreach (var v in views.Values) if (v != null) v.ClearPreview();
         }
 
-        /// <summary>대상 커서가 있는 적 기준: 맞을 적마다 HP 바에 예상 피해 · 해골, 아래 줄에 명중 · 피해 · 치명 · 버팀칸.</summary>
+        /// <summary>대상 커서가 있는 유닛 기준: 맞을 적마다 HP 바에 예상 피해, 옆에 큰 피해 숫자 + 명중 · 해골, 차례인 유닛에서 겨눈 적까지 화살.</summary>
         private void UpdatePreview(BattleUnit over, List<BattleUnit> hit)
         {
             ClearPreviews();
-            if (over == null || selected < 0 || hit == null)
+            if (over == null || selected < 0 || hit == null || !views.TryGetValue(over, out var ov))
             {
-                SetTargetLine("");
-                ShowTarget(null);
+                if (aimArrow != null) aimArrow.Hide();
                 return;
             }
             var skill = skills[selected];
             if (skill.targetsAlly)
             {
                 // 아군에게 쓰는 기술 (12-22): 예상 회복 · 풀릴 디버프
-                ShowTarget(over);
+                if (aimArrow != null) aimArrow.Hide();
                 int heal = Mathf.Min(Mathf.RoundToInt(actor.maxHp * skill.healTargetBySelfHpPercent / 100f * sim.Land.HealFactor), over.maxHp - over.hp);
-                string aid = heal > 0 ? $"회복 <color=#66e080>+{heal}</color>" : "<color=#aaaaaa>HP 가득</color>";
-                if (skill.cleanseCount > 0 && over.debuffOrder.Count > 0)
-                    aid += $"\n<color=#ffd27a>{BattleUnit.DebuffName(over.debuffOrder[0])} 해제</color>";
-                SetTargetLine(aid);
+                string aid = skill.cleanseCount > 0 && over.debuffOrder.Count > 0 ? $"{BattleUnit.DebuffName(over.debuffOrder[0])} 해제" : heal > 0 ? "" : "HP 가득";
+                ov.ShowAim(heal > 0 ? $"+{heal}" : "", ov.healNumberColor, aid);
                 return;
             }
-            BattleSimulator.AttackPreview main = default;
-            bool hasMain = false;
             foreach (var u in hit)
             {
                 if (!u.IsAlive || !views.TryGetValue(u, out var v)) continue;
                 var p = sim.PreviewAttack(actor, skill, u);
-                v.ShowPreview(p.damage);
-                if (u == over || !hasMain) { main = p; hasMain = true; }
+                if (p.damage > 0) v.ShowPreview(p.damage, $"명중 {p.hitChance}%", p.breakChip);
+                else v.ShowAim("", v.aimDamageColor, $"명중 {p.hitChance}%");
             }
-            if (!hasMain) { SetTargetLine(""); ShowTarget(null); return; }
-            ShowTarget(over);
-            ShowTargetDamage(main);
-            ShowTargetHit(main, sim.StatusChances(actor, skill, over));
-            if (main.damage > 0) SetText(cardDamage, Label("예상 피해") + $"<color=#ff8a7a>{main.damage}</color>"); // 설명 칸도 겨눈 적 기준으로
-            // 겨눈 적 아래 작은 창 (12-21): 1줄 명중 · 치명 / 2줄 버팀칸 · 처치 가능 (예상 피해는 오른쪽 적 칸, 12-24)
-            string line = $"명중 {main.hitChance}%  ·  치명 {main.critChance}%";
-            var extra = new List<string>();
-            if (main.damage > 0 && targetDamageText == null) extra.Add($"피해 <color=#ff8a7a>{main.damage}</color>");
-            if (main.breakChip > 0) extra.Add($"<color=#ffb347>버팀칸 −{main.breakChip}</color>");
-            if (main.canKill) extra.Add("<color=#ff6a5a>처치 가능</color>");
-            if (extra.Count > 0) line += "\n" + string.Join("  ·  ", extra);
-            SetTargetLine(line);
-        }
-
-        private void SetTargetLine(string line)
-        {
-            if (previewText != null) previewText.text = line;
-            bool aim = !string.IsNullOrEmpty(line);
-            if (aimPopup != null)
-            {
-                aimPopup.gameObject.SetActive(aim && aimUnit != null);
-                PlaceAimPopup();
-            }
-            if (cardTarget != null)
-            {
-                cardTarget.text = line;
-                cardTarget.gameObject.SetActive(aim);
-            }
-            // 예전 배치 (카드 안 '그 적 기준' 줄)일 때만 효과 · 설명 자리를 빌린다. 12-20부터는 바깥 적 정보 칸에 있어 설명은 그대로
-            bool inCard = cardTarget != null;
-            if (cardStats != null) cardStats.gameObject.SetActive(!(aim && inCard));
-            if (cardDesc != null) cardDesc.gameObject.SetActive(!(aim && inCard));
+            if (aimArrow != null && views.TryGetValue(actor, out var from)) aimArrow.Show(from.transform.position, ov.transform.position);
         }
 
         private void SelectSkill(int i)
         {
             selected = i;
             ClearMarkers();
-            if (IsDefend(i))
+            detailSince = float.MaxValue; // 고른 뒤에는 설명을 닫는다 (다시 올리면 뜬다)
+            browsing = false;
+            if (NoTarget(i))
             {
-                // 방어: 노리는 적 없음 → 스페이스 · 엔터로 결정
+                // 방어: 노리는 적 없음 → 스페이스 · 엔터로 결정. 교대: 대기 유닛 카드에서 고른다
+                if (IsSwap(i))
+                {
+                    benchCursor = -1;
+                    MoveBenchCursor(1); // 들어올 수 있는 첫 유닛
+                }
                 candidates = new List<BattleUnit>();
                 targetCursor = null;
-                ShowSkillButtons();
-                RefreshDesc();
+                ShowCards();
                 if (backButton != null) backButton.gameObject.SetActive(true);
                 UpdatePreview(null, null);
                 return;
@@ -808,10 +855,13 @@ namespace UnicornRogue.Battle
                     targetCursor = auto != null && candidates.Contains(auto) ? auto : candidates[0];
                 }
             }
-            ShowSkillButtons();
-            RefreshDesc();
+            ShowCards();
             if (backButton != null) backButton.gameObject.SetActive(i >= 0);
-            if (i >= 0) UpdateTargetMarkers(targetCursor);
+            if (i >= 0)
+            {
+                if (!IsPersuade(i)) ShowBlocked(skills[i]);
+                UpdateTargetMarkers(targetCursor);
+            }
             else { UpdatePreview(null, null); PreviewSkillTargets(); } // 스킬 고르기로 돌아오면 다시 미리 보기
         }
 
@@ -829,8 +879,9 @@ namespace UnicornRogue.Battle
             k = k < 0 ? 0 : (k + dir + pos.Count) % pos.Count;
             cursor = pos[k];
             hovered = -1;
-            ShowSkillButtons();
-            RefreshDesc();
+            browsing = true;
+            detailSince = Time.unscaledTime;
+            ShowCards();
             PreviewSkillTargets();
         }
 
@@ -845,6 +896,7 @@ namespace UnicornRogue.Battle
         {
             var pos = new List<int>();
             if (PersuadeAllowed) pos.Add(PersuadeIndex);
+            if (Usable(SwapIndex)) pos.Add(SwapIndex);
             pos.Add(DefendIndex);
             return pos;
         }
@@ -887,99 +939,117 @@ namespace UnicornRogue.Battle
             return u.team == Team.Enemy ? (front ? 0 : 1) : (front ? 1 : 0);
         }
 
-        private void ShowSkillButtons()
+        private void ShowCards()
         {
-            for (int i = 0; i < skillButtons.Length; i++)
-            {
-                var btn = skillButtons[i];
-                if (btn == null) continue;
-                bool has = i < skills.Count;
-                btn.gameObject.SetActive(has);
-                if (!has) continue;
-                bool usable = BattleSimulator.CanUseNow(actor, skills[i]);
-                btn.interactable = usable;
-                var img = btn.GetComponent<Image>();
-                if (img != null) img.color = !usable ? disabledColor : i == selected ? selectedColor : normalColor;
-                if (skillCursors != null && i < skillCursors.Length && skillCursors[i] != null)
-                    skillCursors[i].enabled = usable && i == (selected >= 0 ? selected : cursor);
-                if (skillLabels != null && i < skillLabels.Length && skillLabels[i] != null)
+            bool picking = IsChoosing && IsSwap(selected); // 대기 유닛을 고르는 동안 기술 카드는 비켜 준다
+            ShowBench(picking);
+            if (skillCards != null)
+                for (int i = 0; i < skillCards.Length; i++)
                 {
-                    string why = BattleSimulator.TauntBlocks(actor, skills[i]) ? "도발당함" : RowText(skills[i].usableRow);
-                    string tag = usable ? "" : $"\n<size=16>({why})</size>";
-                    skillLabels[i].text = $"<size=16><color=#bbbbbb>[{i + 1}]</color></size> {skills[i].skillName}{tag}";
-                    skillLabels[i].color = usable ? Color.white : new Color(0.55f, 0.55f, 0.55f);
+                    var c = skillCards[i];
+                    if (c == null) continue;
+                    bool has = actor != null && i < skills.Count && !picking;
+                    c.Show(has);
+                    if (!has) continue;
+                    bool usable = BattleSimulator.CanUseNow(actor, skills[i]);
+                    c.SetContent(IconOf(skills[i]), skills[i].skillName, usable ? CardWord(skills[i]) : WhyNot(skills[i]), skills[i].energyCost);
+                    c.SetState(usable, i == selected, IsCursor(i));
+                }
+            bool persuade = PersuadeAllowed && actor != null && (IsChoosing || IsPersuade(selected));
+            if (persuadeCard != null)
+            {
+                persuadeCard.Show(persuade);
+                if (persuade)
+                {
+                    // 회유할 수 있는 적이 하나도 없으면 카드에 알려 준다 (12-21)
+                    string word = AnyPersuadable() ? "" : Persuasion.BossBattle ? "보스전" : "대상 없음";
+                    persuadeCard.SetContent(persuadeCard.icon != null ? persuadeCard.icon.sprite : null, "회유", word, 0);
+                    persuadeCard.SetState(true, IsPersuade(selected), IsCursor(PersuadeIndex));
                 }
             }
-            if (defendButton != null)
+            bool swap = SwapBench != null && !persuade && actor != null && (IsChoosing || IsSwap(selected));
+            if (swapCard != null)
             {
-                bool show = actor != null && (IsChoosing || IsDefend(selected));
-                defendButton.gameObject.SetActive(show);
-                if (show)
+                swapCard.Show(swap);
+                if (swap)
                 {
-                    defendButton.interactable = true;
-                    var dimg = defendButton.GetComponent<Image>();
-                    if (dimg != null) dimg.color = IsDefend(selected) ? selectedColor : defendColor;
-                    if (defendCursor != null) defendCursor.enabled = IsDefend(selected >= 0 ? selected : cursor);
+                    string why = IsChoosing ? SwapBlocked() : "";
+                    swapCard.SetContent(swapCard.icon != null ? swapCard.icon.sprite : null, "교대", why, 0);
+                    swapCard.SetState(why == "", IsSwap(selected), IsCursor(SwapIndex));
                 }
             }
-            if (persuadeButton != null)
+            bool defend = actor != null && (IsChoosing || IsDefend(selected));
+            if (defendCard != null)
             {
-                bool show = PersuadeAllowed && actor != null && (IsChoosing || IsPersuade(selected));
-                persuadeButton.gameObject.SetActive(show);
-                if (show)
+                defendCard.Show(defend);
+                if (defend)
                 {
-                    persuadeButton.interactable = true;
-                    var pimg = persuadeButton.GetComponent<Image>();
-                    if (pimg != null) pimg.color = IsPersuade(selected) ? selectedColor : persuadeColor;
-                    if (persuadeCursor != null) persuadeCursor.enabled = IsPersuade(selected >= 0 ? selected : cursor);
-                    // 회유할 수 있는 적이 하나도 없으면 버튼에 알려 준다 (12-21)
-                    if (persuadeLabel != null) persuadeLabel.text = AnyPersuadable() ? PersuadeLabel : $"회유\n<size=15><color=#ffb0a0>{(Persuasion.BossBattle ? "보스전" : "대상 없음")}</color></size>";
+                    defendCard.restPosition = persuade || swap ? defendBeside : defendAlone;
+                    defendCard.SetContent(defendCard.icon != null ? defendCard.icon.sprite : null, "방어", IsChoosing && IsDefend(selected) ? "한 번 더" : "", 0);
+                    defendCard.SetState(true, IsDefend(selected), IsCursor(DefendIndex));
                 }
             }
             if (backButton != null) backButton.gameObject.SetActive(selected >= 0);
         }
 
-        private void RefreshDesc()
-        {
-            if (actor == null) return;
-            var taunter = actor.tauntedBy != null && actor.tauntedBy.IsAlive ? actor.tauntedBy : null;
+        private bool IsCursor(int i) => i == (selected >= 0 ? selected : cursor);
 
-            // 위: 스킬 이름 크게 · 아래: 설명 (차례 안내 줄은 없음 — 발밑 꺽쇠와 머리 위 ▼로 보여준다)
-            int show = selected >= 0 ? selected : ValidIndex(hovered) ? hovered : cursor >= 0 ? cursor : FirstUsable();
-            if (IsPersuade(show) && PersuadeAllowed) { FillPersuadeCard(); return; }
-            if (IsDefend(show)) { FillDefendCard(); return; }
-            if (show < 0 || show >= skills.Count)
-            {
-                if (titleText != null) titleText.text = "";
-                if (descText != null) descText.text = "";
-                hasCard = false;
-                UpdateRight();
-                return;
-            }
-            var s = skills[show];
-            FillCard(s, taunter);
-            string row = s.usableRow == RowRestriction.Any ? "" : $"  <size=24><color=#bbbbbb>[{RowText(s.usableRow)}]</color></size>";
-            if (titleText != null) titleText.text = $"{s.skillName}{row}";
-            if (descText == null) return;
-            string desc = $"{s.description}\n<color=#9fd0ff>대상: {TargetHint(s)}</color>";
-            if (taunter != null && !s.hitsWholeRow) desc += $"\n<color=#ff8a7a>도발당함 — {taunter.DisplayName}만 노릴 수 있다</color>";
-            descText.text = desc;
+        /// <summary>기술 그림 (없으면 무기 그림).</summary>
+        private Sprite IconOf(ActiveSkillData s)
+        {
+            if (s.icon != null) return s.icon;
+            int w = (int)actor.data.weaponType;
+            return weaponIcons != null && w >= 0 && w < weaponIcons.Length ? weaponIcons[w] : null;
         }
+
+        /// <summary>카드 맨 아래 한마디: 이 기술이 무엇이 다른지 한 가지만 (자세한 것은 설명 창).</summary>
+        private static string CardWord(ActiveSkillData s)
+        {
+            string Chance(string word, int c) => c >= 100 ? word : $"{word} {c}%";
+            if (s.targetsAlly) return s.allyNextAttackUp > 0 ? "회복 + 공격↑" : s.cleanseCount > 0 ? "회복 + 치료" : "아군 회복";
+            if (s.powerPerTeamGuard > 0) return "가드할수록 강함";
+            if (s.powerVsBrokenBonus > 0) return "무너진 적에 강함";
+            if (s.powerVsBoundBonus > 0) return "묶인 적에 강함";
+            if (s.powerVsOpenBackBonus > 0) return "열린 뒷열에 강함";
+            if (s.powerVsDebuffedBonus > 0 || s.powerVsStatusBonus > 0) return "약해진 적에 강함";
+            if (s.stunChance > 0) return Chance("기절", s.stunChance);
+            if (s.taunt) return Chance("도발", s.tauntChance);
+            if (s.bindChance > 0) return Chance("묶기", s.bindChance);
+            if (s.delayChance > 0) return Chance("지연", s.delayChance);
+            if (s.markChance > 0) return Chance("표식", s.markChance);
+            if (s.guardBreakChance > 0) return Chance("가드 불가", s.guardBreakChance);
+            if (s.hitsLine) return "앞뒤 모두 공격";
+            if (s.hitsWholeRow) return s.wholeRowBackFirst ? "뒷열 모두 공격" : "앞열 모두 공격";
+            if (s.hitCount > 1) return $"{s.hitCount}번 공격";
+            if (s.healLowestBySelfHpPercent > 0) return "아군 회복";
+            if (s.vsClass != ClassType.None && s.vsClassDamageMultiplier > 1f) return s.vsClass == ClassType.Cavalry ? "기병에 강함" : s.vsClass == ClassType.Archer ? "궁병에 강함" : "보병에 강함";
+            if (s.defenseIgnorePercent > 0) return "방어 무시";
+            if (s.critBonus > 0) return "치명타↑";
+            if (s.defenseUpAfterAttack > 0) return "내 방어↑";
+            if (s.evasionUpAfterAttack > 0) return "내 회피↑";
+            if (s.accuracyDownOnHit > 0) return "명중↓";
+            if (s.attackDownOnHit > 0) return "공격↓";
+            if (s.speedDownOnHit > 0) return "속도↓";
+            if (s.heavyBreak) return "버팀칸 −2";
+            if (s.unguardable) return "가드 무효";
+            if (s.accuracyMultiplier > 100) return "잘 맞음";
+            return s.physicalPower >= 150 ? "강한 공격" : "공격";
+        }
+
+        /// <summary>지금 이 기술을 못 쓰는 까닭.</summary>
+        private string WhyNot(ActiveSkillData s) =>
+            BattleSimulator.TauntBlocks(actor, s) ? "도발당함"
+            : !RowUtil.CanUse(s.usableRow, actor.row) ? RowText(s.usableRow)
+            : "기력 부족";
 
         // ── 스킬 설명 카드 (12-18) ─────────────────────────
 
         /// <summary>
-        /// 카드: 이름 (노랑) · 자리 점 (쓰는 자리 노랑 / 노리는 자리 빨강) · 수치 (명중 · 위력 · 치명) · 예상 피해 범위
-        /// · 효과 (색 글자 + 확률) · 맨 아래 회색 한 줄 (그 기술만의 특징). 고르는 중일 때만 보인다.
+        /// 자리 점 (쓰는 자리 노랑 / 노리는 자리 빨강) · 수치 (명중 · 위력 · 치명) · 예상 피해 범위
+        /// · 효과 (색 글자 + 확률) · 맨 아래 회색 한 줄 (그 기술만의 특징).
         /// </summary>
         private void FillCard(ActiveSkillData s, BattleUnit taunter)
         {
-            hasCard = card != null && IsChoosing;
-            UpdateRight();
-            if (!hasCard) return;
-            bool usable = BattleSimulator.CanUseNow(actor, s);
-            if (cardName != null) cardName.text = s.skillName + (usable ? "" : $"  <size=20><color=#ff8a7a>({(BattleSimulator.TauntBlocks(actor, s) ? "도발당함" : RowText(s.usableRow))})</color></size>");
-
             // 쓰는 자리 (후열 · 전열)
             if (useDots != null && useDots.Length >= 2)
             {
@@ -992,16 +1062,20 @@ namespace UnicornRogue.Battle
                 bool tf, tb;
                 if (s.targetsAlly) { tf = tb = false; }
                 else if (s.hitsWholeRow) { tf = !s.wholeRowBackFirst; tb = s.wholeRowBackFirst; }
-                else if (s.hitsLine || s.targetRule == TargetRule.HighestMaxHp || s.targetRule == TargetRule.AnyRow || s.targetRule == TargetRule.StatusFirst
-                         || s.targetRule == TargetRule.LowHpInfantryFirst) { tf = tb = true; }
-                else if (s.targetRule == TargetRule.BackFirst) { tf = false; tb = true; }
-                else { tf = true; tb = false; }
+                else if (s.hitsLine) { tf = tb = true; }
+                else
+                {
+                    // 지금 실제로 고를 수 있는 적이 있는 열 (12-27: 앞이 뚫리면 후열에도 불이 들어온다)
+                    var can = sim.SelectableTargets(actor, s);
+                    tf = can.Exists(u => u.row == Row.Front);
+                    tb = can.Exists(u => u.row == Row.Back);
+                }
                 targetDots[0].color = tf ? targetDotColor : offDotColor;
                 targetDots[1].color = tb ? targetDotColor : offDotColor;
             }
 
             // 수치: 레이블은 작게 회색, 값은 크게 색 (한눈에 값만 보이게)
-            SetText(cardTargetValue, Label("대상") + $"<color=#9fd0ff>{TargetHint(s)}</color>");
+            SetText(cardTargetValue, Label("대상") + $"<color=#9fd0ff>{TargetHint(s, actor)}</color>");
             bool attack = s.physicalPower > 0;
             string range = attack ? BestDamage(s) : "";
             SetText(cardDamage, range.Length > 0 ? Label("예상 피해") + $"<color=#ff8a7a>{range}</color>" : "");
@@ -1036,7 +1110,6 @@ namespace UnicornRogue.Battle
             string d = CardDescription(s);
             if (taunter != null && !s.hitsWholeRow) d += $"\n<color=#ff8a7a>도발당함 — {taunter.DisplayName}만 노릴 수 있다</color>";
             SetCardBody(sb.ToString().TrimEnd('\n'), d);
-            if (selected < 0) { SetTargetLine(""); ShowTarget(null); }
         }
 
         /// <summary>카드용 설명: 위에 숫자 · 효과 글자로 이미 나오는 문장은 뺀다 (12-23 배율 · 강타, 12-24 효과 문장까지).</summary>
@@ -1076,11 +1149,10 @@ namespace UnicornRogue.Battle
                 || (s.critBonus != 0 && t.StartsWith("치명"));
         }
 
-        /// <summary>카드 아래쪽: 효과 줄 + 설명. 효과 칸이 따로 없으면 설명 칸에 함께 적는다 (효과가 없을 때 빈 줄이 남지 않게).</summary>
+        /// <summary>카드 아래쪽: 효과 줄 + 설명을 한 칸에 (효과가 없을 때 빈 줄이 남지 않게).</summary>
         private void SetCardBody(string effects, string desc)
         {
-            if (cardStats != null) cardStats.text = effects;
-            else if (!string.IsNullOrEmpty(effects)) desc = $"<color=#ffffff>{effects}</color>\n{desc}";
+            if (!string.IsNullOrEmpty(effects)) desc = $"<color=#ffffff>{effects}</color>\n{desc}";
             if (cardDesc != null) cardDesc.text = desc;
         }
 
@@ -1117,20 +1189,22 @@ namespace UnicornRogue.Battle
             r == RowRestriction.FrontOnly ? "전열 전용" : r == RowRestriction.BackOnly ? "후열 전용" : "어디서나";
 
         /// <summary>스킬의 대상 방식을 수동 모드 기준으로 한 줄로.</summary>
-        public static string TargetHint(ActiveSkillData s)
+        public static string TargetHint(ActiveSkillData s, BattleUnit user)
         {
             string t;
+            bool bow = user.data.weaponType == WeaponType.Bow;
             if (s.targetsAlly) t = "아군 1명 (자신 포함)";
             else if (s.hitsWholeRow) t = s.wholeRowBackFirst ? "후열 전체" : "전열 전체";
             else if (s.hitsLine) t = "고른 적의 가로줄 (전열 + 후열)";
             else switch (s.targetRule)
             {
-                case TargetRule.HighestMaxHp: t = "아무 적 1명"; break;
-                case TargetRule.StatusFirst:  t = "무너짐 · 기절 · 도발 걸린 적 우선"; break;
-                case TargetRule.BackFirst:    t = "후열 적 1명"; break;
-                case TargetRule.BoundFirst:   t = "전열 적 · 묶인 적 1명"; break;
-                case TargetRule.AnyRow:       t = "아무 적 1명"; break;
-                default:                      t = "전열 적 1명"; break;
+                case TargetRule.AnyRow when bow || s.thrown:
+                case TargetRule.HighestMaxHp when bow:
+                case TargetRule.StatusFirst when bow:
+                case TargetRule.BrokenFirst when bow: t = "아무 적 1명"; break;
+                case TargetRule.BackFirst when bow:   t = "후열 적 1명"; break;
+                case TargetRule.BoundFirst when bow:  t = "전열 적 · 묶인 적 1명"; break;
+                default:                              t = "전열 적 · 앞이 뚫린 후열 적 1명"; break;
             }
             if (s.hitCount > 1) t += $" · {s.hitCount}번 공격";
             return t;
@@ -1166,7 +1240,27 @@ namespace UnicornRogue.Battle
         private void ClearMarkers()
         {
             if (views == null) return;
-            foreach (var v in views.Values) if (v != null) v.SetTargetMarker(0);
+            foreach (var v in views.Values)
+            {
+                if (v == null) continue;
+                v.SetTargetMarker(0);
+                v.SetBlocked(false, false);
+            }
+            if (aimArrow != null) aimArrow.Hide();
+        }
+
+        /// <summary>이 기술이 닿지 않는 적을 어둡게 (앞이 막힌 뒷열이면 방패도, 12-27).</summary>
+        private void ShowBlocked(ActiveSkillData skill)
+        {
+            if (skill == null || skill.targetsAlly) return;
+            var reach = new HashSet<BattleUnit>();
+            foreach (var t in sim.SelectableTargets(actor, skill))
+                foreach (var u in sim.PreviewTargets(actor, skill, t)) reach.Add(u);
+            foreach (var u in sim.units)
+            {
+                if (u.team == actor.team || !u.IsAlive || reach.Contains(u) || !views.TryGetValue(u, out var v)) continue;
+                v.SetBlocked(true, !sim.CanReach(actor, skill, u));
+            }
         }
     }
 }

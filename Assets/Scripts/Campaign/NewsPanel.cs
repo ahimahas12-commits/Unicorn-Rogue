@@ -75,6 +75,7 @@ namespace UnicornRogue.Campaign
 
         private List<NewsItem> items = new List<NewsItem>();
         private Action<NewsItem> onGo;
+        private Action onClosed;
         private int turn;
         private bool finished;
         private int shownFrame, finishedFrame;
@@ -82,12 +83,13 @@ namespace UnicornRogue.Campaign
 
         /// <summary>
         /// 전황 일지를 띄운다. 턴 숫자는 지난 턴에서 지금 턴으로 돈다. news = 소식.
-        /// go = [가기]를 누른 소식 (창은 닫힌 뒤 불린다).
+        /// go = [가기]를 누른 소식 (창은 닫힌 뒤 불린다). closed = [확인]으로 닫은 뒤.
         /// </summary>
-        public void Open(CampaignProgress progress, List<NewsItem> news, Action<NewsItem> go)
+        public void Open(CampaignProgress progress, List<NewsItem> news, Action<NewsItem> go, Action closed)
         {
             items = news ?? new List<NewsItem>();
             onGo = go;
+            onClosed = closed;
             turn = progress.turn;
             int prevTurn = Mathf.Max(1, turn - 1);
             finished = false;
@@ -239,6 +241,7 @@ namespace UnicornRogue.Campaign
             if (!finished) { Finish(); return; }          // 연출 중 Esc = 건너뛰기
             if (Time.frameCount == finishedFrame) return;  // 건너뛴 그 키로 바로 닫히지 않게
             gameObject.SetActive(false);
+            onClosed?.Invoke();
         }
 
         public void OnClickGo(int i)

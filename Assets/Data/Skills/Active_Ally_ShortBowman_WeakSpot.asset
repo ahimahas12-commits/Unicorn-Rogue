@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8515d357a5f9418095b91fc6fc5dac4, type: 3}
+  m_Name: Active_Ally_ShortBowman_WeakSpot
+  m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.ActiveSkillData
+  skillName: "\uC57D\uC810 \uC0AC\uACA9"
+  description: "\uC801 \uD558\uB098\uB97C \uACF5\uACA9\uD55C\uB2E4. \uBB34\uB108\uC9C4
+    \uC801\uC774\uBA74 \uC704\uB825\uC774 2\uBC30\uAC00 \uB41C\uB2E4.\n\uACF5\uACA9
+    \uBC30\uC728 ++(\uC911)"
+  icon: {fileID: 21300000, guid: 846d164d0f9634af7a25db5dc729e305, type: 3}
+  energyCost: 1
+  usableRow: 2
+  targetRule: 9
+  physicalPower: 150
+  accuracyMultiplier: 100
+  heavyBreak: 0
+  hitCount: 1
+  firstStrikePowerBonus: 0
+  firstStrikeAccuracyBonus: 0
+  vsClass: 0
+  vsClassDamageMultiplier: 1
+  vsClassExtraHitChance: 0
+  healOnKillPercent: 0
+  taunt: 0
+  tauntChance: 100
+  hitsWholeRow: 0
+  wholeRowBackFirst: 0
+  hitsLine: 0
+  thrown: 0
+  powerPerTeamGuard: 0
+  powerPerTeamGuardMax: 0
+  stunChance: 0
+  delayChance: 0
+  powerVsActedBonus: 0
+  powerVsNotActedBonus: 0
+  defenseIgnorePercent: 0
+  targetDefenseDamagePercent: 0
+  targetDefensePowerCap: 0
+  unguardable: 0
+  critBonus: 0
+  powerVsStatusBonus: 0
+  accuracyDownOnHit: 0
+  accuracyDownChance: 100
+  markChance: 0
+  powerVsAttackedBonus: 0
+  extendDebuffChance: 0
+  speedDownOnHit: 0
+  attackDownOnHit: 0
+  extraActionOnKill: 0
+  attackUpPerTargetHit: 0
+  moraleOnKill: 0
+  moraleOnHit: 0
+  firstActionMoraleBonus: 0
+  powerWhenLowHpBonus: 0
+  evasionUpAfterAttack: 0
+  defenseUpAfterAttack: 0
+  guardBreakChance: 0
+  powerVsStrongerBonus: 0
+  powerPerSameUnitInRow: 0
+  rowGuardUpChance: 0
+  powerVsSlowerBonus: 0
+  powerVsLastBreakSlot: 0
+  followUpClass: 0
+  followUpPower: 60
+  selfGuardUpChance: 0
+  healLowestAllyPercent: 0
+  allyEvasionUp: 0
+  bindChance: 0
+  powerVsBoundBonus: 0
+  powerVsDebuffedBonus: 0
+  extendBind: 0
+  releaseBind: 0
+  powerVsOpenBackBonus: 0
+  powerVsBrokenBonus: 100
+  targetsAlly: 0
+  healTargetBySelfHpPercent: 0
+  cleanseCount: 0
+  allyNextAttackUp: 0
+  healLowestBySelfHpPercent: 0
+  builderVersion: 51

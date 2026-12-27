@@ -17,7 +17,7 @@ namespace UnicornRogue
         private const string Key = "UR_CampaignSave";
 
         /// <summary>저장 모양이 바뀔 때 올린다 (Load에서 옛 저장을 옮긴다).</summary>
-        private const int SaveVersion = 4; // 4 = 시나리오 이벤트 (12-26). 3 = 땅마다 주인 · 수비 (12-26). 2 = 부대 여러 개 · 공용 대기 칸 (12-25), 1은 부대 하나로 읽는다
+        private const int SaveVersion = 5; // 5 = 기력에 맞춘 기술 순서 (12-27). 4 = 시나리오 이벤트 (12-26). 3 = 땅마다 주인 · 수비 (12-26). 2 = 부대 여러 개 · 공용 대기 칸 (12-25), 1은 부대 하나로 읽는다
 
         [Serializable]
         private class FactionEntry
@@ -37,7 +37,7 @@ namespace UnicornRogue
         private class LandEntry { public string name, owner; public int defense, idle; }
 
         [Serializable]
-        private class NewsEntry { public NewsKind kind; public string title, detail, unit; public NewsAction action; public int target; }
+        private class NewsEntry { public NewsKind kind; public string title, detail, unit; public NewsAction action; public int target; public int movedFrom = -1; }
 
         [Serializable]
         private class MasteryEntry { public string unit; public int step, skills; } // step = 12-25 전의 저장
@@ -203,7 +203,7 @@ namespace UnicornRogue
             for (int t = 0; t < c.lands.Length; t++)
                 d.lands.Add(new LandEntry { name = c.LandName(t), owner = c.IsMine(t) ? OwnerMeName : c.OwnerFaction(t) != null ? c.OwnerFaction(t).factionName : "", defense = c.lands[t].defense, idle = c.lands[t].idle });
             foreach (var n in c.turnEvents)
-                d.news.Add(new NewsEntry { kind = n.kind, title = n.title, detail = n.detail, unit = n.unit != null ? n.unit.name : "", action = n.action, target = n.target });
+                d.news.Add(new NewsEntry { kind = n.kind, title = n.title, detail = n.detail, unit = n.unit != null ? n.unit.name : "", action = n.action, target = n.target, movedFrom = n.movedFrom });
             foreach (var m in c.AllMastery) d.mastery.Add(new MasteryEntry { unit = m.Key, skills = m.Value });
             foreach (var it in c.bag.items) d.items.Add(new ItemEntry { kind = it.kind.ToString(), bookClass = it.bookClass, count = it.count });
             for (int q = 0; q < c.squads.Count; q++)
@@ -321,7 +321,11 @@ namespace UnicornRogue
             foreach (var name in d.knownPool) c.knownPool.Add(name);
             c.gotBooks = d.gotBooks;
             foreach (var name in d.seenRecruits) c.seenRecruits.Add(name);
-            foreach (var m in d.mastery) c.SetSkills(m.unit, m.skills | MetaProgress.SkillsFromStep(m.step));
+            foreach (var m in d.mastery)
+            {
+                int skills = m.skills | MetaProgress.SkillsFromStep(m.step);
+                c.SetSkills(m.unit, d.version < 5 ? MetaProgress.ToEnergyOrder(m.unit, skills) : skills);
+            }
             foreach (var it in d.items)
                 if (Enum.TryParse(it.kind, out ItemKind kind) && kind != ItemKind.None)
                     c.bag.items.Add(new BagItem { kind = kind, bookClass = it.bookClass, count = Mathf.Max(1, it.count) });
@@ -330,7 +334,7 @@ namespace UnicornRogue
             foreach (var e in d.turnGear)
                 if (c.LandIndex(e.land) >= 0)
                     c.turnGear.Add(new CampaignProgress.TurnGear { land = c.LandIndex(e.land), route = e.route, boss = e.boss, bossPick = e.bossPick, gear = ReadGear(e) });
-            foreach (var n in d.news) c.turnEvents.Add(new NewsItem(n.kind, n.title, n.detail, findUnit(n.unit), n.action, n.target));
+            foreach (var n in d.news) c.turnEvents.Add(new NewsItem(n.kind, n.title, n.detail, findUnit(n.unit), n.action, n.target) { movedFrom = n.movedFrom });
         }
 
         private static void ReadLands(SaveData d, CampaignProgress c)

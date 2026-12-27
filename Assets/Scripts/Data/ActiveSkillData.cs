@@ -9,6 +9,11 @@ namespace UnicornRogue
     {
         public string skillName;
         [TextArea] public string description;
+        [Tooltip("기술 카드의 작은 그림 (빌드 스크립트가 기술 이름으로 연결). 없으면 무기 그림")]
+        public Sprite icon;
+
+        [Tooltip("쓸 때 드는 기력 (0~3, 아군만. 적은 기력을 따지지 않는다, GDD 14.6)")]
+        [Range(0, 3)] public int energyCost;
 
         [Tooltip("이 스킬을 쓸 수 있는 열")]
         public RowRestriction usableRow = RowRestriction.Any;
@@ -54,6 +59,8 @@ namespace UnicornRogue
         public bool wholeRowBackFirst;
         [Tooltip("한 가로줄의 전열 + 후열 적을 함께 공격 (내 줄 먼저, 없으면 가까운 줄)")]
         public bool hitsLine;
+        [Tooltip("던지는 기술: 근접 무기라도 앞이 막힌 후열을 노릴 수 있다 (비차 던지기)")]
+        public bool thrown;
 
         [Header("가드 횟수 보너스")]
         [Tooltip("이번 전투에서 아군이 가드한 횟수 1번마다 위력 +% (0 = 없음)")]
@@ -150,6 +157,13 @@ namespace UnicornRogue
         public int powerVsDebuffedBonus;
         [Tooltip("이미 묶인 적을 맞히면 묶임이 행동 1번 더 이어진다 (몰아붙이기)")]
         public bool extendBind;
+        [Tooltip("묶인 적을 맞히면 그물이 풀린다 (몰이 돌격)")]
+        public bool releaseBind;
+        [Header("전열 · 후열 규칙 (12-27)")]
+        [Tooltip("앞이 뚫린 후열 적이면 위력 +% (산길 기습)")]
+        public int powerVsOpenBackBonus;
+        [Tooltip("무너진 적이면 위력 +% (약점 사격). 무너진 적이 원래 더 받는 피해와 곱해진다")]
+        public int powerVsBrokenBonus;
         [Header("힐러 (12-22, 의무병) — 회복량은 모두 쓰는 유닛 자신의 최대 HP 기준")]
         [Tooltip("공격하지 않고 아군 한 명 (자신 포함)에게 쓰는 기술 (응급 처치). 도발당했으면 못 쓴다")]
         public bool targetsAlly;
@@ -157,6 +171,8 @@ namespace UnicornRogue
         public int healTargetBySelfHpPercent;
         [Tooltip("고른 아군에게 먼저 걸린 디버프부터 N개 제거 (targetsAlly일 때)")]
         public int cleanseCount;
+        [Tooltip("고른 아군의 다음 공격 +% (기운 북돋기, targetsAlly일 때)")]
+        public int allyNextAttackUp;
         [Tooltip("공격한 뒤 HP 비율이 가장 낮은 아군 (자신 포함)을 '내 최대 HP'의 %만큼 회복 (치유의 일격)")]
         public int healLowestBySelfHpPercent;
 

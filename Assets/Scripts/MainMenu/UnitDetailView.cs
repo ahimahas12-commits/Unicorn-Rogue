@@ -114,8 +114,8 @@ namespace UnicornRogue.MainMenu
             for (int i = 0; i < activeSlots.Length; i++)
             {
                 var sk = SquadMember.ActiveOf(data, i);
-                activeSlots[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null, SquadMember.SkillOpen(data, i),
+                activeSlots[i].Set(sk != null ? sk.skillName + EnergyDots(sk, SquadMember.SkillOpen(data, i)) : null,
+                    sk != null ? SkillPrefix(sk) + UnitTextUtil.SkillDescWithTarget(sk) : null, SquadMember.SkillOpen(data, i),
                     SkillSlotView.NeedShort(i, false), SkillSlotView.NeedLong);
             }
             // 패시브: 고유 패시브 하나 (보스 장수는 3개). 처음부터 늘 켜져 있다
@@ -191,6 +191,22 @@ namespace UnicornRogue.MainMenu
             if (data == null || !data.isLeader || data.leaderEffect == null) return "-";
             return $"{data.leaderEffect.effectName}: {data.leaderEffect.description}";
         }
+
+        private const string EnergyColor = "#66D1FF", EnergyLockedColor = "#4A7A90"; // 전투 화면의 기력과 같은 하늘색 · 잠긴 기술은 어둡게
+
+        /// <summary>좁은 칸의 기술 이름 뒤에 붙는 기력 점 (0이면 빈 동그라미).</summary>
+        public static string EnergyDots(ActiveSkillData s, bool open) =>
+            $" <color={(open ? EnergyColor : EnergyLockedColor)}>{Dots(s)}</color>";
+
+        /// <summary>편성 · 연구소 카드의 이름 띠 왼쪽에 쓰는 기력 ("기력 ●●", 0이면 빈 동그라미).</summary>
+        public static string EnergyTag(ActiveSkillData s, bool open) =>
+            $"<color={(open ? EnergyColor : EnergyLockedColor)}>기력 {Dots(s)}</color>";
+
+        private static string Dots(ActiveSkillData s) => s.energyCost > 0 ? new string('●', s.energyCost) : "○";
+
+        /// <summary>액티브 설명 앞에 붙는 것: 드는 기력 (0이면 없음) · 쓰는 열</summary>
+        public static string SkillPrefix(ActiveSkillData s) =>
+            (s.energyCost > 0 ? $"[기력 {s.energyCost}] " : "") + RowPrefix(s.usableRow);
 
         public static string RowPrefix(RowRestriction r)
         {

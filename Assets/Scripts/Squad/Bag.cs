@@ -91,6 +91,51 @@ namespace UnicornRogue
             }
         }
 
+        /// <summary>카드 맨 아래 한마디 (자세한 설명은 Desc)</summary>
+        public static string Word(ItemKind k, ClassType c)
+        {
+            switch (k)
+            {
+                case ItemKind.Book: return $"{CampaignProgress.ClassShort(c)}병 숙련도";
+                case ItemKind.HealSmall: return $"HP {HealSmallPercent}% 회복";
+                case ItemKind.HealRow: return $"한 줄 {HealRowPercent}% 회복";
+                case ItemKind.HealMedium: return $"HP {HealMediumPercent}% 회복";
+                case ItemKind.HealLarge: return "HP 모두 회복";
+                case ItemKind.Revive: return "쓰러진 아군 부활";
+                case ItemKind.WarDrum: return $"사기 +{WarDrumMorale}";
+                case ItemKind.Wine: return $"공격 +{WinePercent}%";
+                default: return "";
+            }
+        }
+
+        /// <summary>아이템 그림 파일 (Assets/Art/Icons/Items/UR_Item_*.png). 순서 = PictureIndex</summary>
+        public static readonly string[] PictureFiles =
+            { "BookInfantry", "BookArcher", "BookCavalry", "Herb", "Rice", "Potion", "Elixir", "Revive", "Drum", "Wine" };
+
+        /// <summary>아이템 그림 번호 (없으면 -1)</summary>
+        public static int PictureIndex(ItemKind k, ClassType c)
+        {
+            switch (k)
+            {
+                case ItemKind.Book: return c == ClassType.Archer ? 1 : c == ClassType.Cavalry ? 2 : 0;
+                case ItemKind.HealSmall: return 3;
+                case ItemKind.HealRow: return 4;
+                case ItemKind.HealMedium: return 5;
+                case ItemKind.HealLarge: return 6;
+                case ItemKind.Revive: return 7;
+                case ItemKind.WarDrum: return 8;
+                case ItemKind.Wine: return 9;
+                default: return -1;
+            }
+        }
+
+        /// <summary>빌드 스크립트가 넣어 둔 그림들에서 이 아이템의 그림을 고른다.</summary>
+        public static Sprite Picture(Sprite[] pictures, ItemKind k, ClassType c)
+        {
+            int i = PictureIndex(k, c);
+            return pictures != null && i >= 0 && i < pictures.Length ? pictures[i] : null;
+        }
+
         public static Color ColorOf(ItemKind k)
         {
             switch (k)

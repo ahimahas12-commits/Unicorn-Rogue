@@ -43,7 +43,7 @@ namespace UnicornRogue
         /// <summary>리더가 출진 칸에 있고 살아 있나.</summary>
         public bool LeaderDeployed
         {
-            get { int s = LeaderSlot; return s >= 0 && s < BattleSlots && !slots[s].IsDead; }
+            get { int s = LeaderSlot; return s >= 0 && s < BattleSlots && slots[s].CanFight; }
         }
 
         /// <summary>
@@ -54,7 +54,7 @@ namespace UnicornRogue
         public float[] LeaderStatFactors(int slot)
         {
             var f = new float[] { 1f, 1f, 1f, 1f, 1f, 1f, 1f };
-            if (slot < 0 || slot >= BattleSlots || IsEmpty(slot) || slots[slot].IsDead || !LeaderDeployed) return f;
+            if (slot < 0 || slot >= BattleSlots || IsEmpty(slot) || !slots[slot].CanFight || !LeaderDeployed) return f;
             var e = slots[LeaderSlot].data.leaderEffect;
             if (e == null) return f;
 
@@ -104,7 +104,7 @@ namespace UnicornRogue
                 int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots;
                 for (int i = from; i < to; i++)
                 {
-                    if (i == slot || IsEmpty(i) || slots[i].IsDead) continue;
+                    if (i == slot || IsEmpty(i) || !slots[i].CanFight) continue;
                     foreach (var p in slots[i].OnPassives)
                         if (p != null && p.effect == PassiveEffect.GuardChanceAura && RowUtil.CanUse(p.usableRow, row)) chance += p.value;
                 }
@@ -115,14 +115,14 @@ namespace UnicornRogue
         /// <summary>대열 유지 같은 '같은 열 (클래스) 유닛 수만큼 방어 +' 패시브의 방어 배율 (출진 칸만, 1 = 그대로).</summary>
         public float RowClassDefenseFactor(int slot)
         {
-            if (IsEmpty(slot) || slot >= BattleSlots || slots[slot].IsDead) return 1f;
+            if (IsEmpty(slot) || slot >= BattleSlots || !slots[slot].CanFight) return 1f;
             Row row = IsFront(slot) ? Row.Front : Row.Back;
             float banner = 1f; // 대열 깃발 (아이템): 같은 열의 다른 아군 1명마다
             foreach (var p in slots[slot].OnPassives)
             {
                 if (p == null || p.effect != PassiveEffect.DefensePerRowAlly) continue;
                 int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots, n = 0;
-                for (int i = from; i < to; i++) if (i != slot && !IsEmpty(i) && !slots[i].IsDead) n++;
+                for (int i = from; i < to; i++) if (i != slot && !IsEmpty(i) && slots[i].CanFight) n++;
                 banner = 1f + n * p.value / 100f;
             }
             foreach (var p in slots[slot].OnPassives)
@@ -130,7 +130,7 @@ namespace UnicornRogue
                 if (p == null || p.effect != PassiveEffect.DefensePerRowClass || !RowUtil.CanUse(p.usableRow, row)) continue;
                 int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots, n = 0;
                 for (int i = from; i < to; i++)
-                    if (!IsEmpty(i) && !slots[i].IsDead && (slots[i].data.classTypes & p.allyClass) != 0) n++;
+                    if (!IsEmpty(i) && slots[i].CanFight && (slots[i].data.classTypes & p.allyClass) != 0) n++;
                 int bonus = n * p.value;
                 if (p.maxValue > 0) bonus = System.Math.Min(bonus, p.maxValue);
                 return banner * (1f + bonus / 100f);
@@ -141,10 +141,10 @@ namespace UnicornRogue
         /// <summary>의형제 (특성): 같은 열 같은 병종 다른 아군 1명마다 방어 +% (출진 칸만, 1 = 그대로). 전투 계산 (BattleSimulator.Defense)과 같게.</summary>
         public float SwornBrotherDefenseFactor(int slot)
         {
-            if (IsEmpty(slot) || slot >= BattleSlots || slots[slot].IsDead || !slots[slot].HasTrait(TraitId.SwornBrother)) return 1f;
+            if (IsEmpty(slot) || slot >= BattleSlots || !slots[slot].CanFight || !slots[slot].HasTrait(TraitId.SwornBrother)) return 1f;
             int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots, n = 0;
             for (int i = from; i < to; i++)
-                if (i != slot && !IsEmpty(i) && !slots[i].IsDead && (slots[i].data.classTypes & slots[slot].data.classTypes) != 0) n++;
+                if (i != slot && !IsEmpty(i) && slots[i].CanFight && (slots[i].data.classTypes & slots[slot].data.classTypes) != 0) n++;
             return 1f + n * TraitTable.SwornBrotherDef / 100f;
         }
 
@@ -156,11 +156,11 @@ namespace UnicornRogue
         public void SquadTraitStat(int slot, int stat, out int percent, out int flat)
         {
             percent = 0; flat = 0;
-            if (IsEmpty(slot) || slot >= BattleSlots || slots[slot].IsDead) return;
+            if (IsEmpty(slot) || slot >= BattleSlots || !slots[slot].CanFight) return;
             int from = IsFront(slot) ? 0 : FrontSlots, to = IsFront(slot) ? FrontSlots : BattleSlots, others = 0, commanders = 0;
             for (int i = from; i < to; i++)
             {
-                if (i == slot || IsEmpty(i) || slots[i].IsDead) continue;
+                if (i == slot || IsEmpty(i) || !slots[i].CanFight) continue;
                 others++;
                 if (slots[i].HasTrait(TraitId.RearCommand)) commanders++;
             }
@@ -197,7 +197,7 @@ namespace UnicornRogue
             get
             {
                 int n = 0;
-                for (int i = 0; i < BattleSlots; i++) if (!IsEmpty(i) && !slots[i].IsDead) n++;
+                for (int i = 0; i < BattleSlots; i++) if (!IsEmpty(i) && slots[i].CanFight) n++;
                 return n;
             }
         }
@@ -227,7 +227,7 @@ namespace UnicornRogue
 
         /// <summary>
         /// 이 칸의 유닛을 대기 칸으로 옮긴다 (회복소에 들어갈 때). 빈 대기 칸이 없으면 회복소에 없는 대기 유닛과 자리를 바꾼다.
-        /// 옮겨간 칸 번호 (못 옮기면 -1).
+        /// 옮겨간 칸 번호. 대기 칸이 모두 병상에 있는 유닛이면 -1 (그 유닛은 출진 칸에 남은 채 쉰다).
         /// </summary>
         public int MoveToReserve(int slot)
         {

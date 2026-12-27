@@ -44,7 +44,7 @@ namespace UnicornRogue.Battle
             this.sim = sim;
             this.views = views;
             if (turnOrderBar != null) turnOrderBar.BindViews(views); // 순서 바 카드의 해골 (12-23)
-            throwLine = null;
+            busy.Clear();
             HideAll();
         }
 
@@ -89,18 +89,54 @@ namespace UnicornRogue.Battle
         [Tooltip("포물선이 그어지는 · 사라지는 시간 (초)")]
         public float throwDrawSeconds = 0.4f;
         public float throwFadeSeconds = 0.25f;
-        private LineRenderer throwLine; // 던지는 동안만 (선 목록의 마지막 것)
+        private readonly HashSet<LineRenderer> busy = new HashSet<LineRenderer>(); // 연출이 쓰는 동안만 (선 목록의 뒤쪽부터)
+
+        /// <summary>연출에 쓸 선 하나 (뒤에서부터 비어 있는 것). 다 쓰면 busy에서 뺀다.</summary>
+        private LineRenderer TakeLine()
+        {
+            for (int i = lines != null ? lines.Length - 1 : -1; i >= 0; i--)
+            {
+                if (lines[i] == null || busy.Contains(lines[i])) continue;
+                MakeGradients(lines[i]);
+                lines[i].colorGradient = gimmickGradient;
+                busy.Add(lines[i]);
+                return lines[i];
+            }
+            return null;
+        }
+
+        private void FreeLine(LineRenderer lr)
+        {
+            lr.enabled = false;
+            lr.widthMultiplier = 1f;
+            busy.Remove(lr);
+        }
+
+        /// <summary>팽팽한 줄 (진응): 늘어져 있던 줄이 곧게 당겨져 seconds초 동안 떨린다.</summary>
+        public IEnumerator PlayTaut(UnitSlotView from, UnitSlotView to, float seconds)
+        {
+            if (from == null || to == null) yield break;
+            var lr = TakeLine();
+            if (lr == null) yield break;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                float pull = Mathf.Clamp01(t / (seconds * 0.35f));
+                float shake = pull >= 1f ? Mathf.Sin(t * 90f) * 0.03f : 0f;
+                SetArc(lr, from.transform.position, to.transform.position, 1f, (1f - pull) * (1f - pull) * 0.5f + shake);
+                lr.widthMultiplier = gimmickWidth;
+                lr.enabled = true;
+                yield return null;
+            }
+            FreeLine(lr);
+        }
 
         /// <summary>from에서 to까지 보라색 포물선이 그어진 뒤 흐려지며 사라진다.</summary>
         public IEnumerator PlayThrow(UnitSlotView from, UnitSlotView to, float speed)
         {
-            if (from == null || to == null || lines == null || lines.Length == 0) yield break;
-            var lr = lines[lines.Length - 1];
+            if (from == null || to == null) yield break;
+            var lr = TakeLine();
             if (lr == null) yield break;
-            MakeGradients(lr);
-            throwLine = lr;
             speed = Mathf.Max(0.1f, speed);
-            lr.colorGradient = gimmickGradient;
             for (float t = 0f; t < throwDrawSeconds; t += Time.deltaTime * speed)
             {
                 SetArc(lr, from.transform.position, to.transform.position, Mathf.SmoothStep(0f, 1f, t / throwDrawSeconds));
@@ -114,9 +150,7 @@ namespace UnicornRogue.Battle
                 lr.widthMultiplier = gimmickWidth * (1f - t / throwFadeSeconds); // 가늘어지며 사라짐
                 yield return null;
             }
-            lr.enabled = false;
-            lr.widthMultiplier = 1f;
-            throwLine = null;
+            FreeLine(lr);
         }
 
         private void DrawPreviews()
@@ -162,7 +196,7 @@ namespace UnicornRogue.Battle
             for (int i = 0; i < lines.Length; i++)
             {
                 var lr = lines[i];
-                if (lr == null || lr == throwLine) continue;
+                if (lr == null || busy.Contains(lr)) continue;
                 if (i >= pairs.Count) { if (lr.enabled) lr.enabled = false; continue; }
                 lr.enabled = true;
                 MakeGradients(lr);
@@ -183,12 +217,12 @@ namespace UnicornRogue.Battle
                 new[] { new GradientAlphaKey(0.5f, 0f), new GradientAlphaKey(1f, 0.8f), new GradientAlphaKey(1f, 1f) });
         }
 
-        /// <summary>두 유닛 사이 포물선의 점들. part = 앞에서부터 그리는 비율 (0 ~ 1).</summary>
-        private void SetArc(LineRenderer lr, Vector3 from, Vector3 to, float part)
+        /// <summary>두 유닛 사이 포물선의 점들. part = 앞에서부터 그리는 비율 (0 ~ 1), bend = 휜 정도 (0 = 곧은 줄).</summary>
+        private void SetArc(LineRenderer lr, Vector3 from, Vector3 to, float part, float bend = 1f)
         {
             var a = from + Vector3.up * anchorHeight;
             var b = to + Vector3.up * anchorHeight;
-            float h = arcBase + Vector3.Distance(a, b) * arcPerDistance;
+            float h = (arcBase + Vector3.Distance(a, b) * arcPerDistance) * bend;
             int n = Mathf.Max(2, segments);
             lr.positionCount = n;
             for (int k = 0; k < n; k++)

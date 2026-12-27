@@ -6,10 +6,11 @@ using UnityEngine.UI;
 namespace UnicornRogue.MainMenu
 {
     /// <summary>
-    /// 편성 화면 (메인 화면 위에 켜지는 패널). 전투 사이 · 라운드 전에도 같은 패널을 쓸 예정.
-    ///   왼쪽 = 출진 6칸(사선) + 대기 4칸, 드래그로 자리 바꾸기
-    ///   오른쪽 = 고른 칸의 유닛 정보 · 능력치 · 액티브 · 고유 패시브 (숙련도는 지도의 연구소에서)
-    ///   전투 전 정비에서는 Back 대신 [아군] [적군] 버튼 — 적군을 보면 적 부대를 읽기 전용으로 (좌우 반전, 대기 칸 없음)
+    /// 편성 화면 (메인 화면 · 전투 · 천하 지도가 같은 패널을 쓴다). 12-27 새 모양.
+    ///   왼쪽 위 = 전장: 출진 6칸(사선) + 왼쪽에 대기 칸, 드래그로 자리 바꾸기
+    ///   왼쪽 아래 = 고른 유닛의 기술 3줄 · 고유 / 아이템 / 리더 효과 줄 (마우스를 올리면 자세한 설명)
+    ///   오른쪽 = 큰 그림 · 레벨 · 능력치 · 특성 · 버튼
+    ///   전투 전 정비에서는 위 막대에 [아군] [적군] — 적군을 보면 적 부대를 읽기 전용으로 (좌우 반전, 대기 칸 없음)
     /// </summary>
     public class FormationView : MonoBehaviour
     {
@@ -19,46 +20,61 @@ namespace UnicornRogue.MainMenu
 
         [Header("오른쪽 정보")]
         public GameObject infoContent;
+        [Tooltip("고른 유닛의 큰 그림")]
+        public UIFrameAnimator picture;
         public Text costText;
         public Text nameText;
         public Text levelText;
         public Image expFill;
         public Text expText;
+        [Tooltip("클래스 · 무기")]
         public Text classText;
-        public Text weaponText;
-        [Tooltip("이름 아래: 출신 땅 (캠페인만)")]
+        [Tooltip("그림 아래쪽: 출신 땅 (캠페인만)")]
         public Text originText;
         [Tooltip("약점 무기 · 버팀칸")]
         public Text weaknessText;
-        public Text leaderText;
         public Text[] statValues = new Text[8];
 
-        [Header("특성 (왼쪽 위, 고른 유닛)")]
+        [Header("특성 (능력치 아래, 고른 유닛)")]
         public TraitChipView[] traitChips = new TraitChipView[TraitTable.MaxTraits];
-        [Tooltip("특성 칸에 마우스를 올리면 설명, 아니면 안내")]
+        [Tooltip("특성 칸에 마우스를 올리면 설명. 패시브가 3개인 보스는 리더 효과 줄 자리가 없어 여기에 보인다")]
         public Text traitDescText;
 
-        [Header("오른쪽 스킬")]
+        [Header("왼쪽 아래: 기술 · 고유 · 아이템 · 리더 효과")]
         public GameObject skillContent;
         public FormationSkillCard[] activeCards = new FormationSkillCard[3];
         [Tooltip("고유 패시브는 첫 칸 하나만 보인다 (보스 장수를 볼 때는 3칸)")]
         public FormationSkillCard[] passiveCards = new FormationSkillCard[3];
+        [Tooltip("리더 효과 (정예 적은 정예 효과). 없으면 줄이 없다")]
+        public FormationSkillCard leaderCard;
+        [Tooltip("오른쪽 줄들의 제목")]
+        public Text rightTitle;
+        [Tooltip("오른쪽 줄의 y (위에서부터 3줄)")]
+        public float[] rowY = new float[3];
+        [Tooltip("기술 그림이 없을 때의 무기 그림 (WeaponType 순서)")]
+        public Sprite[] weaponIcons = new Sprite[0];
+        [Tooltip("가드 패시브의 그림")]
+        public Sprite guardIcon;
+        [Tooltip("줄에 마우스를 올리면 그 줄 바로 위에 뜨는 자세한 설명")]
+        public RectTransform skillTip;
+        public Text skillTipTitle, skillTipText;
+        public float skillTipGap = 6f;
 
-        [Header("장착 아이템 (캠페인에서만 보인다, 고유 패시브 줄의 맨 아래)")]
-        public GameObject gearRoot;
+        [Header("장착 아이템 (캠페인에서만 보인다, 고유 패시브 바로 아래 줄)")]
         [Tooltip("지도 편성에서는 칸을 눌러 보관함을 연다")]
         public GearSlotView gearCard;
         [Tooltip("보관함 (지도 편성에서만, 5번 메뉴가 만든다)")]
         public GearPanel gearPanel;
 
         [Header("내보내기 (캠페인 지도 편성에서만, 5번 메뉴가 만든다)")]
-        [Tooltip("[내보내기]: 고른 유닛을 부대에서 뺀다 (두 번 눌러야 함, 돌아오지 않음)")]
+        [Tooltip("유닛 그림 오른쪽 위의 작은 [내보내기]: 확인 창을 연다. 장수에게는 안 보인다")]
         public Button dismissButton;
-        public Text dismissButtonText;
-        public Color dismissColor = new Color(0.5f, 0.42f, 0.38f);
-        public Color dismissArmedColor = new Color(0.75f, 0.25f, 0.2f);
-        /// <summary>한 번 눌러 확인을 기다리는 유닛 (다른 유닛을 고르거나 창을 다시 열면 풀린다)</summary>
-        private SquadMember dismissArmed;
+        [Tooltip("확인 창 (처음 커서는 [취소])")]
+        public GameObject dismissWindow;
+        public UIFrameAnimator dismissPicture;
+        public Text dismissTitle;
+        [Tooltip("아이템을 끼고 있을 때만 보이는 줄")]
+        public GameObject dismissGearNote;
 
         [Header("부대 고르기 · 공용 대기 칸 (캠페인 지도 편성에서만, 5번 메뉴가 만든다)")]
         [Tooltip("[부대 1] [부대 2] [부대 3]")]
@@ -70,23 +86,22 @@ namespace UnicornRogue.MainMenu
 
         [Header("버튼")]
         public Button startButton;
+        [Tooltip("[뒤로] (메인 화면 · 천하 지도)")]
         public Button backButton;
-        [Tooltip("Start가 없을 때 (천하 지도 편성) Start 자리에 보이는 Back")]
-        public Button backButtonRight;
-        [Tooltip("전투 전 정비 (Start 없음 + [아군][적군])에서 Start 자리에 보이는 Confirm (누르면 닫고 전투 전 화면으로)")]
+        [Tooltip("전투 전 정비 · 전투 중 보기의 [확인] (누르면 닫는다)")]
         public Button confirmButton;
         [Tooltip("전투 전 정비에서만 보이는 [아군] [적군]")]
         public Button allyButton;
         public Button enemyButton;
-        public Color toggleOnColor = new Color(0.95f, 0.72f, 0.2f);
-        public Color toggleOffColor = new Color(0.3f, 0.32f, 0.42f);
+        public Color toggleOnColor = new Color(0.78f, 0.58f, 0.16f);
+        public Color toggleOffColor = new Color(0.27f, 0.29f, 0.37f);
 
         [Header("적군 보기 (좌우 반전)")]
         public RectTransform frontRowLabel;
         public RectTransform backRowLabel;
         public GameObject reserveLabel;
         [Tooltip("반전 기준: 전열 맨 위 칸 중심 x + 후열 맨 아래 칸 중심 x (사선이 그대로 뒤집히는 값)")]
-        public float mirrorSumX = 923f;
+        public float mirrorSumX = 1720f;
         [Tooltip("시작할 수 없을 때 이유")]
         public Text hintText;
 
@@ -95,8 +110,9 @@ namespace UnicornRogue.MainMenu
         private CampaignProgress campaign;
         private SquadState enemySquad;
         private bool viewingEnemy;
-        private Vector2[] slotHome;
+        private Vector2[] slotHome, plateHome;
         private Navigation[] navHome; // 빌드 스크립트가 정한 방향키 이동 (아군 보기 기준)
+        private Navigation[] navNow, benchNavHome; // 지금 보기(아군 · 적군)의 방향키 이동, 공용 대기 칸의 방향키 이동 (빈 칸을 건너뛰기 전)
         private Vector2 frontLabelHome, backLabelHome;
         private Action onClose;
         private Action onStart;
@@ -104,6 +120,7 @@ namespace UnicornRogue.MainMenu
         private bool readOnly; // 전투 중 보기: 아군도 바꿀 수 없음
         private int selected = -1;
         private int dragFrom = -1;
+        private UnitData shownPicture; // 큰 그림에 지금 보이는 유닛 (같은 유닛이면 움직임을 처음부터 다시 하지 않는다)
         private int keyboardHeld = -1; // 키보드로 집은 칸 (-1 = 없음)
 
         /// <param name="closed">Back을 눌렀을 때</param>
@@ -118,10 +135,9 @@ namespace UnicornRogue.MainMenu
             squad = state;
             enemySquad = enemy;
             viewingEnemy = false;
-            // Start가 없으면 (천하 지도) Back 하나만 오른쪽 끝 자리에
-            bool backOnly = started == null && enemy == null && backButtonRight != null;
-            if (backButton != null) backButton.gameObject.SetActive(enemy == null && !backOnly);
-            if (backButtonRight != null) backButtonRight.gameObject.SetActive(backOnly);
+            // Start도 적도 없으면 천하 지도의 편성 ([뒤로] 하나만)
+            bool backOnly = started == null && enemy == null;
+            if (backButton != null) backButton.gameObject.SetActive(enemy == null);
             if (startButton != null) startButton.gameObject.SetActive(started != null);
             if (confirmButton != null) confirmButton.gameObject.SetActive(started == null && enemy != null);
             if (allyButton != null) allyButton.gameObject.SetActive(enemy != null);
@@ -133,7 +149,7 @@ namespace UnicornRogue.MainMenu
             transform.SetAsLastSibling();
             dragGhost.gameObject.SetActive(false);
             dragFrom = -1;
-            dismissArmed = null;
+            CloseDismiss();
             campaign = squadTabs != null && RunState.InCampaign && backOnly && !viewOnly ? RunState.Campaign : null;
             if (squadTabs != null) squadTabs.Bind(OnSquadChanged);
             if (gearPanel != null) gearPanel.Close();
@@ -146,7 +162,6 @@ namespace UnicornRogue.MainMenu
         {
             EndDrag();
             DropKeyboardHold();
-            dismissArmed = null;
             squad = RunState.Squad;
             ApplyView();
         }
@@ -185,13 +200,13 @@ namespace UnicornRogue.MainMenu
             return IsBench(a) ? campaign.SwapWithBench(squad, b, a - BenchBase) : campaign.SwapWithBench(squad, a, b - BenchBase);
         }
 
-        /// <summary>from의 유닛을 to에 놓는다 (바꿀 수 없으면 이유를 특성 설명 줄에).</summary>
+        /// <summary>from의 유닛을 to에 놓는다 (바꿀 수 없으면 이유를 안내 줄에).</summary>
         private void MoveTo(int from, int to)
         {
             bool moved = SwapSlots(from, to);
             selected = moved ? to : from;
             Refresh();
-            if (!moved) ShowTraitTip("장수는 자기 부대를 떠날 수 없습니다");
+            if (!moved && hintText != null) hintText.text = "장수는 자기 부대를 떠날 수 없습니다";
         }
 
         // ── 아군 / 적군 보기 ──
@@ -215,13 +230,18 @@ namespace UnicornRogue.MainMenu
         {
             if (slotHome != null) return;
             slotHome = new Vector2[slots.Length];
+            plateHome = new Vector2[slots.Length];
             navHome = new Navigation[slots.Length];
+            navNow = new Navigation[slots.Length];
+            benchNavHome = new Navigation[benchSlots != null ? benchSlots.Length : 0];
+            for (int k = 0; k < benchNavHome.Length; k++) benchNavHome[k] = benchSlots[k].GetComponent<Selectable>().navigation;
             for (int i = 0; i < slots.Length; i++)
             {
                 if (slots[i] == null) continue;
                 slotHome[i] = ((RectTransform)slots[i].transform).anchoredPosition;
+                if (slots[i].plate != null) plateHome[i] = slots[i].plate.anchoredPosition;
                 var sel = slots[i].GetComponent<Selectable>();
-                if (sel != null) navHome[i] = sel.navigation;
+                if (sel != null) navHome[i] = navNow[i] = sel.navigation;
             }
             if (frontRowLabel != null) frontLabelHome = frontRowLabel.anchoredPosition;
             if (backRowLabel != null) backLabelHome = backRowLabel.anchoredPosition;
@@ -230,6 +250,9 @@ namespace UnicornRogue.MainMenu
         /// <summary>적군 보기 = 출진 칸 좌우 반전 + 왼쪽을 바라봄, 대기 칸 숨김.</summary>
         private void ApplyView()
         {
+            // 전열에서 바깥쪽 = 오른쪽 아래의 큰 버튼 (지금 켜져 있는 것)
+            Selectable action = startButton != null && startButton.gameObject.activeSelf ? startButton
+                : confirmButton != null && confirmButton.gameObject.activeSelf ? confirmButton : backButton;
             for (int i = 0; i < slots.Length; i++)
             {
                 if (slots[i] == null) continue;
@@ -238,14 +261,16 @@ namespace UnicornRogue.MainMenu
                 slots[i].gameObject.SetActive(!(reserve && (viewingEnemy || (campaign != null && !squad.IsOpen(i))))); // 지도에서는 잠긴 대기 칸 자리에 공용 대기 칸
                 if (reserve) continue;
                 rt.anchoredPosition = viewingEnemy ? Mirror(slotHome[i], rt.sizeDelta.x) : slotHome[i];
+                if (slots[i].plate != null) slots[i].plate.anchoredPosition = viewingEnemy ? Mirror(plateHome[i], slots[i].plate.sizeDelta.x) : plateHome[i];
                 slots[i].SetFacingLeft(viewingEnemy);
                 // 적군 보기는 좌우가 뒤집혀 있으니 ←→ 이동도 바꾼다
                 var sel = slots[i].GetComponent<Selectable>();
                 if (sel != null && navHome != null)
                 {
                     var nav = navHome[i];
+                    if (i < SquadState.FrontSlots) nav.selectOnRight = action;
                     if (viewingEnemy) { var l = nav.selectOnLeft; nav.selectOnLeft = nav.selectOnRight; nav.selectOnRight = l; }
-                    sel.navigation = nav;
+                    navNow[i] = nav; // 실제로 끼우는 것은 RefreshNavigation
                 }
             }
             if (frontRowLabel != null) frontRowLabel.anchoredPosition = viewingEnemy ? Mirror(frontLabelHome, frontRowLabel.sizeDelta.x) : frontLabelHome;
@@ -264,11 +289,65 @@ namespace UnicornRogue.MainMenu
             Refresh();
         }
 
+        // ── 방향키: 빈 칸은 건너뛴다 (들고 있을 때는 빈 칸에도 간다) ──
+
+        private Navigation BaseNavigation(int slot) => IsBench(slot) ? benchNavHome[slot - BenchBase] : navNow[slot];
+
+        private void RefreshNavigation()
+        {
+            for (int i = 0; i < slots.Length; i++) SetNavigation(i);
+            for (int k = 0; campaign != null && k < benchSlots.Length; k++) SetNavigation(BenchBase + k);
+        }
+
+        private void SetNavigation(int slot)
+        {
+            var view = SlotView(slot);
+            var sel = view != null ? view.GetComponent<Selectable>() : null;
+            if (sel == null) return;
+            var nav = BaseNavigation(slot);
+            if (keyboardHeld < 0)
+            {
+                nav.selectOnUp = SkipEmpty(slot, nav.selectOnUp, true, n => n.selectOnUp);
+                nav.selectOnDown = SkipEmpty(slot, nav.selectOnDown, true, n => n.selectOnDown);
+                nav.selectOnLeft = SkipEmpty(slot, nav.selectOnLeft, false, n => n.selectOnLeft);
+                nav.selectOnRight = SkipEmpty(slot, nav.selectOnRight, false, n => n.selectOnRight);
+            }
+            sel.navigation = nav;
+        }
+
+        /// <summary>가려는 곳이 빈 칸이면 가까운 유닛 (↑↓ = 같은 줄의 다른 열, ←→ = 같은 열의 다른 줄), 그것도 없으면 같은 방향으로 더 간 곳.</summary>
+        private Selectable SkipEmpty(int from, Selectable to, bool vertical, Func<Navigation, Selectable> next)
+        {
+            for (int guard = 0; guard < SquadState.TotalSlots && to != null; guard++)
+            {
+                if (!to.TryGetComponent<FormationSlotView>(out var view)) return to; // 버튼 · 기술 줄
+                int at = view.slotIndex;
+                if (MemberAt(Current, at) != null) return to;
+                if (at < SquadState.BattleSlots)
+                {
+                    int lane = at % SquadState.FrontSlots, row = at - lane;
+                    if (vertical)
+                    {
+                        int other = (row == 0 ? SquadState.FrontSlots : 0) + lane;
+                        if (other != from && MemberAt(Current, other) != null) return slots[other].GetComponent<Selectable>();
+                    }
+                    else
+                        for (int d = 1; d < SquadState.FrontSlots; d++)
+                            foreach (int l in new[] { lane - d, lane + d })
+                                if (l >= 0 && l < SquadState.FrontSlots && row + l != from && MemberAt(Current, row + l) != null)
+                                    return slots[row + l].GetComponent<Selectable>();
+                }
+                to = next(BaseNavigation(at));
+            }
+            return to != null && to.TryGetComponent<FormationSlotView>(out _) ? null : to;
+        }
+
         /// <summary>왼쪽 위 기준 위치를 좌우로 뒤집는다 (가운데가 mirrorSumX / 2 를 기준으로).</summary>
         private Vector2 Mirror(Vector2 pos, float width) => new Vector2(mirrorSumX - pos.x - width, pos.y);
 
         public void OnClickBack()
         {
+            CloseDismiss();
             EndDrag();
             DropKeyboardHold();
             gameObject.SetActive(false);
@@ -303,8 +382,10 @@ namespace UnicornRogue.MainMenu
 
         // ── 칸 ──
 
+        /// <summary>칸을 고른다. 빈 칸은 골라지지 않고 보던 유닛이 그대로 남는다 (12-27). 키보드로 유닛을 들고 있을 때만 놓을 자리로 갈 수 있다.</summary>
         public void SelectSlot(int slot)
         {
+            if (keyboardHeld < 0 && MemberAt(Current, slot) == null) return;
             selected = slot;
             Refresh();
         }
@@ -370,19 +451,35 @@ namespace UnicornRogue.MainMenu
         private void DropKeyboardHold()
         {
             if (keyboardHeld < 0) return;
+            if (MemberAt(squad, selected) == null) selected = keyboardHeld; // 빈 칸 위에서 내려놓으면 들었던 유닛으로
             keyboardHeld = -1;
             if (dragGhost != null && dragFrom < 0) dragGhost.gameObject.SetActive(false);
+        }
+
+        /// <summary>키보드로 들고 있던 유닛을 제자리에 내려놓고 그 유닛을 고른다 (들고 있는 채로 [내보내기] · 아이템을 눌렀을 때).</summary>
+        private void PutBackHeld()
+        {
+            if (keyboardHeld < 0) return;
+            selected = keyboardHeld;
+            DropKeyboardHold();
+            Refresh();
         }
 
         /// <summary>Esc · Backspace: 들고 있으면 내려놓기만, 아니면 창 닫기 (Back).</summary>
         public void OnKeyboardCancel()
         {
-            if (keyboardHeld >= 0) { DropKeyboardHold(); return; }
+            if (keyboardHeld >= 0) { DropKeyboardHold(); Refresh(); return; }
             OnClickBack();
         }
 
         private void LateUpdate()
         {
+            // 커서가 빈 칸에 놓이면 (눌렀거나, 유닛을 끌어 옮긴 뒤) 고른 유닛의 칸으로 돌려놓는다
+            if (keyboardHeld < 0 && dragFrom < 0 && EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null
+                && EventSystem.current.currentSelectedGameObject.TryGetComponent<FormationSlotView>(out var focused)
+                && MemberAt(Current, focused.slotIndex) == null && MemberAt(Current, selected) != null)
+                EventSystem.current.SetSelectedGameObject(SlotView(selected).gameObject);
+
             // 키보드로 집은 그림은 커서가 있는 칸 위에 떠 있다
             if (keyboardHeld < 0 || dragGhost == null || SlotView(selected) == null) return;
             var target = (RectTransform)SlotView(selected).transform;
@@ -391,16 +488,35 @@ namespace UnicornRogue.MainMenu
 
         // ── 내보내기 (캠페인 지도 편성, 12-25) ──
 
-        /// <summary>[내보내기]: 처음 누르면 확인을 기다리고, 한 번 더 누르면 그 유닛이 떠난다. 리더 · 회복소에 있는 유닛은 안 된다.</summary>
+        private bool CanDismissNow(SquadMember m) => campaign != null && !viewingEnemy && !readOnly && CampaignProgress.CanDismiss(m);
+
+        /// <summary>[내보내기]: 되돌릴 수 없으니 바로 하지 않고 확인 창을 연다. 리더 · 회복소에 있는 유닛은 안 된다 (버튼도 안 보인다).</summary>
         public void OnClickDismiss()
         {
             var m = SelectedMember;
-            if (viewingEnemy || readOnly || !CampaignProgress.CanDismiss(m)) return;
+            if (dismissWindow == null || !CanDismissNow(m)) return;
             EndDrag();
-            DropKeyboardHold();
-            if (dismissArmed != m) { dismissArmed = m; RefreshInfo(); return; }
-            dismissArmed = null;
-            if (campaign == null || !campaign.Dismiss(m)) return;
+            PutBackHeld();
+            dismissPicture.SetFrames(m.data.idleFrames, m.data.frameRate);
+            dismissPicture.SetPlaying(true);
+            dismissTitle.text = Korean.With(m.data.unitName, "을", "를") + " 내보낼까요?";
+            dismissGearNote.SetActive(m.gear != null);
+            dismissWindow.SetActive(true);
+            dismissWindow.transform.SetAsLastSibling();
+        }
+
+        /// <summary>확인 창의 [취소] · Esc</summary>
+        public void CloseDismiss()
+        {
+            if (dismissWindow != null) dismissWindow.SetActive(false);
+        }
+
+        /// <summary>확인 창의 [내보내기]: 그 유닛이 떠난다.</summary>
+        public void OnClickDismissYes()
+        {
+            var m = SelectedMember;
+            CloseDismiss();
+            if (!CanDismissNow(m) || !campaign.Dismiss(m)) return;
             ApplyView(); // 첫 유닛을 고른 상태로 · 키보드 커서도 그 칸으로
             if (EventSystem.current != null && selected >= 0 && slots[selected] != null)
                 EventSystem.current.SetSelectedGameObject(slots[selected].gameObject);
@@ -413,15 +529,17 @@ namespace UnicornRogue.MainMenu
         {
             if (gearPanel == null || campaign == null || SelectedMember == null) return;
             EndDrag();
-            DropKeyboardHold();
+            PutBackHeld();
             gearPanel.Open(campaign, SelectedMember, Refresh);
         }
 
+        /// <summary>아이템 줄이 보이나: 보스 장수를 볼 때는 패시브 3줄이 이 자리를 쓴다. PR에는 아이템이 없다</summary>
+        private bool ShowsGear(SquadMember m) => RunState.InCampaign && m != null && m.GetPassive(1) == null && (!viewingEnemy || m.gear != null);
+
         private void RefreshGear(SquadMember m)
         {
-            // 보스 장수를 볼 때는 패시브 3칸이 이 자리를 쓴다. PR에는 아이템이 없다
-            bool show = RunState.InCampaign && m != null && m.GetPassive(1) == null && (!viewingEnemy || m.gear != null);
-            if (gearRoot != null) gearRoot.SetActive(show);
+            bool show = ShowsGear(m);
+            if (gearCard != null) gearCard.gameObject.SetActive(show);
             if (gearCard != null && show) gearCard.Bind(m.gear, campaign != null, campaign != null ? campaign.storage.Count : 0);
             if (gearPanel == null || !gearPanel.IsOpen) return;
             if (m == null || campaign == null) gearPanel.Close();
@@ -442,6 +560,22 @@ namespace UnicornRogue.MainMenu
             if (traitDescText != null) traitDescText.text = traitHint;
         }
 
+        // ── 기술 · 아이템 줄의 자세한 설명 (마우스 · 키보드 커서) ──
+
+        public void ShowSkillTip(RectTransform row, string title, string text)
+        {
+            if (skillTip == null || string.IsNullOrEmpty(text)) return;
+            skillTipTitle.text = title;
+            skillTipText.text = text;
+            skillTip.anchoredPosition = row.anchoredPosition + new Vector2(0f, skillTip.sizeDelta.y + skillTipGap);
+            skillTip.gameObject.SetActive(true);
+        }
+
+        public void HideSkillTip()
+        {
+            if (skillTip != null) skillTip.gameObject.SetActive(false);
+        }
+
         // ── 화면 갱신 ──
 
         /// <summary>리더 효과 · 패시브로 오른 능력치 색 / 내린 능력치 색</summary>
@@ -450,7 +584,8 @@ namespace UnicornRogue.MainMenu
         private static string Colored(string text, float factor) =>
             $"<color={(factor > 1f ? BonusColorHex : PenaltyColorHex)}>{text}</color>";
 
-        private SquadMember SelectedMember => MemberAt(Current, selected);
+        /// <summary>정보를 보여줄 유닛: 키보드로 들고 있으면 그 유닛, 아니면 고른 칸의 유닛</summary>
+        private SquadMember SelectedMember => MemberAt(Current, keyboardHeld >= 0 ? keyboardHeld : selected);
 
         private void Refresh()
         {
@@ -460,45 +595,62 @@ namespace UnicornRogue.MainMenu
             for (int k = 0; campaign != null && k < benchSlots.Length; k++)
                 benchSlots[k].Bind(MemberAt(squad, BenchBase + k), BenchBase + k == selected, !IsSlotOpen(BenchBase + k));
             if (squadTabs != null) squadTabs.Refresh();
+            RefreshNavigation();
             string block = StartBlockReason();
             if (startButton != null) startButton.interactable = block == null;
             if (hintText != null) hintText.text = readOnly ? "전투 중에는 보기만 할 수 있습니다" : block ?? "";
             RefreshInfo();
         }
 
+        private Sprite WeaponIcon(UnitData d) => (int)d.weaponType < weaponIcons.Length ? weaponIcons[(int)d.weaponType] : null;
+
+        /// <summary>잠긴 기술의 오른쪽 글: 여는 방법 (적은 열리는 레벨)</summary>
+        private string LockTag(int i) =>
+            viewingEnemy ? SkillSlotView.NeedShort(i, true) : RunState.InCampaign ? "연구소에서 해금" : SkillSlotView.NeedLong;
+
         private void RefreshInfo()
         {
             var m = SelectedMember;
             infoContent.SetActive(m != null);
             skillContent.SetActive(m != null);
-            if (dismissButton != null)
-            {
-                if (dismissArmed != m) dismissArmed = null;
-                bool armed = m != null && dismissArmed == m;
-                dismissButton.gameObject.SetActive(m != null);
-                dismissButton.interactable = CampaignProgress.CanDismiss(m);
-                dismissButton.targetGraphic.color = armed ? dismissArmedColor : dismissColor;
-                if (dismissButtonText != null) dismissButtonText.text = armed ? "한 번 더 누르면 떠남" : "내보내기";
-            }
+            if (dismissButton != null) dismissButton.gameObject.SetActive(CanDismissNow(m));
             RefreshGear(m);
             if (m == null) return;
 
             var d = m.data;
+            if (picture != null && shownPicture != d)
+            {
+                shownPicture = d;
+                picture.SetFrames(d.idleFrames, d.frameRate);
+                picture.SetPlaying(true);
+            }
             costText.text = d.cost.ToString();
             nameText.text = (d.isLeader ? "★" : "") + (m.enemyElite ? Battle.BattleUnit.ElitePrefix : "") + d.unitName;
             levelText.text = $"Lv.{m.level}";
+            expFill.transform.parent.gameObject.SetActive(!viewingEnemy); // 적은 경험치가 없다
             expFill.fillAmount = m.ExpRatio;
-            expText.text = m.level >= SquadMember.MaxLevel ? "MAX" : $"{m.exp} / {m.ExpNeed}";
-            classText.text = UnitTextUtil.ToKorean(d.classTypes);
-            weaponText.text = UnitTextUtil.ToKorean(d.weaponType);
+            expText.text = m.level >= SquadMember.MaxLevel ? "EXP MAX" : $"EXP {m.exp} / {m.ExpNeed}";
+            classText.text = $"{UnitTextUtil.ToKorean(d.classTypes)} · {UnitTextUtil.ToKorean(d.weaponType)}";
             if (originText != null) originText.text = RunState.InCampaign ? RunState.Campaign.OriginLine(d) : "";
-            if (weaknessText != null) weaknessText.text = UnitTextUtil.WeaknessLine(d);
-            if (leaderText != null) leaderText.text = m.enemyElite && d.eliteEffect != null ? $"{d.eliteEffect.effectName}: {d.eliteEffect.description}" : UnitDetailView.LeaderEffectText(d);
+            if (weaknessText != null) weaknessText.text = UnitTextUtil.WeaknessShort(d);
             // 특성: 이름 칸 + 마우스를 올리면 설명
             for (int i = 0; i < traitChips.Length; i++)
                 if (traitChips[i] != null) traitChips[i].Set(i < m.traits.Count ? TraitTable.Get(m.traits[i]) : null);
-            traitHint = m.traits.Count == 0 ? "특성 없음" : "특성에 마우스를 올리면 설명이 보입니다";
+            // 리더 효과 (정예 적은 정예 효과): 고유 · 아이템 아래 줄. 패시브가 3개인 보스는 줄이 모자라 특성 설명 자리에
+            var effect = m.enemyElite && d.eliteEffect != null ? d.eliteEffect : d.isLeader ? d.leaderEffect : null;
+            bool gearRow = ShowsGear(m), threePassives = m.GetPassive(1) != null;
+            leaderCard.gameObject.SetActive(effect != null && !threePassives);
+            if (effect != null && !threePassives)
+            {
+                leaderCard.Set(null, effect.effectName, UnitTextUtil.OneLine(effect.description), effect.description, true, m.enemyElite ? "정예" : "리더");
+                var rt = (RectTransform)leaderCard.transform;
+                rt.anchoredPosition = new Vector2(rt.anchoredPosition.x, -rowY[gearRow ? 2 : 1]);
+            }
+            if (rightTitle != null)
+                rightTitle.text = "고유" + (gearRow ? " · 아이템" : "") + (effect != null && !threePassives ? m.enemyElite ? " · 정예 효과" : " · 리더 효과" : "");
+            traitHint = effect != null && threePassives ? $"<color=#FFD973>리더 효과 · {effect.effectName}</color>\n{effect.description}" : "";
             HideTraitTip();
+            HideSkillTip();
 
             // 리더 효과 · 패시브의 자신 능력치 ±% · 특성을 합친 값 하나로 (오르면 초록, 내리면 빨강)
             // 레벨업으로 오른 만큼은 원래 능력치로 본다 → 색을 넣지 않는다 (12-22)
@@ -558,15 +710,22 @@ namespace UnicornRogue.MainMenu
             for (int i = 0; i < activeCards.Length; i++)
             {
                 var sk = m.GetActive(i);
-                activeCards[i].Set(sk != null ? sk.skillName : null,
-                    sk != null ? UnitDetailView.RowPrefix(sk.usableRow) + UnitTextUtil.SkillDescWithTarget(sk) : null,
-                    m.IsActiveLearned(i), SkillSlotView.NeedShort(i, viewingEnemy));
+                activeCards[i].gameObject.SetActive(sk != null);
+                if (sk == null) continue;
+                bool open = m.IsActiveLearned(i);
+                string desc = UnitTextUtil.SkillDescWithTarget(sk), row = UnitDetailView.RowPrefix(sk.usableRow);
+                activeCards[i].Set(sk.icon != null ? sk.icon : WeaponIcon(d), sk.skillName, row + UnitTextUtil.OneLine(desc), row + desc,
+                    open, open ? "" : LockTag(i), viewingEnemy ? 0 : sk.energyCost); // 적은 기력을 쓰지 않는다 (GDD 14.6)
             }
             for (int i = 0; i < passiveCards.Length; i++)
             {
                 var sk = m.GetPassive(i);
                 passiveCards[i].gameObject.SetActive(sk != null);
-                if (sk != null) passiveCards[i].Set(sk.skillName, UnitDetailView.RowPrefix(sk.usableRow) + sk.description, m.IsPassiveLearned(i), "잠김");
+                if (sk == null) continue;
+                bool open = m.IsPassiveLearned(i);
+                string row = UnitDetailView.RowPrefix(sk.usableRow);
+                passiveCards[i].Set(sk.effect == PassiveEffect.Guard ? guardIcon : WeaponIcon(d), sk.skillName,
+                    row + UnitTextUtil.OneLine(sk.description), row + sk.description, open, open ? "고유" : "잠김");
             }
         }
     }

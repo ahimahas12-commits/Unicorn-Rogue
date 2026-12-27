@@ -15,7 +15,7 @@ using UnicornRogue.Campaign;
 /// Assets/Scenes/CampaignMap.unity 를 (다시) 만든다. 1920x1080 기준.
 ///   · 위: "천하 지도" + 턴 수
 ///   · 가운데 지도: 중국 지도를 나눈 땅 덩어리 (땅마다 따로, 주인 색). 땅 위에 이름 · 남은 수비 · 나와 있는 장수. 땅 그림은 URCampaignMapArt가 만든다
-///   · 오른쪽 정보 뷰: 평소 = 메뉴 [회복소] [모병소] [편성] · [쉬기] [출진 준비], 출진 준비 = 고른 땅의 정보 · 부대 · [뒤로] [편성] [출진] / [땅 얻기]
+///   · 오른쪽 정보 뷰: 평소 = 메뉴 [회복소] [모병소] [편성] · [쉬기] [출진 준비], 출진 준비 = 고른 땅의 정보 · 부대 · [뒤로] [출진] / [땅 얻기]
 ///   · 버튼 색은 URButtonColor (같은 행동 = 같은 색)
 ///   · 회복소 · 모병소 · 연구소 (왼쪽 아이콘 줄로 서로 넘어감, 지도 자리 + 정보 뷰 자리에 주인 · 대사 · [확인]), 편성 패널 (메인 화면과 같은 것), 클리어 창 (처음엔 꺼짐)
 ///   · 본거지 총공격 화면 (문 3개 · 부대 고르기 · 남은 적 · 보상 · 물러나기 확인 창 · 가방, 처음엔 꺼짐)
@@ -166,9 +166,8 @@ public static class URCampaignMapSceneBuilder
         // 12-15: 테스트 편의용 [메인으로] (메인 화면에서 부대를 고치고 다시 시작)
         var mainBtn = MakeButton(root, "MainMenuButton", "메인으로", 230, 12, 170, 56, URButtonColor.Back, 26, out _);
         UnityEventTools.AddPersistentListener(mainBtn.onClick, new UnityAction(c.OnClickMainMenu));
-        c.woundText = Label(root, "WoundText", "", 30, TextAnchor.MiddleCenter, new Color(1f, 0.55f, 0.45f), 420, 0, 400, 80);
         // 가진 병법서 (보병 · 궁병 · 기병) · 공적
-        c.inventoryText = Label(root, "InventoryText", "", 26, TextAnchor.MiddleCenter, new Color(0.75f, 0.85f, 1f), 830, 0, 460, 80);
+        c.inventoryText = Label(root, "InventoryText", "", 26, TextAnchor.MiddleCenter, new Color(0.75f, 0.85f, 1f), 730, 0, 460, 80);
         c.goldText = Label(root, "GoldText", "군자금 0", 34, TextAnchor.MiddleRight, Gold, 1290, 0, 310, 80);
         c.turnText = Label(root, "TurnText", "1 턴", 36, TextAnchor.MiddleRight, Color.white, 1620, 0, 268, 80);
     }
@@ -219,6 +218,18 @@ public static class URCampaignMapSceneBuilder
 
         for (int i = 0; i < n; i++)
             c.landMarks[i] = Mark(map, data.lands[i].landName, centers[i], capitals.ContainsKey(data.lands[i].landName) ? art.castle : null);
+
+        // 땅을 옮기는 장수: 땅 표시 위를 걸어간다 (12-26). 기준 = 땅의 가운데
+        var walker = Box(map, "GeneralWalker", 0, 0, 0, 0, Color.clear, false);
+        walker.GetComponent<Image>().raycastTarget = false;
+        const float size = 150f;
+        c.generalWalkerAnim = Portrait(walker, -size / 2f, -size / 2f - 24f, size, 3f, 0.02f);
+        var walkImg = (RectTransform)c.generalWalkerAnim.transform; // 좌우로 뒤집어도 제자리에 있게 기준점을 가운데로
+        walkImg.pivot = new Vector2(0.5f, 0.5f);
+        walkImg.anchoredPosition += new Vector2(walkImg.sizeDelta.x / 2f, -walkImg.sizeDelta.y / 2f);
+        c.generalWalkerName = MapLabel(walker, "Name", "", 28, Gold, 0, 62, 260, 40);
+        c.generalWalker = walker;
+        walker.gameObject.SetActive(false);
     }
 
     /// <summary>땅 하나. 버튼(키보드 커서 자리)은 이름 둘레, 그 안의 땅 그림은 지도 전체에 맞추고 모양대로만 눌린다.</summary>
@@ -441,23 +452,9 @@ public static class URCampaignMapSceneBuilder
         genTip.gameObject.SetActive(false);
         gen.gameObject.SetActive(false);
 
-        Box(content, "Divider", 24, 250, 448, 2, new Color(1f, 1f, 1f, 0.15f), false).GetComponent<Image>().raycastTarget = false;
-        c.nextWaveLabel = Label(content, "NextWaveLabel", "", 24, TextAnchor.MiddleLeft, SubText, 24, 162, 448, 44);
-        // 길 고르기 (12-25): 길이 있는 땅에서만 제목 자리에 보인다
-        const int routes = 2; // 정찰 · 공략
-        c.routeOnColor = URButtonColor.Selected;
-        c.routeOffColor = URButtonColor.Unselected;
-        const float routeW = (448f - (routes - 1) * 10f) / routes;
-        c.routeButtons = new Button[routes];
-        c.routeButtonTexts = new Text[routes];
-        for (int i = 0; i < routes; i++)
-        {
-            c.routeButtons[i] = MakeButton(content, "Route_" + i, "", 24 + i * (routeW + 10f), 158, routeW, 52, c.routeOffColor, 26, out c.routeButtonTexts[i]);
-            c.routeButtonTexts[i].supportRichText = true;
-            UnityEventTools.AddIntPersistentListener(c.routeButtons[i].onClick, c.OnClickRoute, i);
-            c.routeButtons[i].gameObject.SetActive(false);
-        }
-        c.nextWaveText = Label(content, "NextWave", "", 24, TextAnchor.MiddleLeft, Color.white, 24, 212, 448, 34);
+        Box(content, "Divider", 24, 222, 448, 2, new Color(1f, 1f, 1f, 0.15f), false).GetComponent<Image>().raycastTarget = false;
+        c.nextWaveLabel = Label(content, "NextWaveLabel", "", 24, TextAnchor.MiddleLeft, SubText, 24, 142, 448, 36);
+        c.nextWaveText = Label(content, "NextWave", "", 24, TextAnchor.MiddleLeft, Color.white, 24, 180, 448, 34);
         c.nextWaveText.horizontalOverflow = HorizontalWrapMode.Wrap; // 긴 안내는 글자를 줄여 한 줄에
         c.nextWaveText.verticalOverflow = VerticalWrapMode.Truncate;
         c.nextWaveText.resizeTextForBestFit = true;
@@ -465,22 +462,22 @@ public static class URCampaignMapSceneBuilder
         c.nextWaveText.resizeTextMaxSize = 24;
 
         // 등장 유닛: 그림만 (올리면 이름), 한 줄 6칸 × 2줄
-        c.enemyLabel = Label(content, "EnemyUnitsLabel", "등장 유닛", 24, TextAnchor.MiddleLeft, SubText, 24, 264, 200, 32);
-        c.enemyLevelText = Label(content, "EnemyLevel", "", 26, TextAnchor.MiddleRight, Gold, 248, 264, 224, 32);
+        c.enemyLabel = Label(content, "EnemyUnitsLabel", "등장 유닛", 24, TextAnchor.MiddleLeft, SubText, 24, 236, 200, 32);
+        c.enemyLevelText = Label(content, "EnemyLevel", "", 26, TextAnchor.MiddleRight, Gold, 248, 236, 224, 32);
         const int cols = CampaignMapController.EnemyCols, cells = 12;
         const float gap = 8f, cell = (448f - (cols - 1) * gap) / cols;
         c.enemyCells = new EnemyUnitCell[cells];
         for (int i = 0; i < cells; i++)
-            c.enemyCells[i] = EnemyCell(content, i, 24 + i % cols * (cell + gap), 304 + i / cols * (cell + gap), cell);
+            c.enemyCells[i] = EnemyCell(content, i, 24 + i % cols * (cell + gap), 276 + i / cols * (cell + gap), cell);
 
         // 보상: 이번 턴에 걸린 아이템 한 줄, 그 아래 나머지 보상 칸 (어두운 칸 + 색 글자). 버튼이 아니므로 버튼 색을 바탕에 쓰지 않는다
-        var line = Box(content, "Divider2", 24, 476, 448, 2, new Color(1f, 1f, 1f, 0.15f), false);
+        var line = Box(content, "Divider2", 24, 448, 448, 2, new Color(1f, 1f, 1f, 0.15f), false);
         line.GetComponent<Image>().raycastTarget = false;
         c.rewardDivider = line.gameObject;
-        c.rewardText = Label(content, "RewardLabel", "", 24, TextAnchor.MiddleLeft, SubText, 24, 486, 448, 36);
-        c.gearCard = URMainMenuSceneBuilder.GearCard(content, "GearReward", 24, 526, 448, 86, 26, 22);
+        c.rewardText = Label(content, "RewardLabel", "", 24, TextAnchor.MiddleLeft, SubText, 24, 458, 448, 36);
+        c.gearCard = URMainMenuSceneBuilder.GearCard(content, "GearReward", 24, 498, 448, 86, 26, 22);
         // 보이는 칸끼리 폭을 나눠 가진다 (보통 3 ~ 4칸, 가장 많으면 6칸)
-        var row = Box(content, "RewardRow", 24, 626, 448, 94, Color.clear, false);
+        var row = Box(content, "RewardRow", 24, 598, 448, 94, Color.clear, false);
         row.GetComponent<Image>().raycastTarget = false;
         var layout = row.gameObject.AddComponent<HorizontalLayoutGroup>();
         layout.spacing = 8f;
@@ -545,33 +542,59 @@ public static class URCampaignMapSceneBuilder
         return cell;
     }
 
-    /// <summary>지도 가운데 아래: 출진할 부대 고르기 (출진 준비에서 싸울 땅을 골랐을 때만).</summary>
+    /// <summary>
+    /// 지도 맨 아래의 띠: 고르는 것은 모두 여기 한 줄에 (12-26). [정찰] [공략] | [부대 1] [부대 2] [부대 3], 다섯 칸이 같은 폭이고 오른쪽 끝이 [출진]으로 이어진다.
+    /// 지금 칠 수 있는 땅을 골랐을 때만 보인다. 교지의 이름을 가리지 않는 높이 (124)로 둘 것.
+    /// </summary>
     private static void BuildSquadBar(RectTransform root, CampaignMapController c)
     {
-        const float w = 760f, h = 154f, pad = 16f;
-        var bar = Box(root, "SquadBar", MapX + (MapW - w) / 2f, MapY + MapH - 8f - h, w, h, PanelColor, true); // 뒤의 땅이 눌리지 않게 raycastTarget 켜둠
+        const float w = MapW, h = 124f, pad = 12f, gap = 8f, split = 28f, top = 36f, bh = h - top - 10f;
+        const int routes = 2; // 정찰 · 공략
+        const int squads = CampaignProgress.MaxSquads;
+        const float bw = (w - pad * 2f - split - gap * (routes + squads - 2)) / (routes + squads);
+        const float routesW = bw * routes + gap * (routes - 1), squadX = pad + routesW + split;
+        var bar = Box(root, "SquadBar", MapX, MapY + MapH - h, w, h, PanelColor, true); // 뒤의 땅이 눌리지 않게 raycastTarget 켜둠
         c.squadBar = bar.gameObject;
-        Label(bar, "SquadLabel", "출진할 부대", 24, TextAnchor.MiddleLeft, SubText, pad, 6, 180, 36);
-        c.criticalText = Label(bar, "CriticalWarning", "", 22, TextAnchor.MiddleRight, new Color(1f, 0.45f, 0.38f), pad + 180, 6, w - pad * 2f - 180, 36);
-        c.squadTabs = BuildSquadTabs(bar, pad, 46, w - pad * 2f, 92, true);
+        Label(bar, "RouteLabel", "어떻게", 22, TextAnchor.MiddleLeft, SubText, pad, 3, 200, 32);
+        Label(bar, "SquadLabel", "어느 부대가", 22, TextAnchor.MiddleLeft, SubText, squadX, 3, 200, 32);
+        Box(bar, "Split", pad + routesW + split / 2f - 1f, 12, 2, h - 24f, new Color(1f, 1f, 1f, 0.15f), false).GetComponent<Image>().raycastTarget = false;
+
+        // 장수와 단판 승부인 땅: 고를 길이 없으므로 같은 자리에 글만 (버튼이 아니라 어두운 칸)
+        var duel = Box(bar, "DuelNote", pad, top, routesW, bh, InnerColor, true);
+        duel.GetComponent<Image>().raycastTarget = false;
+        c.duelNote = duel.gameObject;
+        c.duelText = Label(duel, "Text", "", 28, TextAnchor.MiddleCenter, Gold, 0, 0, routesW, bh);
+        duel.gameObject.SetActive(false);
+
+        c.routeOnColor = URButtonColor.Selected;
+        c.routeOffColor = URButtonColor.Unselected;
+        c.routeButtons = new Button[routes];
+        c.routeButtonTexts = new Text[routes];
+        for (int i = 0; i < routes; i++)
+        {
+            c.routeButtons[i] = MakeButton(bar, "Route_" + i, "", pad + i * (bw + gap), top, bw, bh, c.routeOffColor, 32, out c.routeButtonTexts[i]);
+            c.routeButtonTexts[i].supportRichText = true;
+            UnityEventTools.AddIntPersistentListener(c.routeButtons[i].onClick, c.OnClickRoute, i);
+            c.routeButtons[i].gameObject.SetActive(false);
+        }
+        c.squadTabs = BuildSquadTabs(bar, squadX, top, bw * squads + gap * (squads - 1), bh, true);
         bar.gameObject.SetActive(false);
     }
 
     private static void BuildSortieButtons(RectTransform view, CampaignMapController c)
     {
-        // [뒤로] [편성]: 등장 유닛을 보고 바로 자리를 바꿀 수 있게
-        const float gap = 10f, h = 72f;
-        float w = (InW - gap) / 2f, y = BigY - 16f - h;
-        var back = MakeButton(view, "BackButton", "뒤로", Pad, y, w, h, URButtonColor.Back, 32, out _);
-        UnityEventTools.AddPersistentListener(back.onClick, new UnityAction(c.OnClickSortieBack));
-        var formation = OpenButton(view, "SortieFormationButton", "편성", Pad + w + gap, y, w, h, 32);
-        UnityEventTools.AddPersistentListener(formation.onClick, new UnityAction(c.OnClickFormation));
-        c.attackButton = MakeButton(view, "AttackButton", "출진", Pad, BigY, InW, BigH, URButtonColor.Go, 44, out c.attackLabel);
+        // 아직 땅을 고르지 않았을 때: 빈 정보 자리 가운데에 한 줄
+        c.pickLandHint = Label(view, "PickLandHint", "공격할 곳을 고르세요", 34, TextAnchor.MiddleCenter, SubText, Pad, 300, InW, 60).gameObject;
+        // 또 쓰러지면 끝인 사람 (있을 때만): [뒤로] [출진] 바로 위
+        c.criticalText = Label(view, "CriticalWarning", "", 24, TextAnchor.MiddleCenter, new Color(1f, 0.45f, 0.38f), Pad, BigY - 50f, InW, 38);
+        var back = BackButton(view, new UnityAction(c.OnClickSortieBack));
+        c.attackButton = MakeButton(view, "AttackButton", "출진", ActX, BigY, ActW, BigH, URButtonColor.Go, 44, out c.attackLabel);
+        FitOneLine(c.attackLabel);
         UnityEventTools.AddPersistentListener(c.attackButton.onClick, new UnityAction(c.OnClickAttack));
         // [땅 얻기]: 빈 땅을 골랐을 때 같은 자리에 (돈을 내는 버튼 = 보라)
-        c.claimButton = MakeButton(view, "ClaimButton", "", Pad, BigY, InW, BigH, URButtonColor.Upgrade, 40, out var blank);
+        c.claimButton = MakeButton(view, "ClaimButton", "", ActX, BigY, ActW, BigH, URButtonColor.Upgrade, 40, out var blank);
         Object.DestroyImmediate(blank.gameObject);
-        URMainMenuSceneBuilder.ActionLabels((RectTransform)c.claimButton.transform, InW, BigH, 40, out var claimText, out c.claimNote);
+        URMainMenuSceneBuilder.ActionLabels((RectTransform)c.claimButton.transform, ActW, BigH, 40, out var claimText, out c.claimNote);
         claimText.text = "땅 얻기";
         var claimColors = c.claimButton.colors;
         claimColors.disabledColor = new Color(0.45f, 0.45f, 0.48f, 1f);
@@ -579,28 +602,28 @@ public static class URCampaignMapSceneBuilder
         UnityEventTools.AddPersistentListener(c.claimButton.onClick, new UnityAction(c.OnClickClaim));
         c.claimButton.gameObject.SetActive(false);
 
-        // 방향키: 길 고르기 ↓ 등장 유닛 ↓ [뒤로] [편성] ↓ [출진] ← 부대 ← 지도 (지금 고른 땅, 실행 중에 CampaignMapController가 맞춘다)
+        // 방향키: 아래 띠 [정찰] [공략] [부대] → [뒤로] [출진] 이 한 줄, 띠의 ↑ = 지도 (지금 고른 땅). 띠의 좌우는 실행 중에 CampaignMapController가 맞춘다
         Selectable region = c.landButtons[0];
         var chip = c.traitChip.GetComponent<Selectable>();
         var routes = c.routeButtons;
         var tabs = c.squadTabs.buttons;
         var cells = c.enemyCells;
         for (int i = 0; i < routes.Length; i++)
-            Nav(routes[i], chip, cells[i * 3].selectable, i > 0 ? routes[i - 1] : region, i + 1 < routes.Length ? routes[i + 1] : null);
+            Nav(routes[i], region, null, i > 0 ? routes[i - 1] : region, i + 1 < routes.Length ? routes[i + 1] : tabs[0]);
         const int cols = CampaignMapController.EnemyCols;
-        for (int i = 0; i < cells.Length; i++) // 아랫줄이 비어 있으면 첫 줄의 ↓는 CampaignMapController가 [뒤로] [편성]으로 맞춘다
-            Nav(cells[i].selectable, i < cols ? routes[i < cols / 2 ? 0 : 1] : cells[i - cols].selectable,
-                i + cols < cells.Length ? cells[i + cols].selectable : i % cols < cols / 2 ? back : formation,
+        for (int i = 0; i < cells.Length; i++) // 아랫줄이 비어 있으면 첫 줄의 ↓는 CampaignMapController가 [출진]으로 맞춘다
+            Nav(cells[i].selectable, i < cols ? chip : cells[i - cols].selectable,
+                i + cols < cells.Length ? cells[i + cols].selectable : c.attackButton,
                 i % cols > 0 ? cells[i - 1].selectable : region, i % cols < cols - 1 ? cells[i + 1].selectable : null);
         for (int i = 0; i < tabs.Length; i++)
-            Nav(tabs[i], region, c.attackButton, i > 0 ? tabs[i - 1] : region, i + 1 < tabs.Length ? tabs[i + 1] : c.attackButton);
-        Nav(chip, c.generalChip.selectable, routes[0], region, null);
-        Nav(c.generalChip.selectable, null, routes[0], region, null);
-        Nav(back, cells[0].selectable, c.attackButton, region, formation);
-        Nav(formation, cells[0].selectable, c.attackButton, back, null);
-        Nav(c.attackButton, formation, null, tabs[0], null);
-        Nav(c.claimButton, formation, null, region, null);
-        c.leftToMap = new Selectable[] { chip, c.generalChip.selectable, routes[0], cells[0].selectable, cells[cols].selectable, tabs[0], back, c.claimButton };
+            Nav(tabs[i], region, null, i > 0 ? tabs[i - 1] : routes[routes.Length - 1], i + 1 < tabs.Length ? tabs[i + 1] : back);
+        Nav(chip, c.generalChip.selectable, cells[0].selectable, region, null);
+        Nav(c.generalChip.selectable, null, cells[0].selectable, region, null);
+        Nav(back, cells[0].selectable, null, region, c.attackButton); // → 는 켜져 있는 쪽 ([출진] · [땅 얻기])으로 CampaignMapController가 맞춘다
+        Nav(c.attackButton, cells[0].selectable, null, back, null);
+        Nav(c.claimButton, cells[0].selectable, null, back, null);
+        c.sortieBack = back;
+        c.leftToMap = new Selectable[] { chip, c.generalChip.selectable, cells[0].selectable, cells[cols].selectable };
     }
 
     /// <summary>[부대 1] [부대 2] [부대 3] 줄. twoLines = 장수 그림을 왼쪽에, 이름을 아랫줄에 (출진 준비).</summary>
@@ -616,6 +639,8 @@ public static class URCampaignMapSceneBuilder
         v.labels = new Text[n];
         v.twoLines = twoLines;
         if (twoLines) v.portraits = new UIFrameAnimator[n];
+        v.showMissing = twoLines;
+        v.missingColor = InnerColor;
         v.onColor = URButtonColor.Selected;
         v.offColor = URButtonColor.Unselected;
         for (int i = 0; i < n; i++)
@@ -624,6 +649,9 @@ public static class URCampaignMapSceneBuilder
             v.labels[i].supportRichText = true;
             UnityEventTools.AddIntPersistentListener(v.buttons[i].onClick, v.OnClick, i);
             if (!twoLines) continue;
+            var colors = v.buttons[i].colors;
+            colors.disabledColor = Color.white; // 아직 없는 부대의 빈칸은 missingColor 그대로
+            v.buttons[i].colors = colors;
             // 왼쪽 장수 그림, 오른쪽 두 줄 글
             const float edge = 6f;
             float pic = h - edge * 2f, textX = pic + edge * 3f;
@@ -642,43 +670,56 @@ public static class URCampaignMapSceneBuilder
     }
 
     /// <summary>
-    /// 편성 창에 캠페인 전용 부분을 더한다 (지도에서만): 특성 아래 [부대 N] 줄, 대기 2칸 오른쪽에 공용 대기 4칸 (잠긴 대기 2칸은 가려진다).
+    /// 편성 창에 캠페인 전용 부분을 더한다 (지도에서만): 위 막대에 [부대 N], 대기 2칸 아래에 공용 대기 4칸 (잠긴 대기 2칸은 숨겨진다).
     /// </summary>
     private static void AddFormationSquads(UnicornRogue.MainMenu.FormationView v)
     {
         var panel = (RectTransform)v.transform;
-        v.squadTabs = BuildSquadTabs(panel, 40, 138, 860, 48, false);
+        const float tabGap = 8f;
+        v.squadTabs = BuildSquadTabs(panel, URMainMenuSceneBuilder.TabX, URMainMenuSceneBuilder.TabY,
+            URMainMenuSceneBuilder.TabW * CampaignProgress.MaxSquads + tabGap * (CampaignProgress.MaxSquads - 1), URMainMenuSceneBuilder.TabH, false);
 
-        Label(panel, "BenchLabel", "공용 대기", 28, TextAnchor.MiddleLeft, new Color(0.8f, 0.8f, 0.85f), BenchX, 852, 300, 40);
+        const float benchY = 426f;
+        var label = Label(panel, "BenchLabel", "공용 대기", 24, TextAnchor.MiddleLeft, new Color(0.875f, 0.886f, 0.925f), URMainMenuSceneBuilder.BenchPos(0, benchY).x, benchY - 42f, 300, 36);
+        label.gameObject.AddComponent<Outline>().effectColor = Color.black;
         v.benchSlots = new UnicornRogue.MainMenu.FormationSlotView[CampaignProgress.MaxBench];
         for (int k = 0; k < v.benchSlots.Length; k++)
         {
-            var slot = URMainMenuSceneBuilder.BenchSlot(panel, v, "Slot_Bench" + k, BenchX + k * 128f, 910, 120, UnicornRogue.MainMenu.FormationView.BenchBase + k);
-            v.benchSlots[k] = slot;
+            var p = URMainMenuSceneBuilder.BenchPos(k, benchY);
+            v.benchSlots[k] = URMainMenuSceneBuilder.BenchSlot(panel, v, "Slot_Bench" + k, p.x, p.y, UnicornRogue.MainMenu.FormationView.BenchBase + k);
         }
 
-        // 방향키: 대기 2번째 칸 → 공용 대기, 출진 맨 윗줄 ↑ = 부대 고르기, 부대 ↓ = 출진 맨 윗줄 · ↑ = 특성
+        // 나중에 만든 칸이 앞에 그려지므로 기술 줄 (설명 상자가 들어 있다)과 드래그 그림을 다시 맨 앞으로
+        v.skillContent.transform.SetAsLastSibling();
+        v.dragGhost.transform.SetAsLastSibling();
+
+        // 방향키: 대기 2칸 아래에 공용 대기 4칸 (두 칸씩), 맨 윗줄 ↑ = 부대 고르기, 공용 대기에서 → = 가까운 후열 칸
         Selectable S(int i) => v.slots[i].GetComponent<Selectable>();
-        Selectable B(int k) => k >= 0 && k < v.benchSlots.Length ? v.benchSlots[k].GetComponent<Selectable>() : null;
-        int last = SquadState.BattleSlots + MetaProgress.BaseReserveSlots - 1; // 캠페인에서 열린 마지막 대기 칸
-        var nav = S(last).navigation;
-        nav.selectOnRight = B(0);
-        S(last).navigation = nav;
-        for (int k = 0; k < v.benchSlots.Length; k++) Nav(B(k), S(2), null, k > 0 ? B(k - 1) : S(last), B(k + 1) != null ? B(k + 1) : v.dismissButton);
-        foreach (int top in new[] { 0, SquadState.FrontSlots })
+        Selectable B(int k) => k < v.benchSlots.Length ? v.benchSlots[k].GetComponent<Selectable>() : null;
+        var tabs = v.squadTabs.buttons;
+        int r0 = SquadState.BattleSlots, back = SquadState.FrontSlots;
+        Nav(S(r0), tabs[0], B(0), null, S(r0 + 1));
+        Nav(S(r0 + 1), tabs[0], B(1), S(r0), S(back));
+        for (int k = 0; k < v.benchSlots.Length; k++)
+            Nav(B(k), k < 2 ? S(r0 + k) : B(k - 2), k + 2 < v.benchSlots.Length ? B(k + 2) : v.activeCards[0].button, k % 2 == 1 ? B(k - 1) : null, k % 2 == 0 ? B(k + 1) : S(back + 1 + k / 2));
+        SetLeft(S(back + 1), B(1));
+        SetLeft(S(back + 2), B(3));
+        foreach (int top in new[] { 0, back })
         {
-            nav = S(top).navigation;
-            nav.selectOnUp = v.squadTabs.buttons[0];
+            var nav = S(top).navigation;
+            nav.selectOnUp = tabs[0];
             S(top).navigation = nav;
         }
-        var trait = v.traitChips.Length > 0 && v.traitChips[0] != null ? v.traitChips[0].GetComponent<Selectable>() : null;
-        var tabs = v.squadTabs.buttons;
         for (int i = 0; i < tabs.Length; i++)
-            Nav(tabs[i], trait, S(SquadState.FrontSlots), i > 0 ? tabs[i - 1] : null, i + 1 < tabs.Length ? tabs[i + 1] : null);
+            Nav(tabs[i], null, S(i == 0 ? r0 : back), i > 0 ? tabs[i - 1] : null, i + 1 < tabs.Length ? tabs[i + 1] : null);
     }
 
-    /// <summary>편성 창 공용 대기 칸의 왼쪽 끝 (대기 2칸 바로 오른쪽)</summary>
-    private const float BenchX = 416f;
+    private static void SetLeft(Selectable s, Selectable left)
+    {
+        var nav = s.navigation;
+        nav.selectOnLeft = left;
+        s.navigation = nav;
+    }
 
     private static void Nav(Selectable s, Selectable up, Selectable down, Selectable left, Selectable right)
     {
@@ -720,6 +761,7 @@ public static class URCampaignMapSceneBuilder
         }
         content = Box(panel, "Content", FacX, MapY - TopH, FacW, MapH, FacilityColor, true);
         content.GetComponent<Image>().raycastTarget = false;
+        URFacilityDecor.Build(content, index); // 양쪽 아래 장식 가구 (카드와 글 뒤)
         Label(content, "Title", FacilityNames[index], 44, TextAnchor.MiddleLeft, Color.white, 32, 14, 170, 64);
         Label(content, "Desc", desc, 22, TextAnchor.MiddleLeft, SubText, 210, 20, FacW - 242, 56);
         return panel;
@@ -734,26 +776,41 @@ public static class URCampaignMapSceneBuilder
         return Label(parent, name, label, size, TextAnchor.MiddleLeft, Gold, x + 14, y, w - 28, 52);
     }
 
-    /// <summary>[확인] 바로 위의 보라 버튼 (고른 것에게 할 수 있는 일 하나). 대사 칸을 조금 줄여 자리를 낸다.</summary>
-    private static Button ActionButton(KeeperView keeper, string name, UnityAction onClick, out Text text, out Text note)
+    /// <summary>
+    /// 오른쪽 아래 두 버튼 (12-26, 사용자: 모든 메뉴에서 같게): [뒤로] = 언제나 이 화면에서 나가기 (회색, 좁게) + 고른 것을 실행 (하는 일의 이름, 넓게).
+    /// [확인]은 소식을 읽기만 하는 화면 (전황 일지 · 동료 합류)에만 쓴다.
+    /// </summary>
+    private const float BackW = 130f, ActX = Pad + BackW + 12f, ActW = InW - BackW - 12f;
+
+    private static Button BackButton(RectTransform side, UnityAction onClick)
     {
-        ShrinkTalk(keeper);
-        var btn = MakeButton((RectTransform)keeper.transform, name, "", Pad, BigY - BigH - 24f, InW, BigH, URButtonColor.Upgrade, 40, out var empty);
-        Object.DestroyImmediate(empty.gameObject);
-        URMainMenuSceneBuilder.ActionLabels((RectTransform)btn.transform, InW, BigH, 40, out text, out note);
-        var cb = btn.colors;
-        cb.disabledColor = new Color(0.45f, 0.45f, 0.48f, 1f);
-        btn.colors = cb;
+        var btn = MakeButton(side, "BackButton", "뒤로", Pad, BigY, BackW, BigH, URButtonColor.Back, 30, out _);
         UnityEventTools.AddPersistentListener(btn.onClick, onClick);
         return btn;
     }
 
-    private static void ShrinkTalk(KeeperView keeper) => ((RectTransform)keeper.lineText.transform.parent).sizeDelta = new Vector2(InW, 236f);
+    /// <summary>[뒤로] 오른쪽의 보라 버튼 (고른 것에게 할 수 있는 일 하나). 고르기 전에는 꺼져 있다.</summary>
+    private static Button ActionButton(KeeperView keeper, string name, UnityAction onClick, out Text text, out Text note)
+    {
+        var btn = MakeButton((RectTransform)keeper.transform, name, "", ActX, BigY, ActW, BigH, URButtonColor.Upgrade, 40, out var empty);
+        Object.DestroyImmediate(empty.gameObject);
+        URMainMenuSceneBuilder.ActionLabels((RectTransform)btn.transform, ActW, BigH, 40, out text, out note);
+        DimWhenOff(btn);
+        UnityEventTools.AddPersistentListener(btn.onClick, onClick);
+        return btn;
+    }
+
+    private static void DimWhenOff(Button btn)
+    {
+        var cb = btn.colors;
+        cb.disabledColor = new Color(0.45f, 0.45f, 0.48f, 1f);
+        btn.colors = cb;
+    }
 
     private static readonly Color FacilityColor = new Color(0.18f, 0.18f, 0.23f);
 
-    /// <summary>주인 (그림 · 이름 · 대사)과 맨 아래 [확인]. artUnit = 그림을 빌려 올 유닛 (전용 그림이 생기면 KeeperView.frames를 바꾼다).</summary>
-    private static KeeperView Keeper(RectTransform panel, string keeperName, string artUnit, UnityAction onClose, out Button close)
+    /// <summary>주인 (그림 · 이름 · 대사). 맨 아래 버튼은 창마다 단다. artUnit = 그림을 빌려 올 유닛 (전용 그림이 생기면 KeeperView.frames를 바꾼다).</summary>
+    private static KeeperView Keeper(RectTransform panel, string keeperName, string artUnit)
     {
         var side = Box(panel, "Keeper", SideX, MapY - TopH, SideW, SideH, PanelColor, true);
         side.GetComponent<Image>().raycastTarget = false;
@@ -774,60 +831,34 @@ public static class URCampaignMapSceneBuilder
         k.lineText.lineSpacing = 1.3f;
         k.lineText.supportRichText = true;
 
-        close = MakeButton(side, "CloseButton", "확인", Pad, BigY, InW, BigH, URButtonColor.Confirm, 44, out _);
-        UnityEventTools.AddPersistentListener(close.onClick, onClose);
         return k;
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 회복소: 왼쪽 병상 2개 · 치료비, 가운데 돌봐야 할 유닛 (늘 보임), 할 일은 [확인] 위 보라 버튼 하나
+    // 회복소 (12-26): 왼쪽 병상 → 가운데 누구를 눕힐까? → 오른쪽 의원과 [부활] / [상처 치료]
     // ─────────────────────────────────────────────────────────────
 
     private static RecoveryPanel BuildRecoveryPanel(RectTransform root, CampaignMapController c)
     {
-        var frameRt = Facility(root, c, "RecoveryPanel", 0, "다친 유닛을 고르면 할 수 있는 일이 오른쪽 보라 버튼에 나온다.", out var panelRt);
+        var frameRt = Facility(root, c, "RecoveryPanel", 0, $"쓰러지거나 다친 유닛을 빈 병상에 눕힌다. {CampaignProgress.CureTurns}턴 쉬면 돌아온다.", out var panelRt);
         var v = frameRt.gameObject.AddComponent<RecoveryPanel>();
-        const float top = 92f, leftX = 32f, leftW = 500f;
+        const float top = 100f, bedX = 32f, bedW = 400f, bedH = 204f, gap = 14f; // 아래에 침대와 의자가 놓일 자리를 비운다
 
-        // 병상
-        SectionHead(panelRt, "BedHead", "병상", leftX, top, leftW);
-        Label(panelRt, "BedDesc", "누워 있는 동안 출진 못 한다", 20, TextAnchor.MiddleRight, SubText, leftX + 100, top, leftW - 114, 52);
-        const float bedH = 208f;
+        // 왼쪽: 병상
         v.beds = new RecoverySlotView[CampaignProgress.BedCount];
-        for (int i = 0; i < v.beds.Length; i++)
-            v.beds[i] = Bed(panelRt, v, i, leftX, top + 72 + i * (bedH + 16), leftW, bedH);
+        for (int i = 0; i < v.beds.Length; i++) v.beds[i] = Bed(panelRt, v, i, bedX, top + i * (bedH + gap), bedW, bedH);
 
-        // 치료비 (보기만)
-        float priceY = top + 534f;
-        SectionHead(panelRt, "PriceHead", "치료비", leftX, priceY, leftW);
-        var prices = new[]
-        {
-            ("부활", $"쓰러진 유닛 · {CampaignProgress.ReviveTurns}턴", CampaignProgress.ReviveCost),
-            ("상처 치료", $"일반 유닛 · {CampaignProgress.CureTurns}턴", CampaignProgress.UnitWoundCureCost),
-            ("상처 치료", $"장수 · {CampaignProgress.CureTurns}턴", CampaignProgress.WoundCureCost),
-        };
-        for (int i = 0; i < prices.Length; i++)
-        {
-            var row = Box(panelRt, "Price_" + i, leftX, priceY + 66 + i * 58, leftW, 50, new Color(0.15f, 0.16f, 0.21f), true);
-            row.GetComponent<Image>().raycastTarget = false;
-            Label(row, "Name", prices[i].Item1, 24, TextAnchor.MiddleLeft, Color.white, 20, 0, 150, 50);
-            Label(row, "Who", prices[i].Item2, 20, TextAnchor.MiddleLeft, SubText, 170, 0, 210, 50);
-            Label(row, "Cost", prices[i].Item3.ToString(), 26, TextAnchor.MiddleRight, Gold, 380, 0, leftW - 400, 50);
-        }
-        var help = Label(panelRt, "WoundHelp", $"상처 1개마다 최대 HP -{SquadMember.WoundHpPercent}%. {SquadMember.MaxWounds}개면 전사하고, 장수는 게임 오버다.",
-            20, TextAnchor.UpperLeft, SubText, leftX, priceY + 246, leftW, 56);
-        help.horizontalOverflow = HorizontalWrapMode.Wrap;
-
-        // 돌봐야 할 유닛
-        const float listX = leftX + leftW + 32f, listW = FacW - listX - 32f, rowH = 82f, rowGap = 6f;
-        const int rowCount = 8;
-        SectionHead(panelRt, "ListHead", "돌봐야 할 유닛", listX, top, listW);
-        v.countText = Label(panelRt, "Count", "", 24, TextAnchor.MiddleRight, SubText, listX, top, listW - 14, 52);
-        v.emptyText = Label(panelRt, "Empty", "쓰러지거나 다친 유닛이 없다.", 26, TextAnchor.MiddleCenter, SubText, listX, top + 72, listW, 160);
+        // 가운데: 누구를 눕힐까? (빈 병상을 고른 동안만)
+        const float listX = bedX + bedW + 40f, listW = FacW - listX - 32f, rowH = 92f, pitch = 104f, rowsY = 56f;
+        const int rowCount = 5;
+        var list = Box(panelRt, "List", listX, top, listW, 800, Color.clear, false);
+        list.GetComponent<Image>().raycastTarget = false;
+        v.listBox = list.gameObject;
+        Label(list, "Head", "누구를 눕힐까?", 32, TextAnchor.MiddleLeft, Gold, 0, 0, listW, 44);
+        v.emptyText = Label(list, "Empty", "쓰러지거나 다친 유닛이 없다.", 28, TextAnchor.MiddleLeft, SubText, 0, rowsY, listW, 60);
         v.rows = new RecoveryCandidateRow[rowCount];
-        for (int r = 0; r < rowCount; r++)
-            v.rows[r] = PatientRow(panelRt, v, r, listX, top + 68 + r * (rowH + rowGap), listW, rowH);
-        var pager = Box(panelRt, "Pager", listX, top + 68 + rowCount * (rowH + rowGap) + 6, listW, 52, Color.clear, false);
+        for (int r = 0; r < rowCount; r++) v.rows[r] = PatientRow(list, v, r, 0, rowsY + r * pitch, listW, rowH);
+        var pager = Box(list, "Pager", 0, rowsY + rowCount * pitch + 6, listW, 52, Color.clear, false);
         pager.GetComponent<Image>().raycastTarget = false;
         v.pager = pager.gameObject;
         var prev = MakeButton(pager, "Prev", "◀", listW / 2f - 160, 0, 90, 52, URButtonColor.Unselected, 26, out _);
@@ -835,32 +866,62 @@ public static class URCampaignMapSceneBuilder
         var next = MakeButton(pager, "Next", "▶", listW / 2f + 70, 0, 90, 52, URButtonColor.Unselected, 26, out _);
         UnityEventTools.AddPersistentListener(next.onClick, new UnityAction(v.OnClickNextPage));
         v.pageText = Label(pager, "Page", "", 24, TextAnchor.MiddleCenter, Color.white, listW / 2f - 70, 0, 140, 52);
+        list.gameObject.SetActive(false);
 
-        v.keeper = Keeper(frameRt, "의원", "Unit_NetHunter", new UnityAction(v.OnClickClose), out v.closeButton); // 임시 그림: 두건 쓴 사람 (Priest)
+        // 오른쪽: 의원, [뒤로] + [부활] / [상처 치료]
+        v.keeper = Keeper(frameRt, "의원", "Unit_NetHunter"); // 임시 그림: 두건 쓴 사람 (Priest)
+        v.closeButton = BackButton((RectTransform)v.keeper.transform, new UnityAction(v.OnClickClose));
         v.careButton = ActionButton(v.keeper, "CareButton", new UnityAction(v.OnClickCare), out v.careText, out v.careNote);
 
-        // 키보드 범위: 처음 커서 = 가장 급한 유닛, Esc = 닫기
-        URBuildUtil.AddKeyboardScope(frameRt.gameObject, v.rows[0].button, new UnityAction(v.OnClickClose));
+        // 키보드 범위: 처음 커서 = 첫 병상, Esc = 뒤로
+        URBuildUtil.AddKeyboardScope(frameRt.gameObject, v.beds[0].button, new UnityAction(v.OnClickClose));
         frameRt.gameObject.SetActive(false);
         return v;
     }
 
+    /// <summary>병상 하나: 침상 그림 위에 노란 + (비었을 때) 또는 누운 유닛. 카드 전체를 누른다.</summary>
     private static RecoverySlotView Bed(RectTransform parent, RecoveryPanel v, int index, float x, float y, float w, float h)
     {
-        var rt = Box(parent, "Bed_" + index, x, y, w, h, new Color(0.36f, 0.37f, 0.46f), true);
-        rt.GetComponent<Image>().raycastTarget = false;
+        var rt = Box(parent, "Bed_" + index, x, y, w, h, Color.white, true);
         var bed = rt.gameObject.AddComponent<RecoverySlotView>();
-        Box(rt, "Inner", 4, 4, w - 8, h - 8, InnerColor, true).GetComponent<Image>().raycastTarget = false;
-        var empty = Label(rt, "Empty", "빈 병상", 28, TextAnchor.MiddleCenter, new Color(0.6f, 0.61f, 0.67f), 0, 0, w, h);
+        bed.frame = rt.GetComponent<Image>();
+        bed.frame.color = bed.normalColor;
+        bed.button = rt.gameObject.AddComponent<Button>();
+        bed.button.targetGraphic = bed.frame;
+        var cb = bed.button.colors;
+        cb.disabledColor = Color.white; // 누운 병상은 눌리지 않을 뿐 흐려지지 않는다
+        bed.button.colors = cb;
+        UnityEventTools.AddIntPersistentListener(bed.button.onClick, v.OnClickBed, index);
+        void Part(string name, float px, float py, float pw, float ph, Color color, bool round) =>
+            Box(rt, name, px, py, pw, ph, color, round).GetComponent<Image>().raycastTarget = false;
+        Part("Inner", 4, 4, w - 8, h - 8, InnerColor, true);
+
+        // 침상
+        const float bedW = 200f, floor = 104f;
+        float left = (w - bedW) / 2f;
+        var leg = new Color(0.35f, 0.25f, 0.17f);
+        Part("LegLeft", left + 8, floor + 24, 12, 22, leg, false);
+        Part("LegRight", left + bedW - 20, floor + 24, 12, 22, leg, false);
+        Part("Frame", left, floor, bedW, 28, new Color(0.44f, 0.33f, 0.23f), true);
+        Part("Sheet", left, floor - 14, bedW, 20, new Color(0.77f, 0.75f, 0.69f), true);
+        Part("Pillow", left + 8, floor - 24, 46, 16, new Color(0.89f, 0.87f, 0.82f), true);
+
+        var empty = Box(rt, "Empty", 0, 0, w, h, Color.clear, false);
+        empty.GetComponent<Image>().raycastTarget = false;
         bed.emptyMark = empty.gameObject;
+        Box(empty, "PlusV", w / 2f - 5, 16, 10, 50, Gold, false).GetComponent<Image>().raycastTarget = false;
+        Box(empty, "PlusH", w / 2f - 25, 36, 50, 10, Gold, false).GetComponent<Image>().raycastTarget = false;
+        Label(empty, "Label", "빈 병상", 28, TextAnchor.MiddleCenter, Color.white, 0, 154, w, 40);
+
         var content = Box(rt, "Content", 0, 0, w, h, Color.clear, false);
         content.GetComponent<Image>().raycastTarget = false;
         bed.content = content.gameObject;
-        bed.anim = Portrait(content, 16, 16, 176);
-        bed.nameText = Label(content, "Name", "", 30, TextAnchor.MiddleLeft, Color.white, 210, 24, w - 230, 42);
-        bed.infoText = Label(content, "Info", "", 22, TextAnchor.MiddleLeft, Gold, 210, 70, w - 220, 36);
-        bed.removeButton = MakeButton(content, "RemoveButton", "빼기", w - 130, h - 64, 110, 48, URButtonColor.Back, 24, out _);
+        bed.anim = Portrait(content, (w - 104f) / 2f, -4, 104, 3f, 0.03f);
+        bed.nameText = Label(content, "Name", "", 26, TextAnchor.MiddleCenter, Color.white, 0, 146, w, 30);
+        bed.infoText = Label(content, "Info", "", 20, TextAnchor.MiddleCenter, Gold, 0, 178, w, 22);
+        bed.removeButton = MakeButton(content, "RemoveButton", "빼기", w - 102, 16, 86, 44, URButtonColor.Back, 22, out _);
         UnityEventTools.AddIntPersistentListener(bed.removeButton.onClick, v.OnClickRemove, index);
+        content.gameObject.SetActive(false);
         return bed;
     }
 
@@ -874,34 +935,20 @@ public static class URCampaignMapSceneBuilder
         UnityEventTools.AddIntPersistentListener(row.button.onClick, v.OnClickPatient, index);
         row.inner = Box(rt, "Inner", 4, 4, w - 8, h - 8, InnerColor, true).GetComponent<Image>();
         row.inner.raycastTarget = false;
-        row.anim = Portrait(rt, 10, 6, 70);
-        row.nameText = Label(rt, "Name", "", 26, TextAnchor.MiddleLeft, Color.white, 92, 8, 230, 36);
-        row.placeText = Label(rt, "Place", "", 19, TextAnchor.MiddleLeft, SubText, 92, 44, 230, 28);
-
-        // HP 막대 · 상처 점
-        row.hpWidth = 150f;
-        var back = Box(rt, "HpBack", 326, 20, row.hpWidth, 14, new Color(0.06f, 0.06f, 0.08f), false);
-        back.GetComponent<Image>().raycastTarget = false;
-        row.hpFill = Box(back, "Fill", 0, 0, row.hpWidth, 14, new Color(0.35f, 0.75f, 0.4f), false);
-        row.hpFill.GetComponent<Image>().raycastTarget = false;
-        Label(rt, "WoundLabel", "상처", 19, TextAnchor.MiddleLeft, SubText, 326, 44, 50, 28);
-        row.woundDots = new Image[SquadMember.MaxWounds];
-        for (int k = 0; k < row.woundDots.Length; k++)
-        {
-            row.woundDots[k] = Box(rt, "Wound_" + k, 382 + k * 30, 48, 20, 20, Color.white, true).GetComponent<Image>();
-            row.woundDots[k].raycastTarget = false;
-        }
-
-        var tag = Box(rt, "Tag", w - 122, (h - 44) / 2f, 104, 44, Color.white, true);
+        row.anim = Portrait(rt, 14, 4, 84, 3f, 0.03f);
+        row.nameText = Label(rt, "Name", "", 30, TextAnchor.MiddleLeft, Color.white, 116, 10, 260, 42);
+        row.placeText = Label(rt, "Place", "", 20, TextAnchor.MiddleLeft, SubText, 116, 52, 260, 28);
+        var tag = Box(rt, "Tag", 400, (h - 38) / 2f, 110, 38, Color.white, true);
         row.tagBack = tag.GetComponent<Image>();
         row.tagBack.raycastTarget = false;
-        row.tagText = Label(tag, "Label", "", 22, TextAnchor.MiddleCenter, Color.white, 0, 0, 104, 44);
+        row.tagText = Label(tag, "Label", "", 22, TextAnchor.MiddleCenter, Color.white, 0, 0, 110, 38);
+        row.costText = Label(rt, "Cost", "", 32, TextAnchor.MiddleRight, Gold, w - 188, 0, 160, h);
         rt.gameObject.SetActive(false);
         return row;
     }
 
     // ─────────────────────────────────────────────────────────────
-    // 모병소: 위 = 후보 카드 3장, 아래 = 데려온 유닛이 들어갈 부대의 칸 ([부대 N]으로 바꿈), [모병]은 [확인] 위 보라 버튼
+    // 모병소: 위 = 후보 카드 3장, 아래 = 데려온 유닛이 들어갈 부대의 칸 ([부대 N]으로 바꿈), 오른쪽 아래 [뒤로] + [모병]
     // ─────────────────────────────────────────────────────────────
 
     private static RecruitPanel BuildRecruitPanel(RectTransform root, CampaignMapController c)
@@ -930,13 +977,14 @@ public static class URCampaignMapSceneBuilder
         v.squadText = Label(panelRt, "SquadCount", "", 22, TextAnchor.MiddleRight, SubText, 32 + 610, squadY, inW - 624, 52);
         v.squadText.supportRichText = true;
         int slots = SquadState.BattleSlots + MetaProgress.BaseReserveSlots;
-        const float slotGap = 8f;
-        float slotW = (inW - (slots - 1) * slotGap) / slots;
+        const float slotGap = 8f, slotsX = 236f, slotsW = FacW - slotsX * 2f; // 양옆은 창 거치대와 북의 자리
+        float slotW = (slotsW - (slots - 1) * slotGap) / slots;
         v.squadSlots = new RecruitSquadSlot[slots];
         for (int i = 0; i < slots; i++)
-            v.squadSlots[i] = SquadSlot(panelRt, i, 32 + i * (slotW + slotGap), squadY + 70, slotW, 190);
+            v.squadSlots[i] = SquadSlot(panelRt, i, slotsX + i * (slotW + slotGap), squadY + 70, slotW, 190);
 
-        v.keeper = Keeper(frameRt, "모병관", "Unit_LightInfantry", new UnityAction(v.OnClickClose), out v.closeButton); // 임시 그림: 병사
+        v.keeper = Keeper(frameRt, "모병관", "Unit_LightInfantry"); // 임시 그림: 병사
+        v.closeButton = BackButton((RectTransform)v.keeper.transform, new UnityAction(v.OnClickClose));
         v.hireButton = ActionButton(v.keeper, "HireButton", new UnityAction(v.OnClickHire), out v.hireText, out v.hireNote);
         v.hireText.text = "모병";
         // 키보드 범위: 처음 커서 = 첫 후보 (데려갔으면 쓸 수 있는 첫 버튼), Esc = 닫기
@@ -958,6 +1006,10 @@ public static class URCampaignMapSceneBuilder
         Label(rt, "Where", where, 18, TextAnchor.MiddleCenter, SubText, 0, 6, w, 26);
         s.anim = Portrait(rt, (w - 96) / 2f, 32, 96);
         s.nameText = Label(rt, "Name", "", 19, TextAnchor.MiddleCenter, Color.white, 2, 130, w - 4, 28);
+        s.nameText.horizontalOverflow = HorizontalWrapMode.Wrap; // 긴 이름은 칸에 맞게 작게
+        s.nameText.resizeTextForBestFit = true;
+        s.nameText.resizeTextMinSize = 12;
+        s.nameText.resizeTextMaxSize = 19;
         s.levelText = Label(rt, "Level", "", 18, TextAnchor.MiddleCenter, SubText, 0, 156, w, 26);
         s.emptyText = Label(rt, "Empty", "빈 칸", 20, TextAnchor.MiddleCenter, new Color(0.6f, 0.61f, 0.67f), 0, 30, w, h - 60);
         return s;
@@ -1042,6 +1094,7 @@ public static class URCampaignMapSceneBuilder
             v.cells[i] = ResearchCell(panelRt, v, i, 32 + i % cols * (cellW + gap), top + i / cols * (cellH + gap), cellW, cellH);
 
         const float boxX = 32f + cols * (cellW + gap) + 12f, boxW = FacW - boxX - 32f, boxH = 844f, lineX = 152f;
+        Label(panelRt, "PickHint", "왼쪽에서 유닛을 고르면 기술이 나온다.", 26, TextAnchor.MiddleCenter, SubText, boxX, top, boxW, boxH); // 고르면 아래 칸이 덮는다
         var box = Box(panelRt, "Unit", boxX, top, boxW, boxH, PanelColor, true);
         box.GetComponent<Image>().raycastTarget = false;
         v.unitAnim = Portrait(box, 16, 16, 120);
@@ -1055,9 +1108,10 @@ public static class URCampaignMapSceneBuilder
         v.innateText.resizeTextMinSize = 14;
         v.innateText.resizeTextMaxSize = 21;
 
-        v.keeper = Keeper(frameRt, "책사", "Unit_HuangQuan", new UnityAction(v.OnClickClose), out _); // 임시 그림: 지팡이 든 사람 (Wizard)
-        ShrinkTalk(v.keeper); // [확인] 위에 [해금] / [강화]
-        URMainMenuSceneBuilder.UpgradeButton((RectTransform)v.keeper.transform, v.mastery, Pad, BigY - BigH - 24f, InW, BigH, 40);
+        v.keeper = Keeper(frameRt, "책사", "Unit_HuangQuan"); // 임시 그림: 지팡이 든 사람 (Wizard)
+        BackButton((RectTransform)v.keeper.transform, new UnityAction(v.OnClickClose));
+        URMainMenuSceneBuilder.UpgradeButton((RectTransform)v.keeper.transform, v.mastery, ActX, BigY, ActW, BigH, 40);
+        v.decor = panelRt.GetComponentInChildren<FacilityDecor>(true);
         // 키보드 범위: 처음 커서 = 목록 첫 칸, Esc = 닫기
         URBuildUtil.AddKeyboardScope(frameRt.gameObject, v.cells[0].button, new UnityAction(v.OnClickClose));
 
@@ -1378,16 +1432,17 @@ public static class URCampaignMapSceneBuilder
             v.rewardCounts[i] = Label(rt, "Count", "", 28, TextAnchor.MiddleCenter, Color.white, 0, 44, iconW, 38);
         }
 
-        const float gap = 10f, h = 72f;
-        float w = (InW - gap) / 2f, by = BigY - 16f - h;
-        v.retreatButton = MakeButton(side, "RetreatButton", "뒤로", Pad, by, w, h, URButtonColor.Back, 32, out v.retreatLabel);
-        UnityEventTools.AddPersistentListener(v.retreatButton.onClick, new UnityAction(v.OnClickRetreat));
-        v.bagButton = OpenButton(side, "BagButton", "가방", Pad + w + gap, by, w, h, 32);
+        const float h = 72f;
+        v.bagButton = OpenButton(side, "BagButton", "가방", Pad, BigY - 16f - h, InW, h, 32);
         UnityEventTools.AddPersistentListener(v.bagButton.onClick, new UnityAction(v.OnClickBag));
-        v.goButton = MakeButton(side, "GoButton", "출진", Pad, BigY, InW, BigH, URButtonColor.Go, 40, out v.goLabel);
+        v.retreatButton = BackButton(side, new UnityAction(v.OnClickRetreat));
+        v.retreatLabel = v.retreatButton.GetComponentInChildren<Text>(); // 싸운 뒤에는 "물러나기"
+        FitOneLine(v.retreatLabel);
+        v.goButton = MakeButton(side, "GoButton", "출진", ActX, BigY, ActW, BigH, URButtonColor.Go, 40, out v.goLabel);
+        FitOneLine(v.goLabel);
         UnityEventTools.AddPersistentListener(v.goButton.onClick, new UnityAction(v.OnClickGo));
 
-        // 방향키: 본성 ↕ 서문 · 동문 ↕ 부대 → [출진], 동문 · 본성 → 남은 적 ↓ [물러나기] [가방] ↓ [출진]
+        // 방향키: 본성 ↕ 서문 · 동문 ↕ 부대 → [출진], 동문 · 본성 → 남은 적 ↓ [가방] ↓ [뒤로] / [물러나기] [출진]
         var cellS = v.enemyCells.Select(x => x.selectable).ToArray();
         Nav(v.gateButtons[2], null, v.gateButtons[0], v.gateButtons[0], cellS[0]);
         Nav(v.gateButtons[0], v.gateButtons[2], v.squadButtons[0], null, v.gateButtons[1]);
@@ -1395,10 +1450,10 @@ public static class URCampaignMapSceneBuilder
         for (int i = 0; i < squads; i++)
             Nav(v.squadButtons[i], i == 0 ? v.gateButtons[0] : v.gateButtons[1], v.goButton, i > 0 ? v.squadButtons[i - 1] : null, i + 1 < squads ? v.squadButtons[i + 1] : v.goButton);
         for (int i = 0; i < cells; i++)
-            Nav(cellS[i], null, i < cells / 2 ? v.retreatButton : v.bagButton, i > 0 ? cellS[i - 1] : v.gateButtons[1], i + 1 < cells ? cellS[i + 1] : null);
-        Nav(v.retreatButton, cellS[0], v.goButton, v.gateButtons[1], v.bagButton);
-        Nav(v.bagButton, cellS[0], v.goButton, v.retreatButton, null);
-        Nav(v.goButton, v.retreatButton, null, v.squadButtons[0], null);
+            Nav(cellS[i], null, v.bagButton, i > 0 ? cellS[i - 1] : v.gateButtons[1], i + 1 < cells ? cellS[i + 1] : null);
+        Nav(v.bagButton, cellS[0], v.goButton, v.gateButtons[1], null);
+        Nav(v.retreatButton, v.bagButton, null, v.squadButtons[0], v.goButton);
+        Nav(v.goButton, v.bagButton, null, v.retreatButton, null);
 
         // 가방 (전투 화면과 같은 창)
         URBattleSceneBuilder.InitShared();
@@ -1493,61 +1548,128 @@ public static class URCampaignMapSceneBuilder
             v.flags[i] = btn;
             v.flagFrames[i] = btn.GetComponent<Image>();
             v.flagFaces[i] = face.GetComponent<Image>();
-            UnityEventTools.AddIntPersistentListener(btn.onClick, v.OnClickFlag, i);
+            UnityEventTools.AddIntPersistentListener(btn.onClick, v.OnClickEvent, i);
         }
 
         // 오른쪽
         var side = Box(panel, "Side", SideX, MapY - TopH, SideW, SideH, PanelColor, true);
-        v.titleText = Label(side, "Title", "", 44, TextAnchor.MiddleLeft, Gold, Pad, 20, 220, 60);
-        v.landsText = Label(side, "Lands", "", 24, TextAnchor.MiddleRight, SubText, Pad + 200, 24, InW - 200, 56);
-        v.summaryText = Label(side, "Summary", "", 25, TextAnchor.UpperLeft, SubText, Pad, 92, InW, 70);
-        v.summaryText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        v.headText = Label(side, "Title", "다음 이벤트", 38, TextAnchor.MiddleLeft, Gold, Pad, 20, InW, 56);
 
-        const float pic = 190f, unit = 78f;
-        var mate = Box(side, "Companion", Pad, 170, InW, 290, Color.clear, false);
-        mate.GetComponent<Image>().raycastTarget = false;
+        // 목록: 고른 카드가 펼쳐지면 아래 카드가 내려간다
+        var list = Box(side, "List", Pad, 92, InW, BigY - 92 - 20, Color.clear, false);
+        list.GetComponent<Image>().raycastTarget = false;
+        Stack(list, 12f, 0);
+        v.items = new EventItemView[n];
+        for (int i = 0; i < n; i++)
+        {
+            v.items[i] = EventItem(list, "Event_" + data.events[i].id);
+            UnityEventTools.AddIntPersistentListener(v.items[i].button.onClick, v.OnClickEvent, i);
+        }
+
+        v.closeButton = BackButton(side, new UnityAction(v.OnClickClose));
+        v.startButton = MakeButton(side, "StartButton", "이벤트 시작", ActX, BigY, ActW, BigH, URButtonColor.Confirm, 40, out _);
+        DimWhenOff(v.startButton);
+        UnityEventTools.AddPersistentListener(v.startButton.onClick, new UnityAction(v.OnClickStart));
+        v.scope = URBuildUtil.AddKeyboardScope(panel.gameObject, v.closeButton, new UnityAction(v.OnClickClose));
+
+        BuildJoinView(panel, v);
+        panel.gameObject.SetActive(false);
+        return v;
+    }
+
+    /// <summary>위에서 아래로 쌓는다. 꺼진 칸은 자리를 차지하지 않는다.</summary>
+    private static void Stack(RectTransform rt, float gap, int pad)
+    {
+        var g = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+        g.padding = new RectOffset(pad, pad, pad, pad);
+        g.spacing = gap;
+        g.childAlignment = TextAnchor.UpperLeft;
+        g.childControlWidth = g.childControlHeight = true;
+        g.childForceExpandWidth = true;
+        g.childForceExpandHeight = false;
+    }
+
+    /// <summary>쌓는 칸 하나 (높이 고정, 투명)</summary>
+    private static RectTransform StackRow(RectTransform parent, string name, float w, float h)
+    {
+        var rt = Box(parent, name, 0, 0, w, h, Color.clear, false);
+        rt.GetComponent<Image>().raycastTarget = false;
+        rt.gameObject.AddComponent<LayoutElement>().preferredHeight = h;
+        return rt;
+    }
+
+    /// <summary>이벤트 목록의 카드: 머리 (이름 · 한 줄) + 고르면 펼쳐지는 동료 · 그 사이 천하는</summary>
+    private static EventItemView EventItem(RectTransform list, string name)
+    {
+        const float edge = 4f, x = 20f, pic = 150f, unit = 74f, head = 104f, w = InW - edge * 2f;
+        var rt = Box(list, name, 0, 0, InW, head + edge * 2f, Color.white, true);
+        var v = rt.gameObject.AddComponent<EventItemView>();
+        v.frame = rt.GetComponent<Image>();
+        v.button = rt.gameObject.AddComponent<Button>();
+        v.button.targetGraphic = v.frame;
+        v.button.transition = Selectable.Transition.None; // 고른 카드는 테두리 색으로
+        Stack(rt, 0f, (int)edge);
+        v.inner = Box(rt, "Inner", edge, edge, w, head, Color.white, true).GetComponent<Image>();
+        v.inner.raycastTarget = false;
+        v.inner.gameObject.AddComponent<LayoutElement>().ignoreLayout = true; // 카드 크기를 따라 늘어난다
+        var irt = (RectTransform)v.inner.transform;
+        irt.anchorMin = Vector2.zero;
+        irt.anchorMax = Vector2.one;
+        irt.offsetMin = new Vector2(edge, edge);
+        irt.offsetMax = new Vector2(-edge, -edge);
+
+        var top = StackRow(rt, "Head", w, head);
+        v.titleText = Label(top, "Title", "", 34, TextAnchor.MiddleLeft, Color.white, x, 12, 280, 46);
+        v.stateText = Label(top, "State", "", 22, TextAnchor.MiddleRight, SubText, w - x - 130, 12, 130, 46);
+        v.summaryText = Label(top, "Summary", "", 22, TextAnchor.MiddleLeft, SubText, x, 58, w - x * 2f, 34);
+        v.summaryText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        v.summaryText.verticalOverflow = VerticalWrapMode.Truncate;
+        v.summaryText.resizeTextForBestFit = true;
+        v.summaryText.resizeTextMinSize = 16;
+        v.summaryText.resizeTextMaxSize = 22;
+
+        // 함께할 동료
+        var mate = StackRow(rt, "Companion", w, 36f + pic + 50f);
         v.companionBox = mate.gameObject;
-        Label(mate, "Head", "함께할 동료", 24, TextAnchor.MiddleLeft, Gold, 0, 0, InW, 36);
-        var tile = Box(mate, "Leader", 0, 44, pic, pic, InnerColor, true);
+        Label(mate, "Head", "함께할 동료", 22, TextAnchor.MiddleLeft, Gold, x, 0, 200, 30);
+        var tile = Box(mate, "Leader", x, 36, pic, pic, InnerColor, true);
         tile.GetComponent<Image>().raycastTarget = false;
         v.companionAnim = Portrait(tile, 0, 0, pic, 3f, 0.03f);
-        v.companionName = Label(mate, "LeaderName", "", 30, TextAnchor.MiddleCenter, Color.white, 0, 44 + pic + 6, pic, 40);
+        v.companionName = Label(mate, "LeaderName", "", 26, TextAnchor.MiddleCenter, Color.white, x, 36 + pic + 4, pic, 36);
         const int units = 3;
         v.unitBoxes = new GameObject[units];
         v.unitAnims = new UIFrameAnimator[units];
+        float unitsX = x + pic + 14f;
         for (int i = 0; i < units; i++)
         {
-            var box = Box(mate, "Unit_" + i, InW - (units - i) * (unit + 5f) + 5f, 44 + pic - unit, unit, unit, InnerColor, true);
+            var box = Box(mate, "Unit_" + i, unitsX + i * (unit + 6f), 36 + pic - unit, unit, unit, InnerColor, true);
             box.GetComponent<Image>().raycastTarget = false;
             v.unitBoxes[i] = box.gameObject;
             v.unitAnims[i] = Portrait(box, 0, 0, unit, 3f, 0.03f);
         }
-        v.unitsText = Label(mate, "UnitNames", "", 24, TextAnchor.MiddleCenter, Color.white, pic + 14, 44 + pic + 6, InW - pic - 14, 40);
+        v.unitsText = Label(mate, "UnitNames", "", 22, TextAnchor.MiddleLeft, Color.white, unitsX, 36 + pic + 4, w - unitsX - 8, 36);
 
-        var world = Box(side, "World", Pad, 484, InW, 200, Color.clear, false);
-        world.GetComponent<Image>().raycastTarget = false;
-        v.worldBox = world.gameObject;
-        Label(world, "Head", "그 사이 천하는", 24, TextAnchor.MiddleLeft, Gold, 0, 0, InW, 36);
+        // 그 사이 천하는
         const int lines = 3;
+        var world = StackRow(rt, "WorldHead", w, 40);
+        v.worldHead = world.gameObject;
+        Label(world, "Label", "그 사이 천하는", 22, TextAnchor.MiddleLeft, Gold, x, 0, 300, 34);
+        v.worldRows = new GameObject[lines];
         v.worldDots = new Image[lines];
         v.worldTexts = new Text[lines];
         for (int i = 0; i < lines; i++)
         {
-            v.worldDots[i] = Box(world, "Dot_" + i, 2, 58 + i * 48, 20, 20, Color.white, true).GetComponent<Image>();
+            var row = StackRow(rt, "World_" + i, w, 40);
+            v.worldRows[i] = row.gameObject;
+            v.worldDots[i] = Box(row, "Dot", x, 11, 18, 18, Color.white, true).GetComponent<Image>();
             v.worldDots[i].raycastTarget = false;
-            v.worldTexts[i] = Label(world, "Line_" + i, "", 28, TextAnchor.MiddleLeft, Color.white, 38, 46 + i * 48, InW - 38, 44);
+            v.worldTexts[i] = Label(row, "Line", "", 25, TextAnchor.MiddleLeft, Color.white, x + 32, 0, w - x * 2f - 32, 40);
         }
-
-        v.closeButton = MakeButton(side, "CloseButton", "확인", Pad, BigY, InW, BigH, URButtonColor.Confirm, 44, out _);
-        UnityEventTools.AddPersistentListener(v.closeButton.onClick, new UnityAction(v.OnClickClose));
-        float startY = BigY - BigH - 24f;
-        v.stateText = Label(side, "State", "", 34, TextAnchor.MiddleCenter, SubText, Pad, startY, InW, BigH);
-        v.startButton = MakeButton(side, "StartButton", "", Pad, startY, InW, BigH, URButtonColor.Upgrade, 42, out v.startText);
-        UnityEventTools.AddPersistentListener(v.startButton.onClick, new UnityAction(v.OnClickStart));
-        URBuildUtil.AddKeyboardScope(panel.gameObject, v.startButton, new UnityAction(v.OnClickClose));
-
-        BuildJoinView(panel, v);
-        panel.gameObject.SetActive(false);
+        v.foot = StackRow(rt, "Foot", w, 14).gameObject;
+        v.companionBox.SetActive(false);
+        v.worldHead.SetActive(false);
+        v.foot.SetActive(false);
+        foreach (var row in v.worldRows) row.SetActive(false);
         return v;
     }
 
@@ -1674,6 +1796,20 @@ public static class URCampaignMapSceneBuilder
         btn.targetGraphic = rt.GetComponent<Image>();
         text = Label(rt, "Label", label, size, TextAnchor.MiddleCenter, Color.white, 0, 0, w, h);
         return btn;
+    }
+
+    /// <summary>버튼 글이 길면 한 줄에 들어가게 줄인다.</summary>
+    private static void FitOneLine(Text t)
+    {
+        var rt = (RectTransform)t.transform;
+        float full = rt.sizeDelta.y, line = t.fontSize * 1.5f; // 두 줄로 접히지 않을 높이
+        rt.anchoredPosition += new Vector2(6f, -(full - line) / 2f);
+        rt.sizeDelta = new Vector2(rt.sizeDelta.x - 12f, line);
+        t.horizontalOverflow = HorizontalWrapMode.Wrap;
+        t.verticalOverflow = VerticalWrapMode.Truncate;
+        t.resizeTextForBestFit = true;
+        t.resizeTextMinSize = 18;
+        t.resizeTextMaxSize = t.fontSize;
     }
 
     /// <summary>다른 창으로 들어가는 버튼: 어두운 바탕 + 얇은 회색 테두리.</summary>

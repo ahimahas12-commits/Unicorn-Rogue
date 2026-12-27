@@ -73,8 +73,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3eb18838c07374b55b0e944cb7946878, type: 2}
   - {fileID: 11400000, guid: 3b415ae4ca51648f6b274dba5c48b8d2, type: 2}
   - {fileID: 11400000, guid: 8ecb6acdc70504cc39d02df540c81ce0, type: 2}
+  allyActives:
+  - {fileID: 11400000, guid: 3eb18838c07374b55b0e944cb7946878, type: 2}
+  - {fileID: 11400000, guid: 7f3bbee04bced4798b5e9b9f2520a78e, type: 2}
+  - {fileID: 11400000, guid: 7c9fe740db26c454dba0f3c69a6ffc51, type: 2}
   learnablePassives:
   - {fileID: 11400000, guid: f9f2d47e0ad9849bf82bd47252a6832a, type: 2}
   - {fileID: 11400000, guid: 2fa7d0615ad00439eba7fb4757cfa117, type: 2}
   - {fileID: 11400000, guid: 7b4ef14b4b2744d0dad990d63210acd0, type: 2}
-  builderVersion: 49
+  builderVersion: 51

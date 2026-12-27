@@ -25,7 +25,7 @@ namespace UnicornRogue
         private const string Key = "UR_MetaProgress";
 
         /// <summary>저장 모양이 바뀔 때 올린다 (Load에서 옛 저장을 옮긴다).</summary>
-        private const int SaveVersion = 3;
+        private const int SaveVersion = 4;
 
         /// <summary>어느 세력 리더든 처음부터 쓰는 기본 유닛 (에셋 이름): 경보병 · 의용궁병 · 단창기병.</summary>
         public static readonly string[] BasicUnits = { "Unit_LightInfantry", "Unit_ShortBowman", "Unit_ScoutCavalry" };
@@ -99,9 +99,16 @@ namespace UnicornRogue
         /// 버전 1 → 2 (12-23): 회유로 얻은 유닛은 유비 편에서 얻은 것으로 옮긴다. 장수는 클리어로만 열리고, 의무병은 뺀다.
         /// 숙련도는 5단계까지.
         /// 버전 2 → 3 (12-23): 유비 편에 조조군이 나오지 않게 되어, 유비 편에서 얻은 조조군 유닛은 해금에서 뺀다.
+        /// 버전 3 → 4 (12-27): 기력 때문에 순서가 바뀐 기술의 해금 · 강화를 옮긴다.
         /// </summary>
         private static void Migrate(SaveData d)
         {
+            foreach (var m in d.mastery)
+            {
+                m.skills = ToEnergyOrder(m.unit, m.skills | SkillsFromStep(m.step));
+                m.step = 0;
+            }
+            if (d.version >= 3) { d.version = SaveVersion; return; }
             foreach (var n in d.unlocked)
             {
                 if (IsBasicName(n) || n == "Unit_Medic" || Array.Exists(Leaders, l => l.leader == n)) continue;
@@ -330,6 +337,21 @@ namespace UnicornRogue
         /// <summary>예전 저장의 숙련도 단계 → 해금 · 강화 비트</summary>
         public static int SkillsFromStep(int step) => (1 << Mathf.Clamp(step, 0, MaxMastery)) - 1;
 
+        /// <summary>12-27: 기력이 적게 드는 기술이 앞에 오도록 ②와 ③의 자리를 바꾼 유닛 (경보병 도발 ↔ 방패 치기 · 곽준 관문 함성 ↔ 가맹관 역습)</summary>
+        private static readonly string[] SwappedUnits = { "Unit_LightInfantry", "Unit_GuoJun" };
+
+        /// <summary>12-27 전 저장의 해금 · 강화 비트 → 지금 기술 순서의 비트 (연 기술이 그대로 열려 있게)</summary>
+        public static int ToEnergyOrder(string unit, int skills)
+        {
+            if (Array.IndexOf(SwappedUnits, unit) < 0) return skills;
+            int swapped = skills & ~(UnlockBits[1] | UnlockBits[2] | EnhanceBits[1] | EnhanceBits[2]);
+            if ((skills & UnlockBits[1]) != 0) swapped |= UnlockBits[2];
+            if ((skills & UnlockBits[2]) != 0) swapped |= UnlockBits[1];
+            if ((skills & EnhanceBits[1]) != 0) swapped |= EnhanceBits[2];
+            if ((skills & EnhanceBits[2]) != 0) swapped |= EnhanceBits[1];
+            return swapped;
+        }
+
         /// <summary>이 유닛 숙련도에 쓰는 병법서 계열 (보 → 궁 → 기 순서로 첫 계열)</summary>
         public static ClassType BookClassOf(UnitData unit)
         {
@@ -340,9 +362,9 @@ namespace UnicornRogue
             return ClassType.Infantry;
         }
 
-        /// <summary>강화하지 않은 원래 액티브 (없으면 null: 미축 · 조운 · 낭인은 아직 기술이 하나뿐)</summary>
+        /// <summary>강화하지 않은 원래 액티브 (없으면 null: 미축 · 조운은 아직 기술이 하나뿐)</summary>
         public static ActiveSkillData BaseActive(UnitData unit, int i) =>
-            unit != null && unit.learnableActives != null && i >= 0 && i < unit.learnableActives.Length ? unit.learnableActives[i] : null;
+            unit != null ? unit.AllyActive(i) : null;
 
         /// <summary>기술 상태: 0 = 잠김, 1 = 해금됨, 2 = 강화됨</summary>
         public static int SkillLevel(UnitData unit, int i)

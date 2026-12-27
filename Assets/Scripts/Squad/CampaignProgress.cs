@@ -4,7 +4,7 @@ using UnityEngine;
 namespace UnicornRogue
 {
     /// <summary>보상 종류 (지도 보상 칸 · 결과 화면 아이콘).</summary>
-    public enum RewardKind { Gold, Book, Merit, Exp, Gear }
+    public enum RewardKind { Gold, Book, Merit, Exp, Gear, Item }
 
     /// <summary>보상 한 칸: 종류 · 양 (병법서는 계열도).</summary>
     public class RewardItem
@@ -14,6 +14,15 @@ namespace UnicornRogue
         public ClassType bookClass;
         /// <summary>장착 아이템 (kind가 Gear일 때)</summary>
         public GearItem gear;
+        /// <summary>가방 아이템 (kind가 Item일 때, 잃은 것을 보일 때만)</summary>
+        public ItemKind item;
+
+        public RewardItem(ItemKind item, int amount)
+        {
+            kind = RewardKind.Item;
+            this.item = item;
+            this.amount = amount;
+        }
 
         public RewardItem(GearItem gear)
         {
@@ -40,6 +49,7 @@ namespace UnicornRogue
                     case RewardKind.Book: return CampaignProgress.ClassShort(bookClass) + "병서";
                     case RewardKind.Merit: return "공적";
                     case RewardKind.Gear: return gear.Name;
+                    case RewardKind.Item: return ItemInfo.Name(item, ClassType.None);
                     default: return "경험";
                 }
             }
@@ -56,6 +66,7 @@ namespace UnicornRogue
                     case RewardKind.Book: return new Color(0.25f, 0.45f, 0.75f);
                     case RewardKind.Merit: return new Color(0.7f, 0.25f, 0.22f);
                     case RewardKind.Gear: return Color.Lerp(gear.Color, Color.black, 0.45f);
+                    case RewardKind.Item: return ItemInfo.ColorOf(item);
                     default: return new Color(0.25f, 0.6f, 0.35f);
                 }
             }
@@ -63,6 +74,10 @@ namespace UnicornRogue
 
         /// <summary>아이콘 아래 개수 글 (군자금 · 경험치는 숫자, 아이템은 등급, 나머지는 ×N)</summary>
         public string CountText => kind == RewardKind.Gear ? gear.GradeName : kind == RewardKind.Gold || kind == RewardKind.Exp ? amount.ToString() : "×" + amount;
+
+        /// <summary>마우스를 올렸을 때의 설명 (군자금 · 공적은 이름으로 알 수 있어 빈 글)</summary>
+        public string Desc => kind == RewardKind.Gear ? $"{gear.GradeName} {gear.ColoredName}\n{gear.Desc}"
+            : kind == RewardKind.Book ? ItemInfo.Desc(ItemKind.Book, bookClass) : kind == RewardKind.Item ? ItemInfo.Desc(item, ClassType.None) : "";
     }
 
     /// <summary>웨이브가 어떻게 끝났나.</summary>
@@ -84,7 +99,19 @@ namespace UnicornRogue
         public int bonusGold;
         /// <summary>결과 반영 뒤 보유 군자금</summary>
         public int goldAfter;
-        /// <summary>수비 · 얻은 땅 · 산적 토벌 단계 · 리더 상처 같은 결과 글 (한 줄씩)</summary>
+        /// <summary>퇴각 · 전멸로 잃은 것 (어둡게 보인다)</summary>
+        public readonly List<RewardItem> lost = new List<RewardItem>();
+        /// <summary>싸운 땅 이름 (빈 글 = 보이지 않음: 평정한 신야)</summary>
+        public string landName = "";
+        /// <summary>수비 칸 대신 보일 글: 땅을 얻음 · 두목을 잡음 · 성문이 닫힘 (빈 글 = 수비 칸)</summary>
+        public string landCaption = "";
+        /// <summary>landCaption이 좋은 소식인가</summary>
+        public bool landWon;
+        /// <summary>싸운 땅의 수비 칸: 최대 · 싸우기 전 · 지금</summary>
+        public int defenseMax, defenseBefore, defenseAfter;
+        /// <summary>이번에 상처를 입었나 (부대 칸 번호 순)</summary>
+        public readonly bool[] wounded = new bool[SquadState.TotalSlots];
+        /// <summary>큰 소식만 한 줄씩: 이벤트 완료 · 세력 멸망 · 본거지 열림 · 장수 출현 · 전사 · 화면에 없는 부대의 소식. 땅 · 상처 · 보상은 그림으로 보인다</summary>
         public readonly List<string> lines = new List<string>();
         public bool gameOver;
         /// <summary>결과를 반영하기 직전의 부대 (칸 번호 순, 빈 칸은 null). 전사해서 부대에서 빠진 유닛도 결과 카드에는 나온다.</summary>
@@ -120,7 +147,7 @@ namespace UnicornRogue
 
         // ── 회복소 (임시 수치) ──
         /// <summary>병상 수 (부활 · 상처 치료가 함께 쓴다)</summary>
-        public const int BedCount = 2;
+        public const int BedCount = 3;
         /// <summary>부활 비용 (12-25, 사용자: 모든 유닛 같음)</summary>
         public const int ReviveCost = 80;
         /// <summary>병상에 눕는 턴 수: 부활 · 상처 치료 (12-26, 사용자: 상처도 병상 1턴)</summary>
@@ -478,7 +505,7 @@ namespace UnicornRogue
             int pacified = PacifiedCount;
             TakeGear(r, attackingGear != null ? attackingGear.gear : null);
             TakeLoot(r, true); // 군자금 = 전리품 + 완료 보너스, 병법서 = 카드 + 완료 보상, 공적
-            WinLand(attackingLand, attackingBoss, lines);
+            ReportLand(r, attackingLand, () => WinLand(attackingLand, attackingBoss, lines));
 
             EndWave(squad, r, squad != null && squad.LeaderSlot >= 0 && squad.slots[squad.LeaderSlot].IsDead);
             if (PacifiedCount > pacified) lines.Add($"공용 대기 칸이 {BenchOpen}칸이 되었다.");
@@ -533,8 +560,8 @@ namespace UnicornRogue
         public WaveReport OnWaveRetreat(SquadState squad)
         {
             var r = new WaveReport { outcome = WaveOutcome.Retreat, battlesWon = waveBattlesWon };
-            LoseMostLoot(r.lines);
-            if (!(AttackingHome && IsHomeCalm) && !attackingBoss) r.lines.Add("수비는 줄지 않았다.");
+            LoseMostLoot(r.lost);
+            ReportLand(r, attackingLand, null);
             TakeLoot(r, false);
             EndWave(squad, r, squad != null && squad.LeaderSlot >= 0 && squad.slots[squad.LeaderSlot].IsDead);
             return r;
@@ -556,12 +583,12 @@ namespace UnicornRogue
         }
 
         /// <summary>퇴각: 군자금은 일부만, 보상 카드로 얻은 책 · 아이템은 무작위로 몇 개만 남기고 버린다.</summary>
-        private void LoseMostLoot(List<string> lines)
+        private void LoseMostLoot(List<RewardItem> lost)
         {
-            var lost = new List<string>();
+            var booksBeforeLoss = (int[])waveBooks.Clone();
             int goldLost = waveLootGold - RetreatGold;
             waveLootGold -= goldLost;
-            if (goldLost > 0) lost.Add($"군자금 {goldLost}");
+            if (goldLost > 0) lost.Add(new RewardItem(RewardKind.Gold, goldLost));
             while (WaveCardCount > RetreatKeepCards)
             {
                 int k = rng.Next(WaveCardCount);
@@ -570,14 +597,14 @@ namespace UnicornRogue
                 if (book < waveBooks.Length)
                 {
                     waveBooks[book]--;
-                    lost.Add(ItemInfo.Name(ItemKind.Book, BookClasses[book]));
                     continue;
                 }
                 var item = bag.items.FindAll(it => it.fromThisWave)[k];
                 bag.items.Remove(item);
-                lost.Add(item.Name);
+                lost.Add(new RewardItem(item.kind, item.count));
             }
-            if (lost.Count > 0) lines.Add($"급히 물러나느라 버리고 왔다: {string.Join(" · ", lost)}");
+            for (int i = 0; i < waveBooks.Length; i++)
+                if (booksBeforeLoss[i] > waveBooks[i]) lost.Add(new RewardItem(RewardKind.Book, booksBeforeLoss[i] - waveBooks[i], BookClasses[i]));
         }
 
         /// <summary>
@@ -589,7 +616,7 @@ namespace UnicornRogue
         {
             var r = new WaveReport { outcome = WaveOutcome.Lost, battlesWon = waveBattlesWon };
             LoseLoot(r, squad);
-            if (attackingBoss) LoseToGeneral(attackingLand, r.lines);
+            ReportLand(r, attackingLand, () => { if (attackingBoss) LoseToGeneral(attackingLand, r.lines); });
             EndWave(squad, r, true);
             return r;
         }
@@ -599,21 +626,21 @@ namespace UnicornRogue
         {
             r.lootGold = waveLootGold; // 잃은 양
             r.goldAfter = gold;
-            var lost = new List<string>();
-            if (r.lootGold > 0) lost.Add($"군자금 {r.lootGold}");
+            var gone = new List<string>();
+            if (r.lootGold > 0) r.lost.Add(new RewardItem(RewardKind.Gold, r.lootGold));
             for (int i = 0; i < waveBooks.Length; i++)
-                if (waveBooks[i] > 0) lost.Add($"{ItemInfo.Name(ItemKind.Book, BookClasses[i])} {waveBooks[i]}권");
-            foreach (var it in bag.items) if (it.fromThisWave) lost.Add(it.Name);
+                if (waveBooks[i] > 0) r.lost.Add(new RewardItem(RewardKind.Book, waveBooks[i], BookClasses[i]));
+            foreach (var it in bag.items) if (it.fromThisWave) r.lost.Add(new RewardItem(it.kind, it.count));
             bag.items.RemoveAll(it => it.fromThisWave);
             foreach (var m in waveRecruits)
             {
                 int at = squad != null ? squad.IndexOf(m) : -1;
                 if (at < 0) continue; // 웨이브 도중에 다른 유닛과 바꿔 이미 떠남
                 squad.Remove(at);
-                lost.Add($"회유한 {m.data.unitName}");
+                gone.Add(m.data.unitName);
             }
             waveRecruits.Clear();
-            if (lost.Count > 0) r.lines.Add($"이번 웨이브에서 얻은 것을 잃었다: {string.Join(" · ", lost)}");
+            if (gone.Count > 0) r.lines.Add($"회유했던 {Korean.With(string.Join(" · ", gone), "이", "가")} 떠났다");
         }
 
         /// <summary>웨이브가 끝날 때 공통: 턴 넘기기 (EndTurn), 상처 (리더 · 일반 유닛), 살아 있는 유닛 HP 100%, 전황 일지 예약. moreWounds = 함께 싸운 다른 부대의 상처 (총공격).</summary>
@@ -635,16 +662,22 @@ namespace UnicornRogue
             // 경험치 반영 (웨이브 동안 모은 것, 넘치면 다음 레벨로)
             r.exp = new SquadMember.ExpResult[SquadState.TotalSlots];
             r.members = new SquadMember[SquadState.TotalSlots];
-            for (int i = 0; squad != null && i < SquadState.TotalSlots; i++) r.members[i] = squad.IsEmpty(i) ? null : squad.slots[i];
+            var woundsBefore = new int[SquadState.TotalSlots];
+            for (int i = 0; squad != null && i < SquadState.TotalSlots; i++)
+            {
+                r.members[i] = squad.IsEmpty(i) ? null : squad.slots[i];
+                if (r.members[i] != null) woundsBefore[i] = r.members[i].wounds;
+            }
             if (squad != null)
                 for (int i = 0; i < SquadState.TotalSlots; i++)
                     if (!squad.IsEmpty(i)) r.exp[i] = squad.slots[i].ApplyPendingExp(rng);
 
             EndTurn(land);
 
-            if (squad != null) WoundFallenUnits(squad, r.lines);
+            if (squad != null) WoundFallenUnits(squad, r.lines, true);
             int ls = squad != null ? squad.LeaderSlot : -1;
-            if (ls >= 0 && woundLeader) WoundLeader(squad.slots[ls], r.lines);
+            if (ls >= 0 && woundLeader) WoundLeader(squad.slots[ls], r.lines, true);
+            for (int i = 0; i < SquadState.TotalSlots; i++) r.wounded[i] = r.members[i] != null && r.members[i].wounds > woundsBefore[i];
             moreWounds?.Invoke();
             r.gameOver = IsGameOver;
             if (!IsGameOver) HealAllAlive();
@@ -657,8 +690,8 @@ namespace UnicornRogue
                 if (!m.IsDead && !m.IsRecovering && m.hpRatio < 1f) m.hpRatio = 1f;
         }
 
-        /// <summary>이번 웨이브에서 쓰러진 채 끝난 일반 유닛: 상처 +1. 3개면 전사 (부대에서 영영 빠진다, 12-25 사용자).</summary>
-        private void WoundFallenUnits(SquadState squad, List<string> lines)
+        /// <summary>이번 웨이브에서 쓰러진 채 끝난 일반 유닛: 상처 +1. 3개면 전사 (부대에서 영영 빠진다, 12-25 사용자). shown = 결과 화면에 서 있는 부대 (상처는 유닛 밑에 보이므로 글로 쓰지 않는다).</summary>
+        private void WoundFallenUnits(SquadState squad, List<string> lines, bool shown = false)
         {
             var killed = new List<string>();
             var hurt = new List<string>();
@@ -676,22 +709,22 @@ namespace UnicornRogue
                 else hurt.Add($"{m.data.unitName} {m.wounds} / {SquadMember.MaxWounds}");
             }
             // 전사는 가장 큰 소식이라 맨 위에
-            if (killed.Count > 0) lines.Insert(0, $"<color=#ff6b5e>전사: {string.Join(", ", killed)}</color> — 세 번째 상처를 이기지 못했다.");
-            if (hurt.Count > 0) lines.Add($"상처를 입었다: {string.Join(", ", hurt)}");
+            if (killed.Count > 0) lines.Insert(0, $"<color=#ff6b5e>전사: {string.Join(", ", killed)}</color>");
+            if (hurt.Count > 0 && !shown) lines.Add($"상처를 입었다: {string.Join(", ", hurt)}");
         }
 
         /// <summary>리더 상처 +1 (쓰러져 있었으면 HP 1로). 3개면 게임 오버.</summary>
-        private void WoundLeader(SquadMember leader, List<string> lines)
+        private void WoundLeader(SquadMember leader, List<string> lines, bool shown = false)
         {
             leader.wounds++;
             if (leader.IsDead) leader.hpRatio = 1f / leader.MaxHp; // 살아 돌아옴 (지도로 오면 HP 100%로 회복)
             if (leader.wounds >= SquadMember.MaxWounds)
             {
                 IsGameOver = true;
-                lines.Add($"{leader.data.unitName}이(가) 세 번째 상처를 입었다… 더는 싸울 수 없다. 게임 오버.");
+                lines.Add($"<color=#ff6b5e>{Korean.With(leader.data.unitName, "이", "가")} 세 번째 상처를 입었다. 게임 오버</color>");
             }
-            else
-                lines.Add($"{leader.data.unitName}이(가) 상처를 입고 겨우 돌아왔다. (상처 {leader.wounds} / {SquadMember.MaxWounds}, 상처 1개마다 최대 HP −{SquadMember.WoundHpPercent}%)");
+            else if (!shown)
+                lines.Add($"상처를 입었다: {leader.data.unitName} {leader.wounds} / {SquadMember.MaxWounds}");
         }
 
         /// <summary>병상의 남은 턴을 줄이고, 다 된 유닛은 HP 100%로 있던 자리에 돌려보낸다. 상처 치료면 상처 −1.</summary>
@@ -911,15 +944,16 @@ namespace UnicornRogue
         /// <summary>빈 병상 (없으면 -1)</summary>
         public int FreeBed => System.Array.IndexOf(beds, null);
 
-        /// <summary>빈 병상에 눕힌다: 돈을 내고, 그 부대의 대기 칸으로 옮겨 잠근다 (공용 대기 유닛은 그 자리에서).</summary>
-        public bool PutInBed(SquadMember m)
+        /// <summary>빈 병상에 눕힌다 (into = 고른 병상, 없으면 첫 빈 병상): 돈을 내고, 그 부대의 대기 칸으로 옮겨 잠근다 (공용 대기 유닛은 그 자리에서).</summary>
+        public bool PutInBed(SquadMember m, int into = -1)
         {
             var care = CareFor(m);
-            int bed = FreeBed, cost = CareCost(m);
-            if (care == RecoveryKind.None || bed < 0 || gold < cost) return false;
+            int bed = into >= 0 ? into : FreeBed, cost = CareCost(m);
+            if (care == RecoveryKind.None || bed < 0 || bed >= beds.Length || beds[bed] != null || gold < cost) return false;
             var squad = SquadOf(m);
             int from = squad != null ? squad.IndexOf(m) : -1;
-            if (squad == null ? System.Array.IndexOf(bench, m) < 0 : squad.MoveToReserve(from) < 0) return false;
+            if (squad == null && System.Array.IndexOf(bench, m) < 0) return false;
+            if (squad != null) squad.MoveToReserve(from); // 대기 칸이 모자라면 (한 부대에서 3명째) 출진 칸에 남은 채 쉰다
 
             gold -= cost;
             m.recovery = care;

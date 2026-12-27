@@ -54,8 +54,6 @@ namespace UnicornRogue
         public bool IsCritical => wounds == MaxWounds - 1;
         /// <summary>상처가 다 차서 전사했나</summary>
         public bool IsKilled => wounds >= MaxWounds;
-        /// <summary>상처 점 글: ●●○</summary>
-        public string WoundDots => new string('●', Mathf.Clamp(wounds, 0, MaxWounds)) + new string('○', Mathf.Clamp(MaxWounds - wounds, 0, MaxWounds));
 
         /// <summary>장착 아이템 (유닛마다 하나, 없으면 null). 캠페인에서만 쓴다. 바꾸는 것은 CampaignProgress.Equip.</summary>
         public GearItem gear;
@@ -151,11 +149,13 @@ namespace UnicornRogue
         // ─────────────────────────────────────────────────────
         // 경험치 · 레벨업 (12-18)
         //   경험치는 웨이브 동안 pendingExp에 모였다가, 웨이브 결과 화면에서 한꺼번에 반영된다.
-        //   레벨업마다 (12-24): Lv1 기본 능력치의 공격 · 방어 +10%, HP +12% (적도 같음) + 무작위 포인트 3개
+        //   레벨업마다 (12-24): Lv1 기본 능력치의 공격 · 방어 +10%, HP +12% (적은 HP +20%, 12-27) + 무작위 포인트 3개
         //   같은 비율로 자라므로 피해 (공격 − 방어)도 같은 비율로 커진다: 경보병끼리 Lv1 24 → Lv20 약 70
         // ─────────────────────────────────────────────────────
 
         public const int LevelHpPercent = 12;
+        /// <summary>적의 레벨업 HP % (12-27): 아군이 기력으로 큰 피해를 내는 만큼 적은 레벨이 오를수록 아군보다 조금 더 단단해진다 ★</summary>
+        public const int EnemyLevelHpPercent = 20;
         /// <summary>레벨업마다 오르는 공격 · 방어 (Lv1 기본 능력치의 %, 12-24)</summary>
         public const int LevelAttackPercent = 10, LevelDefensePercent = 10;
 
@@ -184,7 +184,7 @@ namespace UnicornRogue
             if (total == 0 || w == 0) return 0f;
             return LevelPoints * (float)w / total * (LevelPointMin[stat] + LevelPointMax[stat]) * 0.5f;
         }
-        private static readonly string[] StatNames = { "HP", "공격", "방어", "명중", "회피", "치명", "속도" };
+        public static readonly string[] StatNames = { "HP", "공격", "방어", "명중", "회피", "치명", "속도" };
 
         /// <summary>레벨업 한 번의 결과 (결과 화면 표시용).</summary>
         public class LevelUp
@@ -334,7 +334,7 @@ namespace UnicornRogue
         /// <summary>이 유닛 종류의 액티브 (아군: 숙련도로 강화되었으면 강화된 것). 없으면 null.</summary>
         public static ActiveSkillData ActiveOf(UnitData data, int i)
         {
-            var a = data != null && data.learnableActives != null && i >= 0 && i < data.learnableActives.Length ? data.learnableActives[i] : null;
+            var a = data != null ? data.AllyActive(i) : null;
             return a != null && SkillEnhanced(data, i) ? a.Enhanced() : a;
         }
 
@@ -375,7 +375,7 @@ namespace UnicornRogue
 
         /// <summary>
         /// 적 보기용: 적 레벨의 평균 성장을 능력치에 넣는다 (BattleUnit.SetEnemyLevel · TraitStat과 같은 값).
-        /// HP +12% · 공격 · 방어 +10% (Lv1 기준) + 무작위 포인트의 평균 (AverageGainPerLevel, 실제 수치).
+        /// HP +20% · 공격 · 방어 +10% (Lv1 기준) + 무작위 포인트의 평균 (AverageGainPerLevel, 실제 수치).
         /// </summary>
         public void SetEnemyGrowth()
         {
@@ -383,7 +383,7 @@ namespace UnicornRogue
             System.Array.Clear(growthFlat, 0, growthFlat.Length);
             int ups = level - 1;
             if (ups <= 0) return;
-            growthPercent[TraitTable.HP] = LevelHpPercent * ups;
+            growthPercent[TraitTable.HP] = EnemyLevelHpPercent * ups;
             // 레벨업 평균 (포인트 3개, 12-21): 공격 · 방어 +1, 명중 · 회피 +1.33, 치명 +0.33 (속도는 안 오름)
             foreach (int s in LevelPointStats) growthFlat[s] = BaseGrowth(data, s, ups) + Mathf.RoundToInt(ups * AverageGainPerLevel(s));
         }

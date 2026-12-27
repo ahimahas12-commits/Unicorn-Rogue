@@ -7,7 +7,7 @@ namespace UnicornRogue
     /// 시나리오 이벤트 (GDD 12.21, 12-26).
     ///   · 한 번에 이벤트 하나만 벌인다. 그 이벤트의 땅 (상대 세력의 땅 + extraLands)만 칠 수 있고 얻을 수 있다. 신야의 산적은 늘 칠 수 있다
     ///   · 새 판은 앞 이벤트가 없는 이벤트 (산적 토벌)를 벌인 채로 시작한다
-    ///   · 상대 세력이 멸망하면 (산적 토벌은 신야를 평정하면) 끝난다. 그때 aftermath의 땅을 이웃 세력이 차지하고, 다음 이벤트를 고를 수 있다
+    ///   · 상대 세력이 멸망하면 (산적 토벌은 1단계 두목을 잡으면, 12-26 사용자) 끝난다. 신야의 산적 2단계는 그 뒤에도 아무 때나 칠 수 있다. 그때 aftermath의 땅을 이웃 세력이 차지하고, 다음 이벤트를 고를 수 있다
     ///   · 이벤트를 시작하면 동료 장수가 병사를 데리고 새 부대로 합류한다
     /// 데이터에 이벤트가 없으면 (2번 메뉴를 다시 돌리기 전) 예전처럼 모든 땅이 열려 있다.
     /// </summary>
@@ -16,6 +16,8 @@ namespace UnicornRogue
         /// <summary>지금 벌이는 이벤트 번호 (NoEvent = 아직 고르지 않음)</summary>
         public int currentEvent = NoEvent;
         public const int NoEvent = -1;
+        /// <summary>산적 토벌 이벤트를 끝내려면 잡아야 하는 두목 수 (12-26, 사용자: 1단계만)</summary>
+        public const int BanditEventBosses = 1;
         /// <summary>끝낸 이벤트 번호 (끝낸 순서대로)</summary>
         public readonly List<int> doneEvents = new List<int>();
 
@@ -109,8 +111,8 @@ namespace UnicornRogue
             return squad;
         }
 
-        /// <summary>이 이벤트의 목표를 이루었나: 상대 세력이 땅을 모두 잃음 (산적 토벌 = 신야 평정)</summary>
-        private bool IsEventWon(int e) => EventTarget(e) >= 0 ? LandCount(EventTarget(e)) == 0 : IsHomeCalm;
+        /// <summary>이 이벤트의 목표를 이루었나: 상대 세력이 땅을 모두 잃음 (산적 토벌 = 1단계 두목을 잡음)</summary>
+        private bool IsEventWon(int e) => EventTarget(e) >= 0 ? LandCount(EventTarget(e)) == 0 : homeLevel >= BanditEventBosses;
 
         /// <summary>
         /// 목표를 이룬 이벤트를 끝낸다: 이웃 세력이 땅을 차지하고, 소식을 올린다. 다음 갈래의 상대도 이미 없앴으면 (이벤트가 생기기 전의 저장) 그것도 이어서 끝낸다.

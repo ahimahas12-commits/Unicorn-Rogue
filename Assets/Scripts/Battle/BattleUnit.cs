@@ -108,6 +108,15 @@ namespace UnicornRogue.Battle
         /// <summary>보스가 말을 타고 있어서 받는 피해 −% (보스 · 부하, 0 = 없음) · 지금 팽팽한 줄 수 · 말에서 떨어지는 줄 수 (줄 수는 보스만)</summary>
         public int rideGuardPercent, ropeTaut, ropeNeed;
 
+        // 기력 (12-27, GDD 14.6)
+        public const int MaxEnergy = 3;
+        /// <summary>남은 기력 (전투마다 가득 찬 채로 시작). 적은 기력을 따지지 않는다</summary>
+        public int energy = MaxEnergy;
+        /// <summary>기력을 쓰는 유닛인가 (아군만)</summary>
+        public bool UsesEnergy => team == Team.Ally;
+        /// <summary>이 기술에 드는 기력이 있나</summary>
+        public bool HasEnergyFor(ActiveSkillData skill) => !UsesEnergy || skill == null || energy >= skill.energyCost;
+
         // 무너짐 (GDD 14.2)
         /// <summary>버팀칸 최대 (UnitData.breakSlots, 최소 1)</summary>
         public int breakMax;
@@ -229,6 +238,8 @@ namespace UnicornRogue.Battle
         public int vengefulPercent;
         /// <summary>몸놀림: 공격을 피해서 다음 공격이 강해진 상태 (자신의 공격이 끝나면 풀린다).</summary>
         public bool agileReady;
+        /// <summary>받아 흘리기 (낭인): 회피해서 다음에 맞히는 공격이 반드시 치명타인 상태 (맞히면 풀린다).</summary>
+        public bool sureCrit;
 
         public bool HasTrait(TraitId id) => traits.Contains(id);
 
@@ -248,14 +259,14 @@ namespace UnicornRogue.Battle
         public bool HasStatMods => traits.Count > 0 || member != null || level > 1;
 
         /// <summary>
-        /// 적 레벨을 정한다 (PR 모드). 부대원과 같은 성장 (12-24): 레벨마다 Lv1 능력치의 HP +12%, 공격 · 방어 +10%
+        /// 적 레벨을 정한다 (PR 모드). 부대원과 같은 성장 (12-24, HP만 더 큼): 레벨마다 Lv1 능력치의 HP +20%, 공격 · 방어 +10%
         /// + 무작위 포인트 3개의 평균 (SquadMember.BaseGrowth · AverageGainPerLevel). HP는 가득 찬 상태로.
         /// </summary>
         public void SetEnemyLevel(int lv)
         {
             if (member != null) return;
             level = UnityEngine.Mathf.Clamp(lv, 1, SquadMember.MaxEnemyLevel);
-            float hpF = 1f + SquadMember.LevelHpPercent * (level - 1) / 100f;
+            float hpF = 1f + SquadMember.EnemyLevelHpPercent * (level - 1) / 100f;
             baseMaxHp = UnityEngine.Mathf.Max(1, UnityEngine.Mathf.RoundToInt(UnityEngine.Mathf.Max(1, data.stats.hp) * hpF * SelfFactor(0)));
             maxHp = baseMaxHp;
             hp = maxHp;

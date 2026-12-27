@@ -13,17 +13,18 @@ MonoBehaviour:
   m_Name: Passive_ShortBow_CoverFire
   m_EditorClassIdentifier: Assembly-CSharp::UnicornRogue.PassiveSkillData
   skillName: "\uC5F0\uACC4 \uC0AC\uACA9"
-  description: "\uC804\uC5F4 \uC544\uAD70\uC774 \uC801\uC744 \uACF5\uACA9\uD574 \uB9DE\uD788\uBA74
-    30% \uD655\uB960\uB85C \uADF8 \uC801\uC744 \uC774\uC5B4\uC11C \uC3DC\uB2E4.\n\uACF5\uACA9
-    \uBC30\uC728 -(\uC18C)"
+  description: "\uC804\uC5F4 \uC544\uAD70\uC774 \uACF5\uACA9\uD574 \uCE58\uBA85\uD0C0\uB97C
+    \uB0B4\uBA74 \uADF8 \uC801\uC744 \uC774\uC5B4\uC11C \uAC15\uD558\uAC8C \uC3DC\uB2E4.\n\uACF5\uACA9
+    \uBC30\uC728 ++++(\uD2B9\uB300)"
   usableRow: 0
-  trigger: 13
-  chance: 30
+  trigger: 14
+  chance: 100
   effect: 1
   guardReduction: 50
-  counterPower: 80
+  counterPower: 250
   counterAccuracyMultiplier: 100
   requireHpAboveHalf: 0
+  requireEvasionUp: 0
   targetClass: 1
   damageMultiplier: 2
   value: 0
@@ -41,4 +42,4 @@ MonoBehaviour:
   selfSpeedPercent: 0
   selfGuardChance: 0
   selfGuardReduction: 0
-  builderVersion: 49
+  builderVersion: 51

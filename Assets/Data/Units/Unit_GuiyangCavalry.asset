@@ -17,11 +17,9 @@ MonoBehaviour:
   cost: 3
   classTypes: 2
   weaponType: 1
-  description: "\uD615\uB0A8 \uACC4\uC591 \uB545\uC758 \uAE30\uBCD1. \uC0AC\uB0E5\uAC10\uC744
-    \uBAB0\uC544\uC11C \uC7A1\uB4EF, \uBC27\uC904\uB85C \uBB36\uACE0 \uC5EC\uB7FF\uC774
-    \uBAB0\uC544\uBD99\uC5EC \uC4F0\uB7EC\uB728\uB9B0\uB2E4. \uBB36\uC778 \uC801\uC774\uB77C\uBA74
-    \uD6C4\uC5F4\uC5D0 \uC228\uC5B4\uB3C4 \uB193\uCE58\uC9C0 \uC54A\uB294\uB2E4.
-    \uCC3D\uC5D0 \uC57D\uD558\uB2E4."
+  description: "\uD615\uB0A8 \uACC4\uC591 \uB545\uC758 \uAE30\uBCD1. \uC0AC\uB0E5\uAFBC\uC758
+    \uADF8\uBB3C\uC5D0 \uAC78\uB9B0 \uC801\uC744 \uD5A5\uD574 \uC628 \uD798\uC73C\uB85C
+    \uB2EC\uB824\uB4E4\uC5B4 \uAFF0\uB6AB\uB294\uB2E4. \uCC3D\uC5D0 \uC57D\uD558\uB2E4."
   playable: 0
   isLeader: 0
   leaderEffect: {fileID: 0}
@@ -73,8 +71,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d0a3bf4c886584a129e04de55f3c3f34, type: 2}
   - {fileID: 11400000, guid: ce26eaa77ec8041bf95943fb3fff718a, type: 2}
   - {fileID: 11400000, guid: 200d2d9839e334aa5a4e69d380dbff99, type: 2}
+  allyActives:
+  - {fileID: 11400000, guid: d0a3bf4c886584a129e04de55f3c3f34, type: 2}
+  - {fileID: 11400000, guid: c698c23e703b64581be4e808a824c764, type: 2}
+  - {fileID: 11400000, guid: 1964c49d27b604beebe5ddf2b7979c33, type: 2}
   learnablePassives:
   - {fileID: 11400000, guid: ab50883ddd6404495b49df92e80c033a, type: 2}
   - {fileID: 11400000, guid: 007f2855b678844d7bb114369ddf969e, type: 2}
   - {fileID: 11400000, guid: 0beda7c5da17d428ba3fa1d9baf931e4, type: 2}
-  builderVersion: 49
+  builderVersion: 51

@@ -22,7 +22,10 @@ namespace UnicornRogue.MainMenu
         public Text pageText;
         public Button equipButton;
         public Text equipLabel;
+        [Tooltip("목록 첫 칸 (점선): 낀 아이템을 보관함으로")]
         public Button unequipButton;
+        public Text unequipTitle, unequipText;
+        public Color unequipOnColor = Color.white, unequipOffColor = new Color(0.45f, 0.47f, 0.54f);
 
         private CampaignProgress campaign;
         private SquadMember member;
@@ -117,6 +120,8 @@ namespace UnicornRogue.MainMenu
             equipButton.interactable = member != null && picked != null;
             equipLabel.text = worn != null ? "바꿔 끼기" : "장착";
             unequipButton.interactable = worn != null;
+            unequipTitle.color = worn != null ? unequipOnColor : unequipOffColor;
+            unequipText.text = worn != null ? Korean.With(worn.Name, "을", "를") + " 보관함에 넣는다" : "낀 아이템이 없다";
         }
     }
 }

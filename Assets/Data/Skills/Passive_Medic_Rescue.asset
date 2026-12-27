@@ -15,7 +15,7 @@ MonoBehaviour:
   skillName: "\uAE34\uAE09 \uAD6C\uC870"
   description: "\uC544\uAD70\uC758 HP\uAC00 30% \uC544\uB798\uB85C \uB5A8\uC5B4\uC9C0\uBA74
     \uBC14\uB85C \uD06C\uAC8C \uD68C\uBCF5\uC2DC\uD0A8\uB2E4. (\uC804\uD22C\uB2F9
-    1\uBC88)\n\uB2E8\uC810: \uC790\uC2E0 \uBA85\uC911 -10%"
+    1\uBC88)"
   usableRow: 0
   trigger: 3
   chance: 100
@@ -24,6 +24,7 @@ MonoBehaviour:
   counterPower: 100
   counterAccuracyMultiplier: 100
   requireHpAboveHalf: 0
+  requireEvasionUp: 0
   targetClass: 1
   damageMultiplier: 2
   value: 50
@@ -35,10 +36,10 @@ MonoBehaviour:
   selfHpPercent: 0
   selfAttackPercent: 0
   selfDefensePercent: 0
-  selfAccuracyPercent: -10
+  selfAccuracyPercent: 0
   selfEvasionPercent: 0
   selfCritPercent: 0
   selfSpeedPercent: 0
   selfGuardChance: 0
   selfGuardReduction: 0
-  builderVersion: 49
+  builderVersion: 51

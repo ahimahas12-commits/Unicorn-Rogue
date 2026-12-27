@@ -18,9 +18,9 @@ MonoBehaviour:
   classTypes: 4
   weaponType: 2
   description: "\uAC00\uC7A5 \uAE30\uBCF8\uC801\uC778 \uAD81\uBCD1. \uD6C4\uC5F4\uC5D0\uC11C
-    \uC801 \uD6C4\uC5F4\uC744 \uB178\uB9AC\uACE0, \uC804\uC5F4 \uC544\uAD70\uACFC
-    \uD638\uD761\uC744 \uB9DE\uCDB0 \uAC19\uC740 \uC801\uC5D0\uAC8C \uD654\uC0B4\uC744
-    \uC774\uC5B4 \uC3DC\uB2E4. HP\uC640 \uBC29\uC5B4\uAC00 \uB0AE\uB2E4."
+    \uC801 \uD6C4\uC5F4\uC744 \uB178\uB9AC\uACE0, \uC804\uC5F4 \uC544\uAD70\uC774
+    \uAE09\uC18C\uB97C \uCC0C\uB974\uBA74 \uB193\uCE58\uC9C0 \uC54A\uACE0 \uC774\uC5B4
+    \uC3DC\uB2E4. HP\uC640 \uBC29\uC5B4\uAC00 \uB0AE\uB2E4."
   playable: 1
   isLeader: 0
   leaderEffect: {fileID: 0}
@@ -73,8 +73,12 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 43d18941142f34285a7cc2008454741f, type: 2}
   - {fileID: 11400000, guid: c2f7e4c628e164fadab3a383517520ad, type: 2}
   - {fileID: 11400000, guid: d1e2d1104ad304f3cacd4be3100b4808, type: 2}
+  allyActives:
+  - {fileID: 11400000, guid: 43d18941142f34285a7cc2008454741f, type: 2}
+  - {fileID: 11400000, guid: c56ce0a62f5df48abbf354be74410bc7, type: 2}
+  - {fileID: 11400000, guid: 65ef8d1239eb64ce4b49d80d186181ca, type: 2}
   learnablePassives:
   - {fileID: 11400000, guid: 7670ea9286671477084fa9eb437cc6a0, type: 2}
   - {fileID: 11400000, guid: d675c9aa4b709455e8aff6db06dbf870, type: 2}
   - {fileID: 11400000, guid: 87edd989feaa14cbfa157118af33fb7d, type: 2}
-  builderVersion: 49
+  builderVersion: 51

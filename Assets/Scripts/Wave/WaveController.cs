@@ -33,6 +33,8 @@ namespace UnicornRogue.Wave
         [Header("빌드 스크립트가 연결 — 화면")]
         public Text titleText;
         public Text roundText;
+        [Tooltip("왼쪽 위 지형 표시 (캠페인만)")]
+        public BattleLandChip landChip;
         public Text dialogText;
         public GameObject logRoot;
         public Text logText;
@@ -87,6 +89,9 @@ namespace UnicornRogue.Wave
         public Button battleFormationButton;
         [Tooltip("전투 중 [테스트] 버튼 위에 열리는 창 (모드 · 연출 · 전리품 · 연속 진행 · 계속, 12-24)")]
         public GameObject battleTestPanel;
+        [Tooltip("[테스트] 창의 콤보 보기 버튼 (수동 모드에서 기술을 고르는 동안만 눌린다)")]
+        public Button comboPreviewButton;
+        public Text comboPreviewLabel;
         public Text battleTestLabel;
         [Tooltip("화면 위쪽 공격 순서 바")]
         public TurnOrderBar turnOrderBar;
@@ -198,6 +203,7 @@ namespace UnicornRogue.Wave
             ShowButtons(false, false);
             ShowLog(false);
             dialogText.text = "";
+            ShowLand();
             PickEnemy();
             PrepareBattle();
 
@@ -226,9 +232,17 @@ namespace UnicornRogue.Wave
 
         private static float HealFactor => Trait != null ? Trait.HealFactor : 1f;
 
-        /// <summary>오른쪽 위 글: 땅 특성 (웨이브 내내) + 라운드</summary>
-        private void SetRoundText(string t) =>
-            roundText.text = (Trait != null ? $"<size=24><color=#9fd8ff>{Trait.Line}</color></size>" + (t != "" ? "   " : "") : "") + t;
+        /// <summary>오른쪽 위 글: 라운드</summary>
+        private void SetRoundText(string t) => roundText.text = t;
+
+        /// <summary>왼쪽 위 지형 표시 (12-27): 캠페인에서 웨이브 내내. PR · 시험 전투에는 땅이 없어 숨긴다.</summary>
+        private void ShowLand()
+        {
+            if (landChip == null) return;
+            var land = RunState.InCampaign ? RunState.Campaign.Land(RunState.Campaign.attackingLand) : null;
+            if (land != null) landChip.Show(land.landName, Trait);
+            else landChip.Hide();
+        }
 
         /// <summary>벌이고 있는 본거지 총공격 (아니면 null). 이 씬에서는 문 하나의 단판만 싸우고 지도의 총공격 화면으로 돌아간다.</summary>
         private static Assault Siege => RunState.InCampaign ? RunState.Campaign.assault : null;
@@ -345,7 +359,7 @@ namespace UnicornRogue.Wave
 
             string text = currentEnemy != null && !string.IsNullOrEmpty(currentEnemy.appearText) ? currentEnemy.appearText : "적군이 나타났다!";
             if (b.isBoss) text = "【보스】 " + text;
-            if (b.isBoss && speakerPortrait != null && boss != null) speakerPortrait.Show(bossSprite, boss.data.unitName, true);
+            if (b.isBoss && speakerPortrait != null && boss != null) speakerPortrait.Show(bossSprite, boss.data.unitName, (boss.data.classTypes & ClassType.Cavalry) != 0);
             yield return Say(text + "\n어떻게 할까?", false);
             ShowButtons(true, false);
         }
@@ -411,6 +425,34 @@ namespace UnicornRogue.Wave
         private void CloseBattleFormation()
         {
             if (commandPanel != null) commandPanel.Paused = false;
+        }
+
+        // ── [테스트] 콤보 보기 (GDD 17.1): 지금 싸우는 유닛들로 콤보 연출만 보여준다. 전투에는 아무 영향이 없다 ──
+
+        private int comboPreviewIndex;
+        private BattleSimulator comboPreviewSim; // 새 전투면 처음 (그 보스의 기믹)부터
+        private bool previewingCombo;
+
+        /// <summary>누를 때마다 다음 종류. 수동 모드에서 기술을 고르는 동안만.</summary>
+        public void OnClickComboPreview()
+        {
+            if (!CanPreviewCombo) return;
+            StartCoroutine(PreviewCombo());
+        }
+
+        private bool CanPreviewCombo => CanViewFormation; // 둘 다 '기술을 고르는 동안'
+
+        private IEnumerator PreviewCombo()
+        {
+            previewingCombo = commandPanel.Paused = true;
+            if (comboPreviewSim != sim) { comboPreviewSim = sim; comboPreviewIndex = 0; }
+            int kind = ComboPreview.Order(sim)[comboPreviewIndex];
+            comboPreviewIndex = (comboPreviewIndex + 1) % ComboPreview.Names.Length;
+            if (comboPreviewLabel != null) comboPreviewLabel.text = "콤보: " + ComboPreview.Names[kind];
+            yield return Player.PlayEvents(ComboPreview.Build(sim, kind));
+            yield return Player.ReturnAway();
+            foreach (var kv in views) if (kv.Value != null && kv.Value.Unit == kv.Key && kv.Key.IsAlive) kv.Value.RefreshHp(); // 진짜 HP로
+            previewingCombo = commandPanel.Paused = false;
         }
 
         private bool CanViewFormation => battling && sim != null && formationView != null && !formationView.gameObject.activeSelf
@@ -492,7 +534,7 @@ namespace UnicornRogue.Wave
                 else ShowButtons(false, false, true);
                 return;
             }
-            resultPanel.Show(r, title ?? wave.waveName, battles > 0 ? battles : wave.battles.Length, squad, hpBefore, OnClickMap, OnClickMainMenu);
+            resultPanel.Show(r, title ?? wave.waveName, battles > 0 ? battles : wave.battles.Length, squad, hpBefore, wave.background, OnClickMap, OnClickMainMenu);
         }
 
         /// <summary>
@@ -612,11 +654,19 @@ namespace UnicornRogue.Wave
             if (RunState.Items == null || battling || bagPanel == null) return;
             if (speakerPortrait != null) speakerPortrait.Hide();
             ShowButtons(false, false);
+            ShowDialogBox(false); // 그 자리에 아이템 카드가 뜬다
             bagPanel.Open(RunState.Items, squad, OnBagClosed);
+        }
+
+        /// <summary>대화 상자 켜기 · 끄기 (보상 · 가방 화면은 그 자리를 쓴다, 12-27).</summary>
+        private void ShowDialogBox(bool on)
+        {
+            if (speakerPortrait != null && speakerPortrait.box != null) speakerPortrait.box.gameObject.SetActive(on);
         }
 
         private void OnBagClosed()
         {
+            ShowDialogBox(true);
             PrepareBattle(); // 회복 · 부활한 HP로 다시 세운다
             ShowPreviewOrder();
             ShowButtons(true, false);
@@ -661,6 +711,7 @@ namespace UnicornRogue.Wave
         /// <summary>수동 ↔ 자동. 고르는 중에 자동으로 바꾸면 그 유닛부터 규칙대로 움직인다.</summary>
         public void OnClickMode()
         {
+            if (previewingCombo) return; // 콤보 보기가 끝난 뒤에
             BattleMode.Manual = !BattleMode.Manual;
             if (!BattleMode.Manual && commandPanel != null) commandPanel.Abort();
             UpdateBattleLabels();
@@ -699,6 +750,9 @@ namespace UnicornRogue.Wave
             set { if (RunState.Items != null) RunState.Items.morale = value; else waveMorale = value; }
         }
 
+        /// <summary>전투를 시작할 때 대기 칸에 있던 부대원 (교대 후보)</summary>
+        private readonly List<SquadMember> bench = new List<SquadMember>();
+
         /// <summary>지금 부대와 지금 적 부대로 새 전투를 만들고 칸에 그린다.</summary>
         private void PrepareBattle()
         {
@@ -722,6 +776,10 @@ namespace UnicornRogue.Wave
                 }
                 Bind(allySlots[i], u);
             }
+            // 교대로 들어올 수 있는 것은 전투를 시작할 때 대기 칸에 있던 유닛만 (이 전투에서 회유한 적은 다음 전투부터)
+            bench.Clear();
+            for (int i = SquadState.BattleSlots; i < SquadState.TotalSlots; i++)
+                if (!squad.IsEmpty(i)) bench.Add(squad.slots[i]);
             // 사기: 보스까지 이어진다 (12-24)
             sim.SetStartMorale(CarriedMorale + (RunState.Items != null ? RunState.Items.pendingMorale : 0));
             if (moraleBar != null) moraleBar.SetInstant(sim.Morale);
@@ -897,6 +955,7 @@ namespace UnicornRogue.Wave
                 // 경험치: 웨이브 동안 모아 두고 결과 화면에서 한꺼번에 반영 (레벨업도 그때)
                 var fought = new HashSet<SquadMember>();
                 foreach (var u in sim.units) if (u.team == Team.Ally && u.member != null) fought.Add(u.member);
+                foreach (var u in sim.withdrawn) fought.Add(u.member); // 교대로 물러난 유닛도 싸운 것으로
                 int e = camp.BattleExp;
                 camp.GiveExp(squad, e, fought);
                 if (battleIndex + 1 >= wave.battles.Length) camp.GiveExp(squad, camp.WaveClearExp, fought); // 완료 보너스
@@ -915,7 +974,7 @@ namespace UnicornRogue.Wave
                 yield return Say("승리했다!" + lootText + afterEffects, true);
                 bool bossWon = wave.battles[battleIndex].isBoss;
                 bool lastBattle = battleIndex + 1 >= wave.battles.Length;
-                yield return PickReward(RunState.Campaign, RunState.Campaign.RollRewards(bossWon, lastBattle, rng), bossWon);
+                yield return PickReward(RunState.Campaign, RunState.Campaign.RollRewards(bossWon, lastBattle, rng));
             }
 
             battleIndex++;
@@ -978,7 +1037,7 @@ namespace UnicornRogue.Wave
             yield return SpendMaxPoints();
 
             // 보상 고르기 (3장 중 1장, GDD 20장)
-            yield return PickReward(pr, pr.RollRewards(battleNo, bossBattle, rng), bossBattle);
+            yield return PickReward(pr, pr.RollRewards(battleNo, bossBattle, rng));
 
             pr.battlesWon++;
             battleIndex++;
@@ -1021,13 +1080,16 @@ namespace UnicornRogue.Wave
             yield return MarchToNext();
         }
 
-        /// <summary>전투 뒤 보상 카드 고르기 (3장 중 1장, GDD 20장, PR · 캠페인). 창 안에서 [가방 열기]로 아이템도 쓸 수 있다.</summary>
-        private IEnumerator PickReward(RunItems run, List<RewardOption> options, bool bossBattle)
+        /// <summary>전투 뒤 보상 카드 고르기 (3장 중 1장, GDD 20장, PR · 캠페인). 화면 안의 [가방]으로 아이템도 쓸 수 있다.</summary>
+        private IEnumerator PickReward(RunItems run, List<RewardOption> options)
         {
             if (rewardPanel == null || options.Count == 0) yield break;
             rewardPanel.OpenBag = bagPanel == null ? (System.Action)null
                 : () => bagPanel.Open(run, squad, () => { StartCoroutine(RefillAllies(0.4f)); rewardPanel.OnBagClosed(); });
-            yield return rewardPanel.Run(run, options, bossBattle ? "보스 격파! 보상을 하나 고르세요" : "승리! 보상을 하나 고르세요");
+            if (speakerPortrait != null) speakerPortrait.Hide();
+            ShowDialogBox(false);
+            yield return rewardPanel.Run(run, options, "하나를 고르세요");
+            ShowDialogBox(true);
             if (!string.IsNullOrEmpty(rewardPanel.Result)) yield return Say(rewardPanel.Result, true);
         }
 
@@ -1186,6 +1248,7 @@ namespace UnicornRogue.Wave
         {
             foreach (var u in sim.units)
                 if (u.member != null) u.member.hpRatio = u.IsAlive ? Mathf.Clamp01(u.HpRatio) : 0f;
+            foreach (var u in sim.withdrawn) u.member.hpRatio = Mathf.Clamp01(u.HpRatio); // 교대로 물러난 유닛
         }
 
         /// <summary>전투가 끝난 뒤 리더 효과 (미축: 대기 유닛 회복). 대화창에 붙일 글.</summary>
@@ -1214,21 +1277,32 @@ namespace UnicornRogue.Wave
         /// <summary>칸들의 유닛이 offset 만큼 떨어진 곳에서 걸어 들어온다. scroll = 그동안 배경도 흐름.</summary>
         private IEnumerator WalkIn(UnitSlotView[] slots, Vector3 offset, float seconds, bool scroll)
         {
+            if (scroll) ShowEmptyFloors(false);
             if (scroll && background != null) background.scrolling = true;
             foreach (var v in slots)
                 if (v != null && v.Unit != null) StartCoroutine(v.WalkIn(offset, seconds));
             yield return new WaitForSeconds(seconds);
             if (scroll && background != null) background.scrolling = false;
+            if (scroll) ShowEmptyFloors(true);
         }
 
         /// <summary>제자리 걸음 + 배경 흐름 = 행군.</summary>
         private IEnumerator March(float seconds)
         {
             foreach (var v in allySlots) if (v != null && v.Unit != null) v.SetWalking(true);
+            ShowEmptyFloors(false);
             if (background != null) background.scrolling = true;
             yield return new WaitForSeconds(seconds);
             if (background != null) background.scrolling = false;
             foreach (var v in allySlots) if (v != null && v.Unit != null) v.SetWalking(false);
+            ShowEmptyFloors(true);
+        }
+
+        /// <summary>빈 칸의 바닥 그림자: 배경이 흐르는 동안은 숨긴다 (제자리에 떠 있는 것처럼 보이지 않게).</summary>
+        private void ShowEmptyFloors(bool on)
+        {
+            foreach (var slots in new[] { allySlots, enemySlots })
+                foreach (var v in slots) if (v != null) v.ShowEmptyFloor(on);
         }
 
         /// <summary>
@@ -1324,6 +1398,7 @@ namespace UnicornRogue.Wave
                 nextArrow.color = c;
             }
             if (battleFormationButton != null) battleFormationButton.interactable = CanViewFormation;
+            if (comboPreviewButton != null) comboPreviewButton.interactable = CanPreviewCombo;
             HandleKeyboard();
         }
 
@@ -1453,8 +1528,34 @@ namespace UnicornRogue.Wave
             if (logRoot != null) logRoot.SetActive(false);
             // 회유 (GDD 19장): PR 모드 · 캠페인, 아군 리더 차례에만 [회유]
             commandPanel.PersuadeAllowed = RunState.Items != null && talkPanel != null && actor != null && actor.team == Team.Ally && actor.IsLeader;
+            // 교대 (GDD 5.2.2): 리더가 아닌 아군만. 지금 대기 칸에 있고 이번 전투에 안 나온 유닛이 후보
+            commandPanel.SwapBench = actor != null && actor.member != null && !actor.IsLeader ? SwapCandidates() : null;
             yield return commandPanel.Choose(sim, actor, views);
             if (!BattleMode.Manual) ShowCommandArea(); // 고르는 중에 자동으로 바꿨으면 전투 기록으로
+        }
+
+        private List<SquadMember> SwapCandidates()
+        {
+            var list = new List<SquadMember>();
+            foreach (var m in bench)
+                if (m.CanFight && !m.IsLeader && SquadState.IsReserve(SlotOf(m)) && !sim.HasFought(m)) list.Add(m);
+            return list;
+        }
+
+        /// <summary>이 부대원이 있는 부대 칸 (없으면 -1).</summary>
+        private int SlotOf(SquadMember m) => System.Array.IndexOf(squad.slots, m);
+
+        /// <summary>교대: 부대 칸도 서로 바꾸고 (전투가 끝나도 그대로) 결과를 재생한다.</summary>
+        private IEnumerator Swap(BattleUnit leaving, SquadMember incoming)
+        {
+            int a = SlotOf(leaving.member), b = SlotOf(incoming);
+            var events = sim.Swap(incoming);
+            if (events.Count > 0 && a >= 0 && b >= 0)
+            {
+                squad.slots[a] = incoming;
+                squad.slots[b] = leaving.member;
+            }
+            yield return Player.PlayEvents(events);
         }
 
         /// <summary>수동 모드 전투 중에는 전투 기록 대신 명령 칸 (연출 중엔 어둡게), 자동 모드는 전투 기록.</summary>
@@ -1508,6 +1609,7 @@ namespace UnicornRogue.Wave
                     Command = commandPanel,
                     Choose = ChooseCommand,
                     Persuade = Persuade,
+                    Swap = Swap,
                 };
                 return player;
             }

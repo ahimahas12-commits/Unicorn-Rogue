@@ -228,7 +228,7 @@ namespace UnicornRogue.Campaign
             {
                 if (s.squad.IsEmpty(k)) continue;
                 max += s.squad.slots[k].MaxHp;
-                hp += s.squad.slots[k].IsDead ? 0 : s.squad.slots[k].CurrentHp;
+                hp += s.squad.slots[k].CanFight ? s.squad.slots[k].CurrentHp : 0;
             }
             squadHpFills[i].localScale = new Vector3(max > 0 ? Mathf.Clamp01((float)hp / max) : 0f, 1f, 1f);
             squadStates[i].text = s.wiped ? "전멸" : leader != null && leader.IsRecovering ? "장수가 병상에 있다" : !can ? "싸울 유닛 없음"
